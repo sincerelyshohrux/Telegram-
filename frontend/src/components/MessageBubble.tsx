@@ -1,0 +1,213 @@
+import { memo, useEffect, useRef, useState, type ReactNode } from 'react'
+import { messagesApi } from '../api'
+import type { Message } from '../types'
+import { formatFileSize, formatTime, messagePreview } from '../utils/format'
+import Avatar from './Avatar'
+import { ChevronDownIcon, CopyIcon, DownloadIcon, EditIcon, FileIcon, ReplyIcon, Ticks, TrashIcon } from './Icons'
+
+interface Props {
+  message: Message
+  mine: boolean
+  isGroup: boolean
+  showName: boolean
+  showAvatar: boolean
+  read: boolean
+  highlighted: boolean
+  onReply: (m: Message) => void
+  onEdit: (m: Message) => void
+  onDelete: (m: Message) => void
+  onJump: (messageId: number) => void
+  onOpenImage: (url: string) => void
+  onOpenUser: (userId: number) => void
+}
+
+const URL_RE = /(https?:\/\/[^\s<]+[^\s<.,:;"')\]!?])/g
+
+function Linkified({ text }: { text: string }) {
+  const parts: ReactNode[] = []
+  let last = 0
+  for (const match of text.matchAll(URL_RE)) {
+    const i = match.index ?? 0
+    if (i > last) parts.push(text.slice(last, i))
+    parts.push(
+      <a key={i} href={match[0]} target="_blank" rel="noopener noreferrer" className="break-all text-brand-500 underline dark:text-brand-400"
+        onClick={(e) => e.stopPropagation()}>
+        {match[0]}
+      </a>,
+    )
+    last = i + match[0].length
+  }
+  if (last < text.length) parts.push(text.slice(last))
+  return <>{parts}</>
+}
+
+function MessageBubble(props: Props) {
+  const { message: m, mine, isGroup, showName, showAvatar, read, highlighted } = props
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [downloading, setDownloading] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const close = (e: Event) => {
+      if (!ref.current?.contains(e.target as Node)) setMenuOpen(false)
+    }
+    document.addEventListener('mousedown', close)
+    document.addEventListener('touchstart', close)
+    return () => {
+      document.removeEventListener('mousedown', close)
+      document.removeEventListener('touchstart', close)
+    }
+  }, [menuOpen])
+
+  const download = async () => {
+    if (!m.file_name) return
+    setDownloading(true)
+    try {
+      await messagesApi.download(m.id, m.file_name)
+    } catch {
+      window.alert('Download failed')
+    } finally {
+      setDownloading(false)
+    }
+  }
+
+  const copy = async () => {
+    setMenuOpen(false)
+    try {
+      await navigator.clipboard.writeText(m.text)
+    } catch {
+      /* clipboard may be unavailable over http */
+    }
+  }
+
+  const bubbleColor = mine
+    ? 'bg-bubble-out dark:bg-bubble-outdark'
+    : 'bg-bubble-in dark:bg-bubble-indark'
+  const metaColor = mine ? 'text-emerald-700/80 dark:text-sky-200/70' : 'text-slate-400 dark:text-slate-500'
+  const isImage = m.file_type === 'image' && m.file_url
+  const imageOnly = isImage && !m.text && !m.reply_to
+
+  const meta = (
+    <span className={`ml-2 inline-flex translate-y-1 items-center gap-1 whitespace-nowrap text-[11px] ${imageOnly ? 'text-white' : metaColor}`}>
+      {m.edited_at && <span>edited</span>}
+      {formatTime(m.created_at)}
+      {mine && <Ticks read={read} className={imageOnly ? 'text-white' : read ? 'text-brand-500 dark:text-sky-300' : ''} />}
+    </span>
+  )
+
+  return (
+    <div
+      id={`msg-${m.id}`}
+      className={`group flex items-end gap-2 px-2 sm:px-4 ${mine ? 'justify-end' : 'justify-start'} ${highlighted ? 'msg-highlight rounded-lg' : ''}`}
+    >
+      {isGroup && !mine && (
+        <div className="w-9 shrink-0">
+          {showAvatar && m.sender && (
+            <button onClick={() => props.onOpenUser(m.sender!.id)} aria-label={m.sender.display_name}>
+              <Avatar id={m.sender.id} name={m.sender.display_name} url={m.sender.avatar_url} size={36} />
+            </button>
+          )}
+        </div>
+      )}
+      <div ref={ref} className="relative max-w-[85%] sm:max-w-[70%]">
+        <div
+          className={`relative overflow-hidden rounded-2xl shadow-sm ${bubbleColor} ${
+            mine ? (showAvatar ? 'rounded-br-md' : '') : showAvatar ? 'rounded-bl-md' : ''
+          } ${imageOnly ? '' : 'px-3 py-1.5'}`}
+          onContextMenu={(e) => {
+            e.preventDefault()
+            setMenuOpen(true)
+          }}
+        >
+          {showName && isGroup && !mine && m.sender && (
+            <button className="mb-0.5 block text-sm font-semibold text-brand-500" onClick={() => props.onOpenUser(m.sender!.id)}>
+              {m.sender.display_name}
+            </button>
+          )}
+
+          {m.reply_to && (
+            <button
+              className={`mb-1 block w-full rounded-md border-l-[3px] border-brand-500 bg-brand-500/10 px-2 py-1 text-left text-sm ${imageOnly ? 'm-2' : ''}`}
+              onClick={() => !m.reply_to!.deleted && props.onJump(m.reply_to!.id)}
+            >
+              <span className="block truncate font-medium text-brand-600 dark:text-brand-400">
+                {m.reply_to.deleted ? 'Deleted message' : m.reply_to.sender_name}
+              </span>
+              {!m.reply_to.deleted && (
+                <span className="block truncate text-slate-600 dark:text-slate-300">{messagePreview(m.reply_to)}</span>
+              )}
+            </button>
+          )}
+
+          {isImage && (
+            <button className={`block ${imageOnly ? '' : '-mx-3 mb-1 mt-0.5'}`} onClick={() => props.onOpenImage(m.file_url!)}>
+              <img src={m.file_url!} alt={m.file_name || 'Photo'} loading="lazy"
+                className="max-h-[360px] w-full min-w-[160px] max-w-[420px] object-cover" />
+            </button>
+          )}
+          {imageOnly && <div className="absolute bottom-1.5 right-2 rounded-full bg-black/40 px-1.5 py-0.5">{meta}</div>}
+
+          {m.file_type === 'file' && (
+            <button onClick={download} className="my-1 flex max-w-full items-center gap-3 text-left" disabled={downloading}>
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-500 text-white">
+                {downloading ? <DownloadIcon width={20} height={20} className="animate-pulse" /> : <FileIcon width={20} height={20} />}
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate font-medium">{m.file_name}</span>
+                <span className="block text-sm text-slate-500 dark:text-slate-400">
+                  {formatFileSize(m.file_size)} · {downloading ? 'Downloading…' : 'Download'}
+                </span>
+              </span>
+            </button>
+          )}
+
+          {!imageOnly && (
+            <div className="whitespace-pre-wrap break-words text-[15px] leading-snug">
+              {m.text && <Linkified text={m.text} />}
+              <span className="float-right">{meta}</span>
+            </div>
+          )}
+        </div>
+
+        <button
+          className={`absolute top-1 ${mine ? '-left-8' : '-right-8'} flex h-7 w-7 items-center justify-center rounded-full bg-black/20 text-white opacity-0 transition group-hover:opacity-100 max-sm:opacity-60`}
+          onClick={() => setMenuOpen((v) => !v)}
+          aria-label="Message actions"
+        >
+          <ChevronDownIcon width={16} height={16} />
+        </button>
+
+        {menuOpen && (
+          <div className={`absolute z-20 mt-1 w-44 overflow-hidden rounded-xl bg-white py-1 text-slate-800 shadow-xl ring-1 ring-black/5 dark:bg-night-700 dark:text-slate-100 ${mine ? 'right-0' : 'left-0'}`}>
+            <button className="menu-item text-sm" onClick={() => { setMenuOpen(false); props.onReply(m) }}>
+              <ReplyIcon width={18} height={18} /> Reply
+            </button>
+            {m.text && (
+              <button className="menu-item text-sm" onClick={copy}>
+                <CopyIcon width={18} height={18} /> Copy text
+              </button>
+            )}
+            {m.file_type && (
+              <button className="menu-item text-sm" onClick={() => { setMenuOpen(false); void download() }}>
+                <DownloadIcon width={18} height={18} /> Download
+              </button>
+            )}
+            {mine && (
+              <button className="menu-item text-sm" onClick={() => { setMenuOpen(false); props.onEdit(m) }}>
+                <EditIcon width={18} height={18} /> Edit
+              </button>
+            )}
+            {mine && (
+              <button className="menu-item text-sm text-red-500" onClick={() => { setMenuOpen(false); props.onDelete(m) }}>
+                <TrashIcon width={18} height={18} /> Delete
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+export default memo(MessageBubble)

@@ -1,0 +1,448 @@
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type DragEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useShallow } from 'zustand/react/shallow'
+import { chatsApi, messagesApi } from '../api'
+import { errorMessage } from '../api/client'
+import { isViewingChat, viewing } from '../hooks/useWebSocket'
+import { useAuthStore } from '../store/auth'
+import { typingNames, useChatsStore } from '../store/chats'
+import { emptyChatMessages, useMessagesStore } from '../store/messages'
+import type { Message } from '../types'
+import { formatDateSeparator, formatLastSeen, formatTime, isSameDay, messagePreview } from '../utils/format'
+import Avatar from './Avatar'
+import GroupInfoModal from './GroupInfoModal'
+import { BackIcon, ChevronDownIcon, CloseIcon, SearchIcon } from './Icons'
+import MessageBubble from './MessageBubble'
+import MessageInput from './MessageInput'
+import ProfileModal from './ProfileModal'
+import Spinner from './Spinner'
+
+const NEAR_BOTTOM_PX = 150
+const GROUP_GAP_MS = 5 * 60 * 1000
+
+export default function ChatWindow({ chatId }: { chatId: number }) {
+  const navigate = useNavigate()
+  const myId = useAuthStore((s) => s.user?.id ?? 0)
+  const chat = useChatsStore((s) => s.chats.find((c) => c.id === chatId))
+  const chatsLoaded = useChatsStore((s) => s.loaded)
+  const typing = useChatsStore(useShallow((s) => typingNames(s.typing, chatId)))
+  const peerPresence = useChatsStore((s) => (chat?.peer ? s.presence[chat.peer.id] : undefined))
+  const onlineCount = useChatsStore(
+    (s) => chat?.members.filter((m) => m.user.id !== myId && s.presence[m.user.id]?.is_online).length ?? 0,
+  )
+  const state = useMessagesStore((s) => s.byChat[chatId]) ?? emptyChatMessages
+  const { loadInitial, loadOlder, loadUntil } = useMessagesStore.getState()
+  const ready = !!chat
+
+  const [notFound, setNotFound] = useState(false)
+  const [loadError, setLoadError] = useState('')
+  const [replyTo, setReplyTo] = useState<Message | null>(null)
+  const [editing, setEditing] = useState<Message | null>(null)
+  const [highlightId, setHighlightId] = useState<number | null>(null)
+  const [imageUrl, setImageUrl] = useState<string | null>(null)
+  const [modal, setModal] = useState<{ kind: 'user'; id: number } | { kind: 'group' } | null>(null)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [searchResults, setSearchResults] = useState<Message[] | null>(null)
+  const [searching, setSearching] = useState(false)
+  const [showScrollDown, setShowScrollDown] = useState(false)
+  const [droppedFile, setDroppedFile] = useState<File | null>(null)
+  const [dragOver, setDragOver] = useState(false)
+
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const prevFirstId = useRef<number | null>(null)
+  const prevLastId = useRef<number | null>(null)
+  const prevScrollHeight = useRef(0)
+  const stickToBottom = useRef(true)
+  const readRequested = useRef(0)
+
+  // Register as the chat on screen (affects unread counting)
+  useEffect(() => {
+    viewing.chatId = chatId
+    return () => {
+      if (viewing.chatId === chatId) viewing.chatId = null
+    }
+  }, [chatId])
+
+  // Make sure the chat exists (e.g. opened via URL)
+  useEffect(() => {
+    if (chatsLoaded && !chat) {
+      useChatsStore.getState().ensureChat(chatId).then((c) => !c && setNotFound(true))
+    }
+  }, [chatsLoaded, chat, chatId])
+
+  // Load history; runs again after a reconnect invalidated the cache
+  useEffect(() => {
+    if (!state.loaded && !state.loading && !notFound) {
+      loadInitial(chatId).catch((e) => setLoadError(errorMessage(e, 'Could not load messages')))
+    }
+  }, [chatId, state.loaded, state.loading, notFound, loadInitial])
+
+  // Edit last message via ArrowUp (event fired by MessageInput)
+  useEffect(() => {
+    const onEdit = (e: Event) => startEdit((e as CustomEvent<Message>).detail)
+    window.addEventListener('chatgram:edit', onEdit)
+    return () => window.removeEventListener('chatgram:edit', onEdit)
+  }, [])
+
+  // --- scrolling -----------------------------------------------------------
+  const scrollToBottom = useCallback((smooth = false) => {
+    const el = scrollRef.current
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: smooth ? 'smooth' : 'auto' })
+  }, [])
+
+  useLayoutEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+    const items = state.items
+    const first = items[0]?.id ?? null
+    const last = items[items.length - 1]?.id ?? null
+
+    if (prevFirstId.current === null && items.length > 0) {
+      scrollToBottom() // first render of history
+    } else if (first !== prevFirstId.current && last === prevLastId.current) {
+      // Older messages prepended: keep the same messages under the user's eyes
+      el.scrollTop += el.scrollHeight - prevScrollHeight.current
+    } else if (last !== prevLastId.current) {
+      const newest = items[items.length - 1]
+      if (stickToBottom.current || newest?.sender_id === myId) scrollToBottom(true)
+    }
+    prevFirstId.current = first
+    prevLastId.current = last
+    prevScrollHeight.current = el.scrollHeight
+    // `ready`: the scroll container only exists once the chat itself is known
+  }, [state.items, myId, scrollToBottom, ready])
+
+  // If we're already near the top once a load finishes (fast scroll, or the first page
+  // doesn't fill the screen), keep loading older messages without waiting for a scroll event
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el || !state.loaded || state.loading || !state.hasMore) return
+    if (el.scrollTop < 300) loadOlder(chatId).catch(() => undefined)
+  }, [chatId, state.loaded, state.loading, state.hasMore, state.items, loadOlder, ready])
+
+  const onScroll = () => {
+    const el = scrollRef.current
+    if (!el) return
+    const distance = el.scrollHeight - el.scrollTop - el.clientHeight
+    stickToBottom.current = distance < NEAR_BOTTOM_PX
+    setShowScrollDown(distance > 400)
+    prevScrollHeight.current = el.scrollHeight
+    // loadOlder itself ignores the call while a page is loading or nothing is left
+    if (el.scrollTop < 300) loadOlder(chatId).catch(() => undefined)
+  }
+
+  // --- read receipts -------------------------------------------------------
+  const lastMessage = state.items[state.items.length - 1]
+  const markRead = useCallback(() => {
+    if (!chat || !lastMessage) return
+    if (!isViewingChat(chatId)) return
+    const already = Math.max(chat.last_read_message_id ?? 0, readRequested.current)
+    if (lastMessage.id <= already && chat.unread_count === 0) return
+    readRequested.current = lastMessage.id
+    chatsApi
+      .markRead(chatId, lastMessage.id)
+      .then((r) => useChatsStore.getState().onRead(r, myId))
+      .catch(() => {
+        readRequested.current = 0
+      })
+  }, [chat, lastMessage, chatId, myId])
+
+  useEffect(() => {
+    markRead()
+  }, [markRead])
+
+  useEffect(() => {
+    const onVisible = () => document.visibilityState === 'visible' && markRead()
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('focus', onVisible)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('focus', onVisible)
+    }
+  }, [markRead])
+
+  // --- actions -------------------------------------------------------------
+  const startEdit = useCallback((m: Message) => {
+    setReplyTo(null)
+    setEditing(m)
+  }, [])
+
+  const startReply = useCallback((m: Message) => {
+    setEditing(null)
+    setReplyTo(m)
+  }, [])
+
+  const deleteMessage = useCallback(async (m: Message) => {
+    if (!window.confirm('Delete this message for everyone?')) return
+    try {
+      await messagesApi.remove(m.id)
+      useMessagesStore.getState().remove(m.chat_id, m.id)
+      useChatsStore.getState().onMessageDeleted(m.chat_id, m.id)
+    } catch (e) {
+      window.alert(errorMessage(e, 'Could not delete message'))
+    }
+  }, [])
+
+  const jumpTo = useCallback(
+    async (messageId: number) => {
+      const found = await loadUntil(chatId, messageId)
+      if (!found) return
+      requestAnimationFrame(() => {
+        document.getElementById(`msg-${messageId}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+        setHighlightId(messageId)
+        setTimeout(() => setHighlightId((h) => (h === messageId ? null : h)), 1800)
+      })
+    },
+    [chatId, loadUntil],
+  )
+
+  const openUser = useCallback((id: number) => id !== myId && setModal({ kind: 'user', id }), [myId])
+
+  // --- message search ------------------------------------------------------
+  useEffect(() => {
+    if (!searchOpen) return
+    const q = searchQuery.trim()
+    if (!q) {
+      setSearchResults(null)
+      return
+    }
+    let cancelled = false
+    setSearching(true)
+    const t = setTimeout(() => {
+      messagesApi
+        .search(chatId, q)
+        .then((r) => !cancelled && setSearchResults(r))
+        .catch(() => !cancelled && setSearchResults([]))
+        .finally(() => !cancelled && setSearching(false))
+    }, 300)
+    return () => {
+      cancelled = true
+      clearTimeout(t)
+    }
+  }, [searchQuery, searchOpen, chatId])
+
+  const closeSearch = () => {
+    setSearchOpen(false)
+    setSearchQuery('')
+    setSearchResults(null)
+  }
+
+  // --- drag & drop ---------------------------------------------------------
+  const onDrop = (e: DragEvent) => {
+    e.preventDefault()
+    setDragOver(false)
+    const f = e.dataTransfer.files?.[0]
+    if (f) setDroppedFile(f)
+  }
+
+  if (notFound) {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center gap-3">
+        <span className="rounded-full bg-black/25 px-4 py-1.5 text-sm text-white">Chat not found</span>
+        <button className="btn-primary" onClick={() => navigate('/')}>Back to chats</button>
+      </div>
+    )
+  }
+  if (!chat) {
+    return (
+      <div className="flex flex-1 items-center justify-center">
+        <Spinner className="h-7 w-7 text-white" />
+      </div>
+    )
+  }
+
+  const isGroup = chat.type === 'group'
+  let status: string
+  let statusAccent = false
+  if (typing.length > 0) {
+    status = isGroup
+      ? typing.length === 1
+        ? `${typing[0]} is typing…`
+        : `${typing.length} people are typing…`
+      : 'typing…'
+    statusAccent = true
+  } else if (isGroup) {
+    status = `${chat.members.length} member${chat.members.length === 1 ? '' : 's'}${onlineCount ? `, ${onlineCount} online` : ''}`
+  } else if (chat.peer) {
+    const online = peerPresence?.is_online ?? chat.peer.is_online
+    status = online ? 'online' : formatLastSeen(peerPresence?.last_seen_at ?? chat.peer.last_seen_at)
+    statusAccent = online
+  } else {
+    status = ''
+  }
+
+  const items = state.items
+  const others = chat.others_read_up_to ?? 0
+
+  return (
+    <div
+      className="relative flex min-h-0 flex-1 flex-col"
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes('Files')) {
+          e.preventDefault()
+          setDragOver(true)
+        }
+      }}
+      onDragLeave={(e) => e.currentTarget === e.target && setDragOver(false)}
+      onDrop={onDrop}
+    >
+      {/* Header */}
+      <header className="z-10 flex items-center gap-2 border-b border-slate-200 bg-white px-2 py-1.5 dark:border-night-900 dark:bg-night-800 sm:px-3">
+        <button className="icon-btn md:hidden" onClick={() => navigate('/')} aria-label="Back">
+          <BackIcon />
+        </button>
+        {searchOpen ? (
+          <div className="relative flex-1">
+            <SearchIcon width={18} height={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input autoFocus value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search messages"
+              onKeyDown={(e) => e.key === 'Escape' && closeSearch()}
+              className="w-full rounded-full bg-slate-100 py-2 pl-10 pr-3 outline-none ring-brand-500 focus:ring-2 dark:bg-night-900" />
+          </div>
+        ) : (
+          <button className="flex min-w-0 flex-1 items-center gap-3 rounded-lg py-0.5 text-left"
+            onClick={() => (isGroup ? setModal({ kind: 'group' }) : chat.peer && setModal({ kind: 'user', id: chat.peer.id }))}>
+            <Avatar id={chat.id} name={chat.title} url={chat.avatar_url} size={42} group={isGroup} />
+            <div className="min-w-0">
+              <p className="truncate font-semibold leading-tight">{chat.title}</p>
+              <p className={`truncate text-sm ${statusAccent ? 'text-brand-500' : 'text-slate-500 dark:text-slate-400'}`}>{status}</p>
+            </div>
+          </button>
+        )}
+        <button className="icon-btn" onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
+          aria-label={searchOpen ? 'Close search' : 'Search in chat'}>
+          {searchOpen ? <CloseIcon /> : <SearchIcon />}
+        </button>
+      </header>
+
+      {/* Search results */}
+      {searchOpen && searchQuery.trim() && (
+        <div className="scroll-thin absolute inset-x-0 top-[57px] z-20 max-h-[50%] overflow-y-auto border-b border-slate-200 bg-white shadow-lg dark:border-night-900 dark:bg-night-800">
+          {searching && <div className="flex justify-center py-4"><Spinner className="h-5 w-5 text-brand-500" /></div>}
+          {!searching && searchResults?.length === 0 && <p className="px-4 py-4 text-sm text-slate-500">No messages found</p>}
+          {!searching &&
+            searchResults?.map((m) => (
+              <button key={m.id} className="flex w-full items-center gap-3 px-4 py-2 text-left hover:bg-slate-100 dark:hover:bg-night-700"
+                onClick={() => { closeSearch(); void jumpTo(m.id) }}>
+                <Avatar id={m.sender?.id ?? 0} name={m.sender?.display_name ?? '?'} url={m.sender?.avatar_url} size={38} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex justify-between gap-2">
+                    <span className="truncate font-medium">{m.sender?.display_name ?? 'Deleted account'}</span>
+                    <span className="shrink-0 text-xs text-slate-400">
+                      {formatDateSeparator(m.created_at)} {formatTime(m.created_at)}
+                    </span>
+                  </div>
+                  <p className="truncate text-sm text-slate-500 dark:text-slate-400">{messagePreview(m)}</p>
+                </div>
+              </button>
+            ))}
+        </div>
+      )}
+
+      {/* Messages */}
+      <div ref={scrollRef} onScroll={onScroll} className="scroll-thin flex-1 overflow-y-auto overflow-x-hidden py-2">
+        <div className="mx-auto flex max-w-3xl flex-col gap-0.5">
+          {state.loading && state.loaded && (
+            <div className="flex justify-center py-2"><Spinner className="h-5 w-5 text-white" /></div>
+          )}
+          {!state.loaded && !loadError && (
+            <div className="flex justify-center py-10"><Spinner className="h-7 w-7 text-white" /></div>
+          )}
+          {loadError && (
+            <div className="flex justify-center py-6">
+              <span className="rounded-full bg-red-500/80 px-4 py-1.5 text-sm text-white">{loadError}</span>
+            </div>
+          )}
+          {state.loaded && items.length === 0 && (
+            <div className="flex justify-center py-16">
+              <span className="rounded-2xl bg-black/25 px-5 py-3 text-center text-sm text-white">
+                No messages here yet.<br />Say hi! 👋
+              </span>
+            </div>
+          )}
+          {items.map((m, i) => {
+            const prev = items[i - 1]
+            const next = items[i + 1]
+            const newDay = !prev || !isSameDay(prev.created_at, m.created_at)
+            const sameAsPrev =
+              !!prev && !newDay && prev.sender_id === m.sender_id &&
+              new Date(m.created_at).getTime() - new Date(prev.created_at).getTime() < GROUP_GAP_MS
+            const sameAsNext =
+              !!next && isSameDay(next.created_at, m.created_at) && next.sender_id === m.sender_id &&
+              new Date(next.created_at).getTime() - new Date(m.created_at).getTime() < GROUP_GAP_MS
+            return (
+              <Fragment key={m.id}>
+                {newDay && (
+                  <div className="sticky top-1 z-[5] my-2 flex justify-center">
+                    <span className="rounded-full bg-black/25 px-3 py-1 text-xs font-medium text-white backdrop-blur">
+                      {formatDateSeparator(m.created_at)}
+                    </span>
+                  </div>
+                )}
+                <div className={sameAsPrev ? '' : 'mt-1.5'}>
+                  <MessageBubble
+                    message={m}
+                    mine={m.sender_id === myId}
+                    isGroup={isGroup}
+                    showName={!sameAsPrev}
+                    showAvatar={!sameAsNext}
+                    read={m.id <= others}
+                    highlighted={highlightId === m.id}
+                    onReply={startReply}
+                    onEdit={startEdit}
+                    onDelete={deleteMessage}
+                    onJump={jumpTo}
+                    onOpenImage={setImageUrl}
+                    onOpenUser={openUser}
+                  />
+                </div>
+              </Fragment>
+            )
+          })}
+        </div>
+      </div>
+
+      {showScrollDown && (
+        <button
+          className="absolute bottom-24 right-4 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate-600 shadow-lg dark:bg-night-700 dark:text-slate-300"
+          onClick={() => scrollToBottom(true)}
+          aria-label="Scroll to bottom"
+        >
+          <ChevronDownIcon />
+          {chat.unread_count > 0 && (
+            <span className="absolute -top-2 rounded-full bg-brand-500 px-1.5 text-xs font-semibold text-white">{chat.unread_count}</span>
+          )}
+        </button>
+      )}
+
+      <MessageInput
+        chatId={chatId}
+        replyTo={replyTo}
+        editing={editing}
+        droppedFile={droppedFile}
+        onClearReply={() => setReplyTo(null)}
+        onClearEdit={() => setEditing(null)}
+        onDroppedFileTaken={() => setDroppedFile(null)}
+        onSent={() => {
+          stickToBottom.current = true
+        }}
+      />
+
+      {dragOver && (
+        <div className="pointer-events-none absolute inset-3 z-30 flex items-center justify-center rounded-2xl border-4 border-dashed border-brand-500 bg-white/80 text-lg font-semibold text-brand-500 dark:bg-night-800/80">
+          Drop file to send
+        </div>
+      )}
+
+      {imageUrl && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4" onClick={() => setImageUrl(null)}>
+          <button className="absolute right-4 top-4 text-white" aria-label="Close"><CloseIcon width={28} height={28} /></button>
+          <img src={imageUrl} alt="" className="max-h-full max-w-full rounded-lg object-contain" onClick={(e) => e.stopPropagation()} />
+        </div>
+      )}
+
+      {modal?.kind === 'user' && <ProfileModal userId={modal.id} onClose={() => setModal(null)} />}
+      {modal?.kind === 'group' && <GroupInfoModal chat={chat} onClose={() => setModal(null)} />}
+    </div>
+  )
+}
