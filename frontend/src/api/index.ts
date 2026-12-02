@@ -1,0 +1,96 @@
+import type { AxiosProgressEvent } from 'axios'
+import { api } from './client'
+import type { Chat, Message, MessagePage, ReadReceipt, Role, TokenResponse, User } from '../types'
+
+export const authApi = {
+  register: (data: { username: string; display_name: string; password: string }) =>
+    api.post<TokenResponse>('/api/auth/register', data).then((r) => r.data),
+  login: (data: { username: string; password: string }) =>
+    api.post<TokenResponse>('/api/auth/login', data).then((r) => r.data),
+  logout: (refresh_token: string | null) => api.post('/api/auth/logout', { refresh_token }),
+  me: () => api.get<User>('/api/auth/me').then((r) => r.data),
+}
+
+export const usersApi = {
+  search: (q: string) => api.get<User[]>('/api/users/search', { params: { q } }).then((r) => r.data),
+  get: (id: number) => api.get<User>(`/api/users/${id}`).then((r) => r.data),
+  updateMe: (data: { display_name?: string; bio?: string }) =>
+    api.patch<User>('/api/users/me', data).then((r) => r.data),
+  uploadAvatar: (file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return api.post<User>('/api/users/me/avatar', form).then((r) => r.data)
+  },
+  deleteAvatar: () => api.delete<User>('/api/users/me/avatar').then((r) => r.data),
+}
+
+export const chatsApi = {
+  list: () => api.get<Chat[]>('/api/chats').then((r) => r.data),
+  get: (id: number) => api.get<Chat>(`/api/chats/${id}`).then((r) => r.data),
+  openPrivate: (user_id: number) => api.post<Chat>('/api/chats/private', { user_id }).then((r) => r.data),
+  createGroup: (title: string, member_ids: number[]) =>
+    api.post<Chat>('/api/chats/group', { title, member_ids }).then((r) => r.data),
+  rename: (id: number, title: string) => api.patch<Chat>(`/api/chats/${id}`, { title }).then((r) => r.data),
+  uploadAvatar: (id: number, file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return api.post<Chat>(`/api/chats/${id}/avatar`, form).then((r) => r.data)
+  },
+  deleteAvatar: (id: number) => api.delete<Chat>(`/api/chats/${id}/avatar`).then((r) => r.data),
+  addMembers: (id: number, user_ids: number[]) =>
+    api.post<Chat>(`/api/chats/${id}/members`, { user_ids }).then((r) => r.data),
+  removeMember: (id: number, userId: number) =>
+    api.delete<Chat>(`/api/chats/${id}/members/${userId}`).then((r) => r.data),
+  setRole: (id: number, userId: number, role: Role) =>
+    api.patch<Chat>(`/api/chats/${id}/members/${userId}`, { role }).then((r) => r.data),
+  leave: (id: number) => api.post(`/api/chats/${id}/leave`),
+  markRead: (id: number, message_id: number) =>
+    api.post<ReadReceipt>(`/api/chats/${id}/read`, { message_id }).then((r) => r.data),
+}
+
+export const messagesApi = {
+  history: (chatId: number, before_id?: number | null, limit = 50) =>
+    api
+      .get<MessagePage>(`/api/chats/${chatId}/messages`, {
+        params: { limit, ...(before_id ? { before_id } : {}) },
+      })
+      .then((r) => r.data),
+  search: (chatId: number, q: string) =>
+    api.get<Message[]>(`/api/chats/${chatId}/messages/search`, { params: { q } }).then((r) => r.data),
+  send: (chatId: number, text: string, reply_to_id?: number | null) =>
+    api
+      .post<Message>(`/api/chats/${chatId}/messages`, { text, reply_to_id: reply_to_id ?? null })
+      .then((r) => r.data),
+  sendFile: (
+    chatId: number,
+    file: File,
+    text: string,
+    reply_to_id: number | null,
+    onProgress?: (percent: number) => void,
+  ) => {
+    const form = new FormData()
+    form.append('file', file)
+    form.append('text', text)
+    if (reply_to_id) form.append('reply_to_id', String(reply_to_id))
+    return api
+      .post<Message>(`/api/chats/${chatId}/files`, form, {
+        onUploadProgress: (e: AxiosProgressEvent) => {
+          if (onProgress && e.total) onProgress(Math.round((e.loaded / e.total) * 100))
+        },
+      })
+      .then((r) => r.data)
+  },
+  edit: (id: number, text: string) => api.patch<Message>(`/api/messages/${id}`, { text }).then((r) => r.data),
+  remove: (id: number) => api.delete(`/api/messages/${id}`),
+  download: async (id: number, filename: string) => {
+    const r = await api.get<Blob>(`/api/messages/${id}/download`, { responseType: 'blob' })
+    const url = URL.createObjectURL(r.data)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = filename
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  },
+}

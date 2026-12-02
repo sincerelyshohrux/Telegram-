@@ -1,0 +1,90 @@
+const pad = (n: number) => String(n).padStart(2, '0')
+
+export function formatTime(iso: string): string {
+  const d = new Date(iso)
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+function startOfDay(d: Date): number {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+}
+
+export function isSameDay(a: string, b: string): boolean {
+  return startOfDay(new Date(a)) === startOfDay(new Date(b))
+}
+
+const DAY = 24 * 60 * 60 * 1000
+
+/** Label for the date separator between messages. */
+export function formatDateSeparator(iso: string): string {
+  const d = new Date(iso)
+  const diff = (startOfDay(new Date()) - startOfDay(d)) / DAY
+  if (diff === 0) return 'Today'
+  if (diff === 1) return 'Yesterday'
+  const sameYear = d.getFullYear() === new Date().getFullYear()
+  return d.toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'long',
+    ...(sameYear ? {} : { year: 'numeric' }),
+  })
+}
+
+/** Short timestamp for the chat list: time today, weekday this week, date otherwise. */
+export function formatChatListTime(iso: string): string {
+  const d = new Date(iso)
+  const diff = (startOfDay(new Date()) - startOfDay(d)) / DAY
+  if (diff === 0) return formatTime(iso)
+  if (diff < 7) return d.toLocaleDateString(undefined, { weekday: 'short' })
+  return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${String(d.getFullYear()).slice(2)}`
+}
+
+export function formatLastSeen(iso: string | null): string {
+  if (!iso) return 'last seen recently'
+  const d = new Date(iso)
+  const mins = Math.floor((Date.now() - d.getTime()) / 60000)
+  if (mins < 1) return 'last seen just now'
+  if (mins < 60) return `last seen ${mins} minute${mins === 1 ? '' : 's'} ago`
+  const diff = (startOfDay(new Date()) - startOfDay(d)) / DAY
+  if (diff === 0) return `last seen today at ${formatTime(iso)}`
+  if (diff === 1) return `last seen yesterday at ${formatTime(iso)}`
+  return `last seen ${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`
+}
+
+export function formatFileSize(bytes: number | null | undefined): string {
+  if (!bytes && bytes !== 0) return ''
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+export function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return '?'
+  return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase()
+}
+
+const COLORS = [
+  'from-rose-400 to-red-500',
+  'from-orange-400 to-amber-500',
+  'from-violet-400 to-purple-500',
+  'from-emerald-400 to-green-500',
+  'from-cyan-400 to-sky-500',
+  'from-blue-400 to-indigo-500',
+  'from-pink-400 to-fuchsia-500',
+]
+
+export function avatarColor(id: number): string {
+  return COLORS[Math.abs(id) % COLORS.length]
+}
+
+export function messagePreview(m: {
+  text: string
+  file_type: 'image' | 'file' | null
+  file_name?: string | null
+  deleted?: boolean
+}): string {
+  if (m.deleted) return 'Deleted message'
+  if (m.file_type === 'image') return m.text ? `🖼 ${m.text}` : '🖼 Photo'
+  if (m.file_type === 'file') return m.text ? `📎 ${m.text}` : `📎 ${m.file_name || 'File'}`
+  return m.text
+}

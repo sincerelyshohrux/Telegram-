@@ -1,0 +1,105 @@
+export interface UserBrief {
+  id: number
+  username: string
+  display_name: string
+  avatar_url: string | null
+}
+
+export interface User extends UserBrief {
+  bio: string
+  last_seen_at: string | null
+  is_online: boolean
+}
+
+export interface MessageBrief {
+  id: number
+  sender_id: number | null
+  sender_name: string | null
+  text: string
+  file_type: 'image' | 'file' | null
+  file_name: string | null
+  deleted: boolean
+}
+
+export interface Message {
+  id: number
+  chat_id: number
+  sender_id: number | null
+  sender: UserBrief | null
+  text: string
+  reply_to_id: number | null
+  reply_to: MessageBrief | null
+  file_url: string | null
+  file_type: 'image' | 'file' | null
+  file_name: string | null
+  file_size: number | null
+  created_at: string
+  edited_at: string | null
+  deleted: boolean
+}
+
+export interface MessagePage {
+  items: Message[]
+  has_more: boolean
+  next_cursor: number | null
+}
+
+export type Role = 'member' | 'admin'
+
+export interface ChatMember {
+  user: User
+  role: Role
+  joined_at: string
+}
+
+export interface Chat {
+  id: number
+  type: 'private' | 'group'
+  title: string
+  avatar_url: string | null
+  created_at: string
+  created_by_id: number | null
+  peer: User | null
+  members: ChatMember[]
+  my_role: Role
+  last_message: Message | null
+  unread_count: number
+  last_read_message_id: number | null
+  others_read_up_to: number | null
+}
+
+export interface TokenResponse {
+  access_token: string
+  refresh_token: string
+  token_type: string
+  user: User
+}
+
+export interface ReadReceipt {
+  chat_id: number
+  user_id: number
+  last_read_message_id: number
+  unread_count: number
+}
+
+export interface Presence {
+  user_id: number
+  is_online: boolean
+  last_seen_at: string | null
+}
+
+export type ServerEvent =
+  | { type: 'connected'; data: { user_id: number } }
+  | { type: 'pong'; data: Record<string, never> }
+  | { type: 'error'; data: { detail: string } }
+  | { type: 'message_new'; data: { message: Message } }
+  | { type: 'message_edited'; data: { message: Message } }
+  | { type: 'message_deleted'; data: { chat_id: number; message_id: number } }
+  | { type: 'messages_read'; data: ReadReceipt }
+  | { type: 'typing'; data: { chat_id: number; user_id: number; display_name: string } }
+  | { type: 'user_online'; data: Presence }
+  | { type: 'user_offline'; data: Presence }
+  | { type: 'user_updated'; data: User }
+  | { type: 'chat_created'; data: Chat }
+  | { type: 'chat_updated'; data: Chat }
+  | { type: 'chat_removed'; data: { chat_id: number } }

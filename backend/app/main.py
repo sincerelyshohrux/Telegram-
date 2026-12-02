@@ -1,0 +1,68 @@
+import logging
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI, Request, status
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from app.config import settings
+from app.database import create_all
+from app.routers import auth, chats, files, messages, users, ws
+
+logging.basicConfig(level=logging.DEBUG if settings.DEBUG else logging.INFO)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    Path(settings.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
+    if settings.AUTO_CREATE_TABLES:
+        await create_all()
+    yield
+
+
+app = FastAPI(title=settings.APP_NAME, version="1.0.0", lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins_list,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+def _format_loc(loc: tuple) -> str:
+    parts = [str(p) for p in loc if p not in ("body", "query", "path", "form")]
+    return ".".join(parts) or "request"
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(_: Request, exc: RequestValidationError) -> JSONResponse:
+    errors = []
+    for err in exc.errors():
+        msg = str(err.get("msg", "Invalid value")).removeprefix("Value error, ")
+        errors.append({"field": _format_loc(tuple(err.get("loc", ()))), "message": msg})
+    detail = "; ".join(f"{e['field']}: {e['message']}" for e in errors) or "Invalid request"
+    return JSONResponse(
+        status_code=422,
+        content={"detail": detail, "errors": errors},
+    )
+
+
+app.include_router(auth.router)
+app.include_router(users.router)
+app.include_router(chats.router)
+app.include_router(messages.router)
+app.include_router(files.router)
+app.include_router(ws.router)
+
+Path(settings.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=settings.UPLOAD_DIR), name="uploads")
+
+
+@app.get("/api/health", tags=["health"])
+async def health() -> dict:
+    return {"status": "ok", "app": settings.APP_NAME}
