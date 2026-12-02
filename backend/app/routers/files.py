@@ -1,0 +1,64 @@
+from urllib.parse import quote
+
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
+from fastapi.responses import FileResponse
+from sqlalchemy import select
+
+from app.config import settings
+from app.core.deps import CurrentUser, DbSession
+from app.models import Message
+from app.schemas import MessageOut
+from app.schemas.message import MAX_TEXT_LENGTH
+from app.services import chat_service, message_service
+from app.services.storage import get_storage
+
+router = APIRouter(prefix="/api", tags=["files"])
+
+
+@router.post(
+    "/chats/{chat_id}/files", response_model=MessageOut, status_code=status.HTTP_201_CREATED
+)
+async def send_file(
+    chat_id: int,
+    db: DbSession,
+    user: CurrentUser,
+    file: UploadFile = File(..., description=f"Image or file, up to {settings.MAX_UPLOAD_SIZE_MB} MB"),
+    text: str = Form(default="", max_length=MAX_TEXT_LENGTH),
+    reply_to_id: int | None = Form(default=None),
+) -> MessageOut:
+    """Upload an image/file and send it as a message (with an optional caption)."""
+    _, membership = await chat_service.require_member(db, chat_id, user.id)
+    storage = get_storage()
+    stored = await storage.save(file, "files", settings.max_upload_bytes)
+    try:
+        return await message_service.create_message(
+            db,
+            chat_id=chat_id,
+            sender=user,
+            membership=membership,
+            text=text.strip("\n\r "),
+            reply_to_id=reply_to_id,
+            stored=stored,
+        )
+    except BaseException:
+        await storage.delete(stored.key)
+        raise
+
+
+@router.get("/messages/{message_id}/download")
+async def download_file(message_id: int, db: DbSession, user: CurrentUser) -> FileResponse:
+    """Download a message attachment with its original file name (members only)."""
+    res = await db.execute(select(Message).where(Message.id == message_id))
+    msg = res.scalar_one_or_none()
+    if msg is None or msg.deleted or not msg.file_key:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found")
+    await chat_service.require_member(db, msg.chat_id, user.id)
+    path = get_storage().open_path(msg.file_key)
+    if path is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found")
+    name = msg.file_name or path.name
+    return FileResponse(
+        path,
+        media_type="application/octet-stream",
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(name)}"},
+    )
