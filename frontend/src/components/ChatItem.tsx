@@ -1,0 +1,76 @@
+import { memo } from 'react'
+import { useShallow } from 'zustand/react/shallow'
+import { typingNames, useChatsStore } from '../store/chats'
+import type { Chat } from '../types'
+import { formatChatListTime, messagePreview } from '../utils/format'
+import Avatar from './Avatar'
+import { Ticks, UsersIcon } from './Icons'
+
+interface Props {
+  chat: Chat
+  myId: number
+  active: boolean
+  onClick: () => void
+}
+
+function ChatItem({ chat, myId, active, onClick }: Props) {
+  const typing = useChatsStore(useShallow((s) => typingNames(s.typing, chat.id)))
+  const peerOnline = useChatsStore((s) => (chat.peer ? s.presence[chat.peer.id]?.is_online : false))
+  const last = chat.last_message
+  const mine = last && last.sender_id === myId
+  const read = !!(last && chat.others_read_up_to && chat.others_read_up_to >= last.id)
+
+  let prefix = ''
+  if (last && chat.type === 'group') {
+    prefix = mine ? 'You: ' : last.sender ? `${last.sender.display_name.split(' ')[0]}: ` : ''
+  }
+
+  const sub = active ? 'text-white/80' : 'text-slate-500 dark:text-slate-400'
+  return (
+    <button
+      onClick={onClick}
+      className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition ${
+        active ? 'bg-brand-500 text-white' : 'text-slate-900 hover:bg-slate-100 dark:text-slate-100 dark:hover:bg-night-700'
+      }`}
+    >
+      <Avatar id={chat.id} name={chat.title} url={chat.avatar_url} size={54} online={!!peerOnline} group={chat.type === 'group'} />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          {chat.type === 'group' && <UsersIcon width={15} height={15} className={`shrink-0 ${sub}`} />}
+          <span className="truncate font-semibold">{chat.title}</span>
+          <span className={`ml-auto flex shrink-0 items-center gap-1 text-xs ${sub}`}>
+            {mine && <Ticks read={read} className={active ? 'text-white' : 'text-brand-500'} />}
+            {last ? formatChatListTime(last.created_at) : ''}
+          </span>
+        </div>
+        <div className="mt-0.5 flex items-center gap-2">
+          <span className={`truncate text-[15px] ${sub}`}>
+            {typing.length > 0 ? (
+              <span className={active ? 'text-white' : 'text-brand-500'}>
+                {chat.type === 'group' ? `${typing[0]} is typing…` : 'typing…'}
+              </span>
+            ) : last ? (
+              <>
+                {prefix && <span className={active ? 'text-white' : 'text-slate-700 dark:text-slate-200'}>{prefix}</span>}
+                {messagePreview(last)}
+              </>
+            ) : (
+              <span className="italic">{chat.type === 'group' ? 'Group created' : 'No messages yet'}</span>
+            )}
+          </span>
+          {chat.unread_count > 0 && (
+            <span
+              className={`ml-auto flex h-[22px] min-w-[22px] shrink-0 items-center justify-center rounded-full px-1.5 text-xs font-semibold ${
+                active ? 'bg-white text-brand-500' : 'bg-brand-500 text-white'
+              }`}
+            >
+              {chat.unread_count > 999 ? '999+' : chat.unread_count}
+            </span>
+          )}
+        </div>
+      </div>
+    </button>
+  )
+}
+
+export default memo(ChatItem)
