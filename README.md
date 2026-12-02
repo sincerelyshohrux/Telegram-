@@ -1,0 +1,109 @@
+# Chatgram
+
+A Telegram-like messenger for personal use: FastAPI + WebSockets on the backend,
+React + Vite + TypeScript + Tailwind on the frontend, PostgreSQL in Docker (SQLite for quick local runs).
+
+## Features
+
+- Register / login / logout, JWT access + rotating refresh tokens (bcrypt password hashes)
+- Profile: avatar, display name, bio
+- Search users by username, start 1-to-1 chats
+- Groups: name + photo, add/remove members, admins, leave group
+- Text messages, replies, edit and delete (for everyone)
+- Images (inline preview + full-screen view) and files up to 20 MB, download with original name
+- Realtime over WebSocket: new / edited / deleted messages, typing indicator, online status and "last seen"
+- Read receipts (✓ sent, ✓✓ read) and unread counters in the chat list
+- Infinite scroll for history (cursor pagination), search inside a chat
+- Light / dark theme, responsive layout (one panel at a time on phones)
+
+## Project layout
+
+```
+backend/            FastAPI app (app/), Alembic migrations, pytest tests
+  app/main.py       app factory, CORS, routers, /uploads static files
+  app/routers/      auth, users, chats, messages, files, ws
+  app/services/     business logic + storage interface (LocalStorage; add S3 later)
+  app/websocket/    ConnectionManager (user_id -> sockets)
+frontend/           React app (Vite), served by nginx in Docker
+docker-compose.yml  postgres + backend + frontend
+```
+
+## Run with Docker (recommended)
+
+```bash
+cp .env.example .env          # then set SECRET_KEY to a long random string
+docker compose up --build
+```
+
+Open **http://localhost:3000**. The API docs are at http://localhost:8000/docs.
+Migrations run automatically when the backend container starts. Data lives in the
+`pgdata` and `uploads` Docker volumes.
+
+## Run without Docker
+
+Requirements: Python 3.11+, Node.js 18+.
+
+**Backend** (SQLite by default):
+
+```bash
+cd backend
+python -m venv .venv
+source .venv/bin/activate            # Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt
+cp ../.env.example .env              # DATABASE_URL=sqlite+aiosqlite:///./chatgram.db
+alembic upgrade head
+uvicorn app.main:app --reload --port 8000
+```
+
+To use PostgreSQL instead set e.g.
+`DATABASE_URL=postgresql+asyncpg://chatgram:chatgram@localhost:5432/chatgram` in `backend/.env`.
+
+**Frontend** (in a second terminal):
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open **http://localhost:5173**. The Vite dev server proxies `/api`, `/uploads` and `/ws` to
+`http://localhost:8000` (change with `VITE_BACKEND_URL=... npm run dev`).
+
+## Tests
+
+```bash
+cd backend
+pytest
+```
+
+The tests use a temporary SQLite database and cover auth (register, login, refresh rotation,
+logout, validation), messaging (permissions, pagination, reply/edit/delete, search, uploads,
+groups) and WebSocket events.
+
+## WebSocket protocol
+
+Connect to `/ws?token=<access_token>`. Every message is JSON `{"type": "...", "data": {...}}`.
+
+| Direction | type | data |
+|-----------|------|------|
+| client → server | `typing` | `{chat_id}` |
+| client → server | `ping` | `{}` → server answers `pong` |
+| server → client | `message_new`, `message_edited` | `{message}` |
+| server → client | `message_deleted` | `{chat_id, message_id}` |
+| server → client | `messages_read` | `{chat_id, user_id, last_read_message_id, unread_count}` |
+| server → client | `typing` | `{chat_id, user_id, display_name}` |
+| server → client | `user_online`, `user_offline` | `{user_id, is_online, last_seen_at}` |
+| server → client | `user_updated` | user object |
+| server → client | `chat_created`, `chat_updated` | chat object |
+| server → client | `chat_removed` | `{chat_id}` |
+
+An invalid or expired token closes the socket with code `4401`; the client refreshes its token
+and reconnects automatically (with exponential backoff for network errors).
+
+## Notes
+
+- The WebSocket registry is in memory, so run the backend with **one worker**. To scale out,
+  publish events through Redis pub/sub.
+- Uploaded files are served from `/uploads` with random names. To move to S3, implement the
+  `Storage` protocol in `backend/app/services/storage.py` and return it from `get_storage()`.
+- Secrets live only in `.env` (ignored by git); `.env.example` documents every variable.
