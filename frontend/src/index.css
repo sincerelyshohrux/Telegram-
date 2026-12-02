@@ -1,0 +1,80 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-white text-slate-900 antialiased dark:bg-night-900 dark:text-slate-100;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Telegram-like chat background */
+.chat-bg {
+  background-color: #c8d9a8;
+  background-image: radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.25) 0, transparent 40%),
+    radial-gradient(circle at 80% 60%, rgba(255, 255, 255, 0.2) 0, transparent 45%),
+    linear-gradient(135deg, #d5e6b2 0%, #a9c98f 50%, #8fbf9a 100%);
+}
+.dark .chat-bg {
+  background-color: #0e1621;
+  background-image: radial-gradient(circle at 30% 20%, rgba(43, 82, 120, 0.25) 0, transparent 45%),
+    radial-gradient(circle at 70% 80%, rgba(23, 33, 43, 0.6) 0, transparent 50%);
+}
+
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(120, 130, 140, 0.4) transparent;
+}
+.scroll-thin::-webkit-scrollbar {
+  width: 6px;
+}
+.scroll-thin::-webkit-scrollbar-thumb {
+  background: rgba(120, 130, 140, 0.4);
+  border-radius: 3px;
+}
+
+@layer components {
+  .input {
+    @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-[15px] outline-none transition
+      focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20
+      dark:border-night-600 dark:bg-night-700 dark:text-slate-100 dark:focus:border-brand-400;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 py-2.5 font-medium text-white
+      transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-medium text-brand-500
+      transition hover:bg-brand-50 disabled:opacity-60 dark:text-brand-400 dark:hover:bg-night-700;
+  }
+  .icon-btn {
+    @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-500 transition
+      hover:bg-slate-100 disabled:opacity-50 dark:text-slate-400 dark:hover:bg-night-700;
+  }
+  .menu-item {
+    @apply flex w-full items-center gap-3 px-4 py-2.5 text-left text-[15px] transition hover:bg-slate-100 dark:hover:bg-night-600;
+  }
+}
+
+@keyframes typing-dot {
+  0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-2px); }
+}
+.typing-dot {
+  animation: typing-dot 1.2s infinite;
+}
+.typing-dot:nth-child(2) { animation-delay: 0.15s; }
+.typing-dot:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes highlight {
+  0% { background-color: rgba(51, 144, 236, 0.35); }
+  100% { background-color: transparent; }
+}
+.msg-highlight {
+  animation: highlight 1.8s ease-out;
+}

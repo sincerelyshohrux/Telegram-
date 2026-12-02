@@ -1,0 +1,61 @@
+from functools import lru_cache
+
+from pydantic import field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    APP_NAME: str = "Chatgram"
+    DEBUG: bool = False
+
+    # Database: PostgreSQL in Docker, SQLite allowed for local development
+    DATABASE_URL: str = "sqlite+aiosqlite:///./chatgram.db"
+
+    # Security
+    SECRET_KEY: str = "dev-only-insecure-secret-change-me"
+    JWT_ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 30
+
+    # Comma separated list of allowed origins
+    CORS_ORIGINS: str = "http://localhost:5173,http://localhost:3000"
+
+    # File storage
+    UPLOAD_DIR: str = "uploads"
+    MAX_UPLOAD_SIZE_MB: int = 20
+    MAX_AVATAR_SIZE_MB: int = 5
+
+    # Create tables on startup without Alembic (handy for quick local runs)
+    AUTO_CREATE_TABLES: bool = False
+
+    @field_validator("DATABASE_URL")
+    @classmethod
+    def normalize_db_url(cls, v: str) -> str:
+        # Accept plain postgres URLs and switch them to the async driver
+        if v.startswith("postgres://"):
+            v = "postgresql://" + v[len("postgres://"):]
+        if v.startswith("postgresql://"):
+            v = "postgresql+asyncpg://" + v[len("postgresql://"):]
+        return v
+
+    @property
+    def cors_origins_list(self) -> list[str]:
+        return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
+
+    @property
+    def max_upload_bytes(self) -> int:
+        return self.MAX_UPLOAD_SIZE_MB * 1024 * 1024
+
+    @property
+    def max_avatar_bytes(self) -> int:
+        return self.MAX_AVATAR_SIZE_MB * 1024 * 1024
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
+
+
+settings = get_settings()
