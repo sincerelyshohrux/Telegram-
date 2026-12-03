@@ -208,3 +208,12 @@ export const CallInIcon = (p: P) => (
 export const CallOutIcon = (p: P) => (
   <svg {...base(p)}><path d="M7 17 17 7M8 7h9v9" /></svg>
 )
+export const EyeIcon = (p: P) => (
+  <svg {...base(p)}><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+)
+export const GalleryIcon = (p: P) => (
+  <svg {...base(p)}><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="9" cy="9" r="2" /><path d="m21 15-5-5L5 21" /></svg>
+)
+export const FlipIcon = (p: P) => (
+  <svg {...base(p)}><path d="M3 7h13l-3-3M21 17H8l3 3" /></svg>
+)

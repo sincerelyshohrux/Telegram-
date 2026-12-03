@@ -17,6 +17,9 @@ import { useChatsStore } from '../store/chats'
 import { useFoldersStore } from '../store/folders'
 import { useMessagesStore } from '../store/messages'
 import { useUiStore } from '../store/ui'
+import { useStoriesStore } from '../store/stories'
+import StoryCamera from '../components/stories/StoryCamera'
+import StoryViewer from '../components/stories/StoryViewer'
 
 export default function Main() {
   const { chatId } = useParams()
@@ -25,12 +28,14 @@ export default function Main() {
   const fetchFolders = useFoldersStore((s) => s.fetch)
   const { leftTab, settingsPage, toasts, dismissToast } = useUiStore()
   const [error, setError] = useState('')
+  const cameraOpen = useStoriesStore((s) => s.cameraOpen)
 
   useWebSocket(true)
 
   useEffect(() => {
     fetchChats().catch((e) => setError(errorMessage(e, 'Could not load chats')))
     fetchFolders().catch(() => undefined)
+    useStoriesStore.getState().fetch().catch(() => undefined)
   }, [fetchChats, fetchFolders])
 
   // Clear cached data when the user logs out
@@ -41,6 +46,7 @@ export default function Main() {
           useChatsStore.getState().reset()
           useMessagesStore.getState().reset()
           useFoldersStore.getState().reset()
+          useStoriesStore.getState().reset()
           useUiStore.setState({ leftTab: 'chats', settingsPage: null, activeFolder: null })
         }
       }),
@@ -83,6 +89,8 @@ export default function Main() {
         )}
       </main>
 
+      {cameraOpen && <StoryCamera />}
+      <StoryViewer />
       <CallOverlay />
 
       <div className="pointer-events-none fixed bottom-4 left-1/2 z-50 flex w-[min(92vw,380px)] -translate-x-1/2 flex-col gap-2">

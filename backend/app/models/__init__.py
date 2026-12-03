@@ -7,6 +7,7 @@ from app.models.folder import ChatFolder, ChatFolderChat
 from app.models.qr_login import QrLogin
 from app.models.sticker import Sticker, StickerSet, UserStickerSet
 from app.models.call import Call
+from app.models.story import Story, StoryView
 
 __all__ = [
     "User",
@@ -26,4 +27,6 @@ __all__ = [
     "StickerSet",
     "UserStickerSet",
     "Call",
+    "Story",
+    "StoryView",
 ]

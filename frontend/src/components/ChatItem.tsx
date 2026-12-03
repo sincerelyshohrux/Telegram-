@@ -4,6 +4,8 @@ import { typingNames, useChatsStore } from '../store/chats'
 import type { Chat } from '../types'
 import { formatChatListTime, messagePreview } from '../utils/format'
 import Avatar from './Avatar'
+import StoryAvatar from './stories/StoryAvatar'
+import { useStoriesStore } from '../store/stories'
 import { Ticks, UsersIcon } from './Icons'
 
 interface Props {
@@ -16,6 +18,9 @@ interface Props {
 function ChatItem({ chat, myId, active, onClick }: Props) {
   const typing = useChatsStore(useShallow((s) => typingNames(s.typing, chat.id)))
   const peerOnline = useChatsStore((s) => (chat.peer ? s.presence[chat.peer.id]?.is_online : false))
+  const storyGroup = useStoriesStore((s) =>
+    chat.peer && !chat.is_saved ? s.groups.find((g) => g.user.id === chat.peer!.id) : undefined,
+  )
   const last = chat.last_message
   const mine = last && last.sender_id === myId
   const read = !!(last && chat.others_read_up_to && chat.others_read_up_to >= last.id)
@@ -33,7 +38,18 @@ function ChatItem({ chat, myId, active, onClick }: Props) {
         active ? 'bg-brand-500 text-white' : 'text-slate-900 hover:bg-slate-100 dark:text-slate-100 dark:hover:bg-night-700'
       }`}
     >
-      <Avatar id={chat.id} name={chat.title} url={chat.avatar_url} size={54} online={!!peerOnline} group={chat.type === 'group'} saved={chat.is_saved} />
+      {storyGroup ? (
+        <span role="button" tabIndex={-1} aria-label={`${chat.title} story`} className="shrink-0"
+          onClick={(e) => {
+            e.preventDefault()
+            e.stopPropagation()
+            useStoriesStore.getState().open(storyGroup.user.id)
+          }}>
+          <StoryAvatar id={chat.id} name={chat.title} url={chat.avatar_url} size={54} state={storyGroup.has_unseen ? 'unseen' : 'seen'} />
+        </span>
+      ) : (
+        <Avatar id={chat.id} name={chat.title} url={chat.avatar_url} size={54} online={!!peerOnline} group={chat.type === 'group'} saved={chat.is_saved} />
+      )}
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           {chat.type === 'group' && <UsersIcon width={15} height={15} className={`shrink-0 ${sub}`} />}

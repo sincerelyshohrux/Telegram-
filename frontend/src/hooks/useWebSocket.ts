@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { refreshAccessToken, tokens } from '../api/client'
 import { useAuthStore } from '../store/auth'
 import { useCallStore } from '../store/call'
+import { refetchStories, useStoriesStore } from '../store/stories'
 import { useChatsStore } from '../store/chats'
 import { useFoldersStore } from '../store/folders'
 import { useMessagesStore } from '../store/messages'
@@ -126,6 +127,18 @@ function handleEvent(ev: ServerEvent) {
     case 'call_ended':
       useCallStore.getState().onEnded(ev.data.call?.id, ev.data.reason)
       break
+    case 'story_new':
+      refetchStories()
+      break
+    case 'story_deleted': {
+      const st = useStoriesStore.getState()
+      st.removeStory(ev.data.story_id)
+      refetchStories()
+      break
+    }
+    case 'story_views':
+      useStoriesStore.getState().setViews(ev.data.story_id, ev.data.views_count)
+      break
     case 'call_error':
       useCallStore.getState().onError(ev.data.detail)
       break
@@ -168,6 +181,7 @@ export function useWebSocket(enabled: boolean) {
           // We may have missed events while offline: resync
           useMessagesStore.getState().invalidateAll()
           void useChatsStore.getState().fetch()
+          refetchStories()
         }
         hadConnection = true
       }

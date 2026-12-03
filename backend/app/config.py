@@ -44,6 +44,9 @@ class Settings(BaseSettings):
     # [{"urls": "stun:stun.l.google.com:19302"}, {"urls": "turn:turn.example.com:3478", "username": "u", "credential": "p"}]
     ICE_SERVERS: str = '[{"urls": ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"]}]'
     CALL_RING_TIMEOUT_SECONDS: int = 45
+    STORY_TTL_HOURS: int = 24
+    MAX_STORY_SIZE_MB: int = 50
+    STORY_CLEANUP: bool = True  # periodically delete expired stories
 
     # Create tables on startup without Alembic (handy for quick local runs)
     AUTO_CREATE_TABLES: bool = False

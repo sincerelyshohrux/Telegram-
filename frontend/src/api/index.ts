@@ -2,6 +2,9 @@ import type { AxiosProgressEvent } from 'axios'
 import { api } from './client'
 import type {
   CallHistoryItem,
+  Story,
+  StoryGroup,
+  StoryViewer,
   Chat,
   Message,
   MessagePage,
@@ -81,6 +84,25 @@ export const stickersApi = {
 export const callsApi = {
   config: () => api.get<{ ice_servers: RTCIceServer[] }>('/api/calls/config').then((r) => r.data),
   history: () => api.get<CallHistoryItem[]>('/api/calls').then((r) => r.data),
+}
+
+export const storiesApi = {
+  feed: () => api.get<StoryGroup[]>('/api/stories').then((r) => r.data),
+  create: (file: Blob, name: string, caption: string, duration: number | null, onProgress?: (p: number) => void) => {
+    const form = new FormData()
+    form.append('file', file, name)
+    form.append('caption', caption)
+    if (duration != null) form.append('duration', String(Math.round(duration)))
+    return api
+      .post<Story>('/api/stories', form, {
+        onUploadProgress: (e: AxiosProgressEvent) => e.total && onProgress?.(e.loaded / e.total),
+      })
+      .then((r) => r.data)
+  },
+  view: (id: number) => api.post(`/api/stories/${id}/view`),
+  react: (id: number, emoji: string | null) => api.put(`/api/stories/${id}/reaction`, { emoji }),
+  viewers: (id: number) => api.get<StoryViewer[]>(`/api/stories/${id}/views`).then((r) => r.data),
+  remove: (id: number) => api.delete(`/api/stories/${id}`),
 }
 
 export const sessionsApi = {

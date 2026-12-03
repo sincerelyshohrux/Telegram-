@@ -16,6 +16,7 @@ React + Vite + TypeScript + Tailwind on the frontend, PostgreSQL in Docker (SQLi
 - Infinite scroll for history (cursor pagination), search inside a chat
 - Reactions (menu or double-click for ❤️), forward to any chat, pinned messages, Saved Messages
 - Voice messages (record in the browser), inline video and audio players
+- Stories: photo/video from the camera or gallery, captions, 24-hour expiry, viewers list, reactions and private replies, story rings in the chat list
 - Voice and video calls (WebRTC, peer-to-peer) with mute / camera toggle, ringtones and a Calls tab with history
 - Emoji picker and stickers: built-in "Chatty" set, create your own sets from images, add sets from stickers others send
 - Telegram Desktop-style layout: folder rail, chat list with Contacts / Calls / Chats / Settings tabs, floating chat header
@@ -148,6 +149,8 @@ Connect to `/ws?token=<access_token>`. Every message is JSON `{"type": "...", "d
 | client → server | `call_start` | `{chat_id, video}` |
 | client → server | `call_accept`, `call_decline`, `call_hangup` | `{call_id}` |
 | client → server | `call_signal` | `{call_id, signal}` (SDP offer/answer or ICE candidate) |
+| server → client | `story_new`, `story_deleted` | `{user_id, story_id}` |
+| server → client | `story_views` | `{story_id, views_count}` (to the author) |
 | server → client | `call_ringing` (caller), `call_incoming` (callee) | `{call, peer}` |
 | server → client | `call_accepted` | `{call}` |
 | server → client | `call_signal` | `{call_id, data}` |

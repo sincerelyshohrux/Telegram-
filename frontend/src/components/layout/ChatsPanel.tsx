@@ -8,6 +8,7 @@ import { BookmarkIcon, ChatBubbleIcon, CloseIcon, ComposeIcon, SearchIcon, Users
 import { useNavigate } from 'react-router-dom'
 import { chatsApi } from '../../api'
 import SearchUsers from '../SearchUsers'
+import StoriesBar from '../stories/StoriesBar'
 
 export default function ChatsPanel({ activeChatId, loadError }: { activeChatId: number | null; loadError: string }) {
   const connection = useUiStore((s) => s.connection)
@@ -120,6 +121,8 @@ export default function ChatsPanel({ activeChatId, loadError }: { activeChatId: 
           })}
         </div>
       )}
+
+      {!searching && <StoriesBar />}
 
       {loadError && <p className="mx-3 mb-1 rounded-lg bg-red-50 px-3 py-1.5 text-sm text-red-600 dark:bg-red-500/10">{loadError}</p>}
 

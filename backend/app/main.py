@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -10,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
 from app.database import create_all
-from app.routers import auth, calls, chats, files, folders, messages, qr, sessions, stickers, users, ws
+from app.routers import auth, calls, chats, files, folders, messages, qr, sessions, stickers, stories, users, ws
 
 logging.basicConfig(level=logging.DEBUG if settings.DEBUG else logging.INFO)
 
@@ -20,7 +21,10 @@ async def lifespan(_: FastAPI):
     Path(settings.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
     if settings.AUTO_CREATE_TABLES:
         await create_all()
+    cleanup = asyncio.create_task(stories.cleanup_loop()) if settings.STORY_CLEANUP else None
     yield
+    if cleanup:
+        cleanup.cancel()
 
 
 app = FastAPI(title=settings.APP_NAME, version="1.0.0", lifespan=lifespan)
@@ -62,6 +66,7 @@ app.include_router(folders.router)
 app.include_router(sessions.router)
 app.include_router(stickers.router)
 app.include_router(calls.router)
+app.include_router(stories.router)
 app.include_router(ws.router)
 
 Path(settings.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)

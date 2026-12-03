@@ -10,6 +10,7 @@ os.environ["SECRET_KEY"] = "test-secret-key-that-is-long-enough-for-hs256"
 os.environ["AUTO_CREATE_TABLES"] = "false"
 os.environ["DEV_SHOW_CODE"] = "true"
 os.environ["LOGIN_CODE_RESEND_SECONDS"] = "0"
+os.environ["STORY_CLEANUP"] = "false"
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

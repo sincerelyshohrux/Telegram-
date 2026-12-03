@@ -174,6 +174,32 @@ export interface Presence {
   last_seen_at: string | null
 }
 
+export interface Story {
+  id: number
+  user_id: number
+  kind: 'image' | 'video'
+  url: string
+  caption: string
+  duration: number | null
+  created_at: string
+  expires_at: string
+  seen: boolean
+  my_reaction: string | null
+  views_count: number | null
+}
+
+export interface StoryGroup {
+  user: User
+  stories: Story[]
+  has_unseen: boolean
+}
+
+export interface StoryViewer {
+  user: User
+  viewed_at: string
+  reaction: string | null
+}
+
 export type CallStatus = 'ringing' | 'active' | 'ended' | 'missed' | 'declined' | 'busy'
 
 export interface CallInfo {
@@ -229,3 +255,6 @@ export type ServerEvent =
   | { type: 'call_signal'; data: { call_id: number; data: CallSignal } }
   | { type: 'call_ended'; data: { call: Partial<CallInfo> & { id?: number }; reason: string; peer?: User } }
   | { type: 'call_error'; data: { detail: string } }
+  | { type: 'story_new'; data: { user_id: number; story_id: number } }
+  | { type: 'story_deleted'; data: { user_id: number; story_id: number } }
+  | { type: 'story_views'; data: { story_id: number; views_count: number } }
