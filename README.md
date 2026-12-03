@@ -16,6 +16,8 @@ React + Vite + TypeScript + Tailwind on the frontend, PostgreSQL in Docker (SQLi
 - Infinite scroll for history (cursor pagination), search inside a chat
 - Reactions (menu or double-click for ❤️), forward to any chat, pinned messages, Saved Messages
 - Voice messages (record in the browser), inline video and audio players
+- Global search across all your chats (people, chats, channels and messages; click a result to
+  jump to it) and Shared Media / Files / Links / Voice / Music tabs in chat info
 - Text formatting (bold, italic, strikethrough, monospace, spoiler, links) with a selection
   toolbar and shortcuts; link previews (fetched server-side, private addresses blocked);
   message translation (built-in Chrome translator, or a LibreTranslate server via `TRANSLATE_URL`)

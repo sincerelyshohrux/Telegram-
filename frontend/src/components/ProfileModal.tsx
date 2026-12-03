@@ -11,6 +11,7 @@ import Avatar from './Avatar'
 import Modal from './Modal'
 import Spinner from './Spinner'
 import ContactModal from './ContactModal'
+import SharedMedia from './SharedMedia'
 import { contactName, useContactsStore } from '../store/contacts'
 
 /** Another user's profile (your own lives in Settings → My Profile). */
@@ -20,6 +21,7 @@ export default function ProfileModal({ userId, onClose }: { userId: number; onCl
   const [error, setError] = useState('')
   const [editContact, setEditContact] = useState(false)
   const [blocked, setBlocked] = useState(false)
+  const privateChatId = useChatsStore((s) => s.chats.find((c) => c.type === 'private' && c.peer?.id === userId)?.id)
   useEffect(() => {
     blocksApi.list().then((l) => setBlocked(l.some((u) => u.id === userId))).catch(() => undefined)
   }, [userId])
@@ -115,6 +117,7 @@ export default function ProfileModal({ userId, onClose }: { userId: number; onCl
           </button>
         </div>
       )}
+      {privateChatId && <SharedMedia chatId={privateChatId} onNavigate={onClose} />}
       {editContact && user && <ContactModal user={contact ? undefined : user} contact={contact} onClose={() => setEditContact(false)} />}
     </Modal>
   )

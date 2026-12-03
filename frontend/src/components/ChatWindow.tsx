@@ -229,6 +229,15 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
     [chatId, loadUntil],
   )
 
+  // Jump requests from global search / shared media
+  const jumpTarget = useUiStore((s) => s.jumpTarget)
+  useEffect(() => {
+    if (!jumpTarget || jumpTarget.chatId !== chatId) return
+    useUiStore.getState().setJumpTarget(null)
+    const t = setTimeout(() => void jumpTo(jumpTarget.messageId), 300)
+    return () => clearTimeout(t)
+  }, [jumpTarget, chatId, jumpTo])
+
   const react = useCallback(async (m: Message, emoji: string | null) => {
     try {
       const updated = await messagesApi.react(m.id, emoji)

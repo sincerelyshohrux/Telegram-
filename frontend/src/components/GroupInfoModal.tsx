@@ -14,6 +14,7 @@ import Modal from './Modal'
 import ProfileModal from './ProfileModal'
 import Spinner from './Spinner'
 import UserPicker from './UserPicker'
+import SharedMedia from './SharedMedia'
 
 export default function GroupInfoModal({ chat, onClose }: { chat: Chat; onClose: () => void }) {
   const myId = useAuthStore((s) => s.user?.id)
@@ -261,6 +262,8 @@ export default function GroupInfoModal({ chat, onClose }: { chat: Chat; onClose:
         })}
       </div>
       )}
+
+      <SharedMedia chatId={chat.id} onNavigate={onClose} />
 
       <div className="border-t border-slate-100 p-2 dark:border-night-700">
         <button className="menu-item rounded-xl text-red-500" onClick={leave} disabled={busy}>

@@ -170,6 +170,13 @@ export const pollsApi = {
     api.get<{ option: number; users: User[] }[]>(`/api/polls/${pollId}/voters`).then((r) => r.data),
 }
 
+export const searchApi = {
+  messages: (q: string, before_id?: number) =>
+    api.get<Message[]>('/api/search/messages', { params: { q, before_id } }).then((r) => r.data),
+  shared: (chatId: number, kind: 'media' | 'files' | 'links' | 'voice' | 'music', before_id?: number) =>
+    api.get<Message[]>(`/api/chats/${chatId}/shared`, { params: { kind, before_id } }).then((r) => r.data),
+}
+
 export const sessionsApi = {
   list: () => api.get<Session[]>('/api/sessions').then((r) => r.data),
   terminate: (id: string) => api.delete(`/api/sessions/${id}`),
