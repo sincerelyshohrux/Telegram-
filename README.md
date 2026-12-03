@@ -16,6 +16,9 @@ React + Vite + TypeScript + Tailwind on the frontend, PostgreSQL in Docker (SQLi
 - Infinite scroll for history (cursor pagination), search inside a chat
 - Reactions (menu or double-click for ❤️), forward to any chat, pinned messages, Saved Messages
 - Voice messages (record in the browser), inline video and audio players
+- Text formatting (bold, italic, strikethrough, monospace, spoiler, links) with a selection
+  toolbar and shortcuts; link previews (fetched server-side, private addresses blocked);
+  message translation (built-in Chrome translator, or a LibreTranslate server via `TRANSLATE_URL`)
 - Polls and quizzes: anonymous or public, multiple answers, quiz mode with explanation, live
   results, retract vote, stop poll
 - Mute chats (1 hour … forever), send without sound, scheduled messages, block users,

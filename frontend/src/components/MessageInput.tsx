@@ -10,13 +10,14 @@ import { useUiStore } from '../store/ui'
 import type { Message } from '../types'
 import { formatFileSize, messagePreview } from '../utils/format'
 import EmojiPanel from './EmojiPanel'
-import { BellOffIcon, ClockIcon, CloseIcon, EditIcon, FileIcon, MicIcon, PaperclipIcon, PollIcon, ReplyIcon, SendIcon, SmileIcon, TrashIcon } from './Icons'
+import { BellOffIcon, ClockIcon, CloseIcon, EditIcon, BoldIcon, CodeIcon, FileIcon, ItalicIcon, LinkIcon, MicIcon, PaperclipIcon, PollIcon, SpoilerIcon, StrikeIcon, ReplyIcon, SendIcon, SmileIcon, TrashIcon } from './Icons'
 import { formatDuration } from '../utils/format'
 import { useStickersStore } from '../store/stickers'
 import type { StickerItem } from '../types'
 import Spinner from './Spinner'
 import { ScheduleTimeModal } from './ScheduledModal'
 import CreatePollModal from './CreatePollModal'
+import { wrapSelection } from '../utils/markup'
 
 export const MAX_FILE_BYTES = 20 * 1024 * 1024
 const MAX_TEXT = 4096
@@ -41,6 +42,7 @@ export default function MessageInput(props: Props) {
   const [progress, setProgress] = useState<number | null>(null)
   const [sending, setSending] = useState(false)
   const [sendMenu, setSendMenu] = useState(false)
+  const [formatBar, setFormatBar] = useState<{ left: number; bottom: number } | null>(null)
   const [attachMenu, setAttachMenu] = useState<false | { left: number; bottom: number }>(false)
   const [pollOpen, setPollOpen] = useState(false)
   const isChannel = useChatsStore((s) => s.chats.find((c) => c.id === chatId)?.type === 'channel')
@@ -190,7 +192,39 @@ export default function MessageInput(props: Props) {
     }
   }
 
+  const applyFormat = (kind: 'bold' | 'italic' | 'strike' | 'mono' | 'spoiler' | 'link') => {
+    const el = textRef.current
+    if (!el || el.selectionStart === el.selectionEnd) return
+    if (kind === 'link') {
+      const url = window.prompt('Link URL', 'https://')
+      if (!url || !/^https?:\/\/\S+$/.test(url.trim())) return
+      onChange(wrapSelection(el, '[', `](${url.trim()})`))
+      return
+    }
+    const marks = { bold: '**', italic: '__', strike: '~~', mono: '`', spoiler: '||' } as const
+    onChange(wrapSelection(el, marks[kind]))
+  }
+
+  const updateFormatBar = () => {
+    const el = textRef.current
+    if (!el || el.selectionStart === el.selectionEnd || document.activeElement !== el) return setFormatBar(null)
+    const r = el.getBoundingClientRect()
+    setFormatBar({ left: r.left + 8, bottom: window.innerHeight - r.top + 10 })
+  }
+
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if ((e.ctrlKey || e.metaKey) && textRef.current && textRef.current.selectionStart !== textRef.current.selectionEnd) {
+      const k = e.key.toLowerCase()
+      const kind = !e.shiftKey && k === 'b' ? 'bold' : !e.shiftKey && k === 'i' ? 'italic'
+        : e.shiftKey && k === 'x' ? 'strike' : e.shiftKey && k === 'm' ? 'mono' : e.shiftKey && k === 'p' ? 'spoiler'
+          : e.shiftKey && k === 'k' ? 'link' : null
+      if (kind) {
+        e.preventDefault()
+        e.stopPropagation()
+        applyFormat(kind)
+        return
+      }
+    }
     const sendWithEnter = useSettings.getState().sendWithEnter
     const wantsSend = sendWithEnter ? !e.shiftKey : e.ctrlKey || e.metaKey
     if (e.key === 'Enter' && wantsSend && !e.nativeEvent.isComposing) {
@@ -423,6 +457,8 @@ export default function MessageInput(props: Props) {
             maxLength={MAX_TEXT + 100}
             onChange={(e) => onChange(e.target.value)}
             onKeyDown={onKeyDown}
+            onSelect={updateFormatBar}
+            onBlur={() => setTimeout(updateFormatBar, 150)}
             onPaste={onPaste}
             placeholder={file ? 'Add a caption…' : 'Message'}
             className="scroll-thin max-h-[180px] flex-1 resize-none bg-transparent px-1 py-2 text-[15px] outline-none placeholder:text-slate-400"
@@ -471,6 +507,19 @@ export default function MessageInput(props: Props) {
               </button>
             )}
           </div>
+        </div>
+      )}
+      {formatBar && (
+        <div className="fixed z-40 flex gap-0.5 rounded-xl bg-white p-1 shadow-xl ring-1 ring-black/5 dark:bg-night-700"
+          style={{ left: formatBar.left, bottom: formatBar.bottom }} onMouseDown={(e) => e.preventDefault()} data-testid="format-bar">
+          {([
+            ['bold', 'Bold', BoldIcon], ['italic', 'Italic', ItalicIcon], ['strike', 'Strikethrough', StrikeIcon],
+            ['mono', 'Monospace', CodeIcon], ['spoiler', 'Spoiler', SpoilerIcon], ['link', 'Link', LinkIcon],
+          ] as const).map(([kind, label, Icon]) => (
+            <button key={kind} className="icon-btn h-9 w-9" aria-label={label} title={label} onClick={() => applyFormat(kind)}>
+              <Icon width={18} height={18} />
+            </button>
+          ))}
         </div>
       )}
       {pollOpen && (

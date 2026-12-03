@@ -45,6 +45,12 @@ class Settings(BaseSettings):
     ICE_SERVERS: str = '[{"urls": ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"]}]'
     CALL_RING_TIMEOUT_SECONDS: int = 45
     STORY_TTL_HOURS: int = 24
+    # Link previews: fetch pages server-side (set false to turn off)
+    LINK_PREVIEWS: bool = True
+    # Translation: a LibreTranslate-compatible server, e.g. https://libretranslate.com (empty = off;
+    # browsers with a built-in translator, like recent Chrome, translate without it)
+    TRANSLATE_URL: str = ""
+    TRANSLATE_API_KEY: str = ""
     MAX_STORY_SIZE_MB: int = 50
     STORY_CLEANUP: bool = True  # periodically delete expired stories
 

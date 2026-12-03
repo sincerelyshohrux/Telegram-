@@ -1,3 +1,4 @@
+import { stripMarkup } from './markup'
 const pad = (n: number) => String(n).padStart(2, '0')
 
 export function formatTime(iso: string): string {
@@ -95,8 +96,8 @@ export function messagePreview(m: {
   if (m.file_type === 'video') return m.text ? `🎬 ${m.text}` : '🎬 Video'
   if (m.file_type === 'audio') return `🎵 ${m.file_name || 'Audio'}`
   if (m.file_type === 'image') return m.text ? `🖼 ${m.text}` : '🖼 Photo'
-  if (m.file_type === 'file') return m.text ? `📎 ${m.text}` : `📎 ${m.file_name || 'File'}`
-  return m.text
+  if (m.file_type === 'file') return m.text ? `📎 ${stripMarkup(m.text)}` : `📎 ${m.file_name || 'File'}`
+  return stripMarkup(m.text)
 }
 
 /** "just now", "5m ago", "3h ago" (stories). */

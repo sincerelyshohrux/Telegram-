@@ -1,12 +1,16 @@
-import { memo, useEffect, useRef, useState, type ReactNode } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { messagesApi } from '../api'
 import { useSettings } from '../store/settings'
 import type { Message } from '../types'
 import { formatFileSize, formatTime, messagePreview } from '../utils/format'
 import { nameColor } from '../utils/theme'
 import PollView from './PollView'
+import LinkPreviewCard from './LinkPreviewCard'
+import { FormattedText, firstUrl, stripMarkup } from '../utils/markup'
+import { defaultTranslateTarget, translateText } from '../utils/translate'
+import { useUiStore } from '../store/ui'
 import Avatar from './Avatar'
-import { ChevronDownIcon, CopyIcon, DownloadIcon, EditIcon, EyeIcon, FileIcon, ForwardIcon, PinIcon, ReplyIcon, Ticks, TrashIcon } from './Icons'
+import { ChevronDownIcon, CopyIcon, DownloadIcon, EditIcon, EyeIcon, FileIcon, ForwardIcon, PinIcon, ReplyIcon, Ticks, TranslateIcon, TrashIcon } from './Icons'
 import { AudioPlayer, VoicePlayer } from './MediaPlayers'
 
 interface Props {
@@ -39,26 +43,6 @@ interface Props {
 
 export const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🔥', '🎉', '👎']
 
-const URL_RE = /(https?:\/\/[^\s<]+[^\s<.,:;"')\]!?])/g
-
-function Linkified({ text }: { text: string }) {
-  const parts: ReactNode[] = []
-  let last = 0
-  for (const match of text.matchAll(URL_RE)) {
-    const i = match.index ?? 0
-    if (i > last) parts.push(text.slice(last, i))
-    parts.push(
-      <a key={i} href={match[0]} target="_blank" rel="noopener noreferrer" className="break-all text-brand-500 underline dark:text-brand-400"
-        onClick={(e) => e.stopPropagation()}>
-        {match[0]}
-      </a>,
-    )
-    last = i + match[0].length
-  }
-  if (last < text.length) parts.push(text.slice(last))
-  return <>{parts}</>
-}
-
 const EMOJI_ONLY = /^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\u200d|\ufe0f|\s){1,12}$/u
 
 function isBigEmoji(text: string): boolean {
@@ -70,6 +54,17 @@ function isBigEmoji(text: string): boolean {
 function MessageBubble(props: Props) {
   const { message: m, mine, isGroup, showName, showAvatar, read, highlighted } = props
   const bubbleMode = useSettings((s) => s.bubbleMode)
+  const [translated, setTranslated] = useState<string | null>(null)
+  const previewUrl = !m.file_type && m.text ? firstUrl(m.text) : null
+  const translate = async () => {
+    try {
+      setTranslated('…')
+      setTranslated(await translateText(stripMarkup(m.text), useSettings.getState().translateTo || defaultTranslateTarget()))
+    } catch (e) {
+      setTranslated(null)
+      useUiStore.getState().pushToast('Translation', (e as Error).message, 5000)
+    }
+  }
   const alignRight = mine && bubbleMode
   const largeEmoji = useSettings((s) => s.largeEmoji)
   const big = largeEmoji && !m.file_type && !m.reply_to && isBigEmoji(m.text)
@@ -105,7 +100,7 @@ function MessageBubble(props: Props) {
   const copy = async () => {
     setMenuOpen(false)
     try {
-      await navigator.clipboard.writeText(m.text)
+      await navigator.clipboard.writeText(stripMarkup(m.text))
     } catch {
       /* clipboard may be unavailable over http */
     }
@@ -255,8 +250,17 @@ function MessageBubble(props: Props) {
 
           {!imageOnly && !bare && (
             <div className="text-msg whitespace-pre-wrap break-words leading-snug">
-              {m.text && m.file_type !== 'poll' && <Linkified text={m.text} />}
+              {m.text && m.file_type !== 'poll' && <FormattedText text={m.text} />}
               <span className="float-right">{meta}</span>
+              {translated && (
+                <span className="mt-1 block border-t border-black/10 pt-1 text-[0.95em] dark:border-white/10">
+                  <span className="mb-0.5 flex items-center gap-1 text-xs font-medium text-brand-500">
+                    Translated · <button className="hover:underline" onClick={(e) => { e.stopPropagation(); setTranslated(null) }}>Show original</button>
+                  </span>
+                  {translated}
+                </span>
+              )}
+              {previewUrl && <LinkPreviewCard url={previewUrl} />}
             </div>
           )}
         </div>
@@ -318,6 +322,11 @@ function MessageBubble(props: Props) {
             {m.text && (
               <button className="menu-item text-sm" onClick={copy}>
                 <CopyIcon width={18} height={18} /> Copy text
+              </button>
+            )}
+            {m.text && m.file_type !== 'poll' && !translated && (
+              <button className="menu-item text-sm" onClick={() => { setMenuOpen(false); void translate() }}>
+                <TranslateIcon width={18} height={18} /> Translate
               </button>
             )}
             {(m.file_type === 'image' || m.file_type === 'file' || m.file_type === 'video' || m.file_type === 'audio' || m.file_type === 'voice') && (

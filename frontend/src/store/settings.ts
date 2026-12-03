@@ -28,6 +28,8 @@ export interface Settings {
   appIcon: string
   /** Days to keep cached media per chat type; 0 = forever */
   keepMedia: { private: number; groups: number; channels: number; stories: number }
+  /** Language code messages are translated into ('' = browser language) */
+  translateTo: string
 }
 
 const KEY = 'chatgram-settings'
@@ -49,6 +51,7 @@ const DEFAULTS: Settings = {
   font: 'default',
   appIcon: 'default',
   keepMedia: { private: 0, groups: 30, channels: 7, stories: 7 },
+  translateTo: '',
 }
 
 /** Earlier versions stored only light/dark. */

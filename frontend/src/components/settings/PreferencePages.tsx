@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useSettings } from '../../store/settings'
 import { useUiStore } from '../../store/ui'
 import { usersApi } from '../../api'
+import { LANGUAGES } from '../../utils/translate'
 import { useAuthStore } from '../../store/auth'
 import { ACCENTS, APP_ICONS, appIconSvg, COLOR_THEMES, FONTS, NAME_COLORS, nameColor, WALLPAPERS, type ColorTheme } from '../../utils/theme'
 import { notificationsSupported, playMessageSound } from '../../utils/notify'
@@ -18,6 +19,24 @@ export function GeneralPage({ onBack }: { onBack: () => void }) {
       </Section>
       <Section title="Emoji">
         <ToggleRow label="Large Emoji" sub="Show messages with only a few emoji in a big size" checked={s.largeEmoji} onChange={(v) => s.set('largeEmoji', v)} />
+      </Section>
+      <Section title="Translate messages" footer="Right-click a message and choose Translate.">
+        <label className="flex items-center gap-3 px-4 py-3">
+          <span className="flex-1 text-[15px]">Translate to</span>
+          <select value={s.translateTo} onChange={(e) => s.set('translateTo', e.target.value)} aria-label="Translate to"
+            className="rounded-lg bg-transparent text-[15px] text-brand-500 outline-none">
+            <option value="">Browser language</option>
+            {LANGUAGES.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+          </select>
+        </label>
+      </Section>
+      <Section title="Text formatting" footer="Select text in the message box to format it, or type the markers yourself.">
+        <Row label="Bold" value={<kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-xs dark:bg-night-600">Ctrl+B · **text**</kbd>} />
+        <Row label="Italic" value={<kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-xs dark:bg-night-600">Ctrl+I · __text__</kbd>} />
+        <Row label="Strikethrough" value={<kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-xs dark:bg-night-600">Ctrl+Shift+X · ~~text~~</kbd>} />
+        <Row label="Monospace" value={<kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-xs dark:bg-night-600">Ctrl+Shift+M · `text`</kbd>} />
+        <Row label="Spoiler" value={<kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-xs dark:bg-night-600">Ctrl+Shift+P · ||text||</kbd>} />
+        <Row label="Link" value={<kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-xs dark:bg-night-600">Ctrl+Shift+K · [text](url)</kbd>} />
       </Section>
       <Section title="Shortcuts" footer="These work anywhere in the app.">
         <Row label="Search chats" value={<kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-xs dark:bg-night-600">⌘/Ctrl + K</kbd>} />
