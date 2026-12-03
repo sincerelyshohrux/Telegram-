@@ -28,7 +28,7 @@ interface Props {
   chatId: number
   replyTo: Message | null
   editing: Message | null
-  droppedFile: File | null
+  droppedFile: File[] | null
   onClearReply: () => void
   onClearEdit: () => void
   onDroppedFileTaken: () => void
@@ -40,6 +40,9 @@ export default function MessageInput(props: Props) {
   const [text, setText] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
+  // Several files picked at once: photos/videos go as albums, other files one by one
+  const [files, setFiles] = useState<File[]>([])
+  const [thumbs, setThumbs] = useState<(string | null)[]>([])
   const [progress, setProgress] = useState<number | null>(null)
   const [sending, setSending] = useState(false)
   const [sendMenu, setSendMenu] = useState(false)
@@ -126,7 +129,7 @@ export default function MessageInput(props: Props) {
 
   useEffect(() => {
     if (droppedFile) {
-      pickFile(droppedFile)
+      pickFiles(droppedFile)
       props.onDroppedFileTaken()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -142,6 +145,12 @@ export default function MessageInput(props: Props) {
     setPreview(null)
   }, [file])
 
+  useEffect(() => {
+    const urls = files.map((f) => (f.type.startsWith('image/') ? URL.createObjectURL(f) : null))
+    setThumbs(urls)
+    return () => urls.forEach((u) => u && URL.revokeObjectURL(u))
+  }, [files])
+
   // Auto-grow the textarea
   useEffect(() => {
     const el = textRef.current
@@ -149,6 +158,53 @@ export default function MessageInput(props: Props) {
     el.style.height = 'auto'
     el.style.height = `${Math.min(el.scrollHeight, 180)}px`
   }, [text])
+
+  function pickFiles(list: File[] | FileList | null | undefined) {
+    const all = Array.from(list ?? [])
+    if (all.length <= 1) {
+      pickFile(all[0])
+      return
+    }
+    if (editing) props.onClearEdit()
+    const bad = all.find((f) => f.size > MAX_FILE_BYTES || f.size === 0)
+    if (bad) {
+      setError(bad.size ? `"${bad.name}" is too large. Maximum size is 20 MB.` : `"${bad.name}" is empty`)
+      return
+    }
+    if (all.length > 30) {
+      setError('You can send up to 30 files at once')
+      return
+    }
+    setError('')
+    setFile(null)
+    setFiles(all)
+    textRef.current?.focus()
+  }
+
+  const isMedia = (f: File) => f.type.startsWith('image/') || f.type.startsWith('video/')
+
+  async function sendFiles(body: string, silent: boolean) {
+    const media = files.filter(isMedia)
+    const other = files.filter((f) => !isMedia(f))
+    let caption = body
+    const total = files.length
+    let done = 0
+    const step = (n: number) => (p: number) => setProgress(Math.round(((done + (p / 100) * n) / total) * 100))
+    for (let i = 0; i < media.length; i += 10) {
+      const chunk = media.slice(i, i + 10)
+      const reply = done === 0 ? replyTo?.id ?? null : null
+      if (chunk.length === 1) applyNewMessage(await messagesApi.sendFile(chatId, chunk[0], caption, reply, step(1)))
+      else (await messagesApi.sendAlbum(chatId, chunk, caption, reply, silent, step(chunk.length))).forEach(applyNewMessage)
+      caption = ''
+      done += chunk.length
+    }
+    for (const f of other) {
+      applyNewMessage(await messagesApi.sendFile(chatId, f, caption, done === 0 ? replyTo?.id ?? null : null, step(1)))
+      caption = ''
+      done += 1
+    }
+    setFiles([])
+  }
 
   function pickFile(f: File | undefined | null) {
     if (!f) return
@@ -215,6 +271,11 @@ export default function MessageInput(props: Props) {
         setSending(true)
         await scheduledApi.create(chatId, { text: body, send_at: opts.at.toISOString(), reply_to_id: replyTo?.id ?? null, silent: !!opts.silent })
         useUiStore.getState().pushToast('Message scheduled', `It will be sent ${opts.at.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.`, 3000)
+      } else if (files.length) {
+        setSending(true)
+        setProgress(0)
+        await sendFiles(body, !!opts.silent)
+        if (fileRef.current) fileRef.current.value = ''
       } else if (file) {
         setSending(true)
         setProgress(0)
@@ -395,14 +456,14 @@ export default function MessageInput(props: Props) {
   }
 
   const onPaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
-    const item = Array.from(e.clipboardData.files)[0]
-    if (item) {
+    const pasted = Array.from(e.clipboardData.files)
+    if (pasted.length) {
       e.preventDefault()
-      pickFile(item)
+      pickFiles(pasted)
     }
   }
 
-  const canSend = !!file || !!text.trim() || (!!editing && !!editing.file_url)
+  const canSend = !!file || files.length > 0 || !!text.trim() || (!!editing && !!editing.file_url)
 
   return (
     <div className="mx-auto w-full max-w-3xl px-2 pb-2 sm:px-4 sm:pb-4">
@@ -439,6 +500,38 @@ export default function MessageInput(props: Props) {
             <button className="icon-btn h-8 w-8" onClick={editing ? cancelEdit : props.onClearReply} aria-label="Cancel">
               <CloseIcon width={18} height={18} />
             </button>
+          </div>
+        )}
+
+        {files.length > 0 && (
+          <div className="border-b border-slate-100 px-3 py-2 dark:border-night-700" data-testid="files-preview">
+            <div className="mb-1.5 flex items-center justify-between text-sm">
+              <span className="font-medium">
+                {files.length} files
+                {files.filter(isMedia).length > 1 && <span className="font-normal text-slate-500 dark:text-slate-400"> · photos and videos are sent as an album</span>}
+              </span>
+              {progress !== null ? <span className="text-slate-500">Uploading… {progress}%</span> : (
+                <button className="icon-btn h-7 w-7" onClick={() => setFiles([])} aria-label="Remove all files"><CloseIcon width={16} height={16} /></button>
+              )}
+            </div>
+            <div className="scroll-thin flex gap-2 overflow-x-auto pb-1">
+              {files.map((f, i) => (
+                <div key={`${f.name}-${i}`} className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-slate-100 dark:bg-night-700" title={f.name}>
+                  {thumbs[i] ? <img src={thumbs[i]!} alt="" className="h-full w-full object-cover" /> : (
+                    <span className="flex h-full w-full flex-col items-center justify-center gap-0.5 p-1 text-[10px] text-slate-500">
+                      {f.type.startsWith('video/') ? '🎬' : <FileIcon width={18} height={18} />}
+                      <span className="w-full truncate text-center">{f.name}</span>
+                    </span>
+                  )}
+                  {!sending && (
+                    <button className="absolute right-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-black/50 text-white"
+                      onClick={() => setFiles((fs) => fs.filter((_, j) => j !== i))} aria-label={`Remove ${f.name}`}>
+                      <CloseIcon width={12} height={12} />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
@@ -515,7 +608,7 @@ export default function MessageInput(props: Props) {
               {commandsOpen ? <CloseIcon width={16} height={16} /> : <span aria-hidden>≡</span>} Menu
             </button>
           )}
-          <input ref={fileRef} type="file" hidden onChange={(e) => pickFile(e.target.files?.[0])} />
+          <input ref={fileRef} type="file" multiple hidden onChange={(e) => pickFiles(e.target.files)} />
           <textarea
             ref={textRef}
             rows={1}
@@ -526,7 +619,7 @@ export default function MessageInput(props: Props) {
             onSelect={updateFormatBar}
             onBlur={() => setTimeout(updateFormatBar, 150)}
             onPaste={onPaste}
-            placeholder={file ? 'Add a caption…' : 'Message'}
+            placeholder={file || files.length ? 'Add a caption…' : 'Message'}
             className="scroll-thin max-h-[180px] flex-1 resize-none bg-transparent px-1 py-2 text-[15px] outline-none placeholder:text-slate-400"
           />
           {!canSend && !editing && !sending && (

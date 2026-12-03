@@ -144,6 +144,8 @@ def tg_message(out: MessageOut, chat_obj: dict) -> dict:
         }
     if out.forward_from_name:
         msg["forward_sender_name"] = out.forward_from_name
+    if out.album_id:
+        msg["media_group_id"] = out.album_id
     if out.reply_markup:
         msg["reply_markup"] = out.reply_markup
     return msg

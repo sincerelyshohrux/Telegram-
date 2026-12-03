@@ -88,8 +88,10 @@ export function messagePreview(m: {
   file_type: 'image' | 'video' | 'audio' | 'voice' | 'file' | 'sticker' | 'poll' | 'video_note' | null
   file_name?: string | null
   deleted?: boolean
+  album_id?: string | null
 }): string {
   if (m.deleted) return 'Deleted message'
+  if (m.album_id && !m.text && (m.file_type === 'image' || m.file_type === 'video')) return '🖼 Album'
   if (m.file_type === 'sticker') return `${m.file_name || ''} Sticker`.trim()
   if (m.file_type === 'voice') return '🎤 Voice message'
   if (m.file_type === 'poll') return `📊 ${m.text}`

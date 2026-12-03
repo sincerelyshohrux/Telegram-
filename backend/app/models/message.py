@@ -60,6 +60,8 @@ class Message(Base):
 
     # Bot messages: inline keyboard as JSON {"inline_keyboard": [[{text, callback_data|url}]]}
     reply_markup: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Photos/videos sent together share an album id and are shown as one grid
+    album_id: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
 
     sender: Mapped[User | None] = relationship(foreign_keys=[sender_id])
     reply_to: Mapped["Message | None"] = relationship(remote_side=[id], foreign_keys=[reply_to_id])

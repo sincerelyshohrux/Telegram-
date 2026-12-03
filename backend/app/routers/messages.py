@@ -1,8 +1,17 @@
 from fastapi import APIRouter, HTTPException, Query, status
+from pydantic import BaseModel, Field
 
 from app.core.deps import CurrentUser, DbSession
 from app.models import Sticker
-from app.schemas import ForwardRequest, MessageCreate, MessageOut, MessagePage, MessageUpdate, PinRequest, ReactionSet
+from app.schemas import (
+    ForwardRequest,
+    MessageCreate,
+    MessageOut,
+    MessagePage,
+    MessageUpdate,
+    PinRequest,
+    ReactionSet,
+)
 from app.services import chat_service, message_service
 
 router = APIRouter(prefix="/api", tags=["messages"])
@@ -87,3 +96,17 @@ async def edit_message(message_id: int, data: MessageUpdate, db: DbSession, user
 @router.delete("/messages/{message_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_message(message_id: int, db: DbSession, user: CurrentUser) -> None:
     await message_service.delete_message(db, message_id, user)
+
+
+class BulkDelete(BaseModel):
+    ids: list[int] = Field(min_length=1, max_length=100)
+
+
+@router.post("/chats/{chat_id}/messages/delete")
+async def delete_many(chat_id: int, data: BulkDelete, db: DbSession, user: CurrentUser) -> dict:
+    """Delete selected messages. Messages you may not delete are skipped."""
+    await chat_service.require_member(db, chat_id, user.id)
+    deleted = await message_service.delete_messages(db, chat_id, data.ids, user)
+    if not deleted:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You can't delete these messages")
+    return {"deleted": deleted}

@@ -8,6 +8,7 @@ import PollView from './PollView'
 import { VideoNotePlayer } from './VideoNote'
 import LinkPreviewCard from './LinkPreviewCard'
 import InlineKeyboard from './InlineKeyboard'
+import AlbumGrid from './AlbumGrid'
 import { FormattedText, firstUrl, stripMarkup } from '../utils/markup'
 import { defaultTranslateTarget, translateText } from '../utils/translate'
 import { useUiStore } from '../store/ui'
@@ -43,6 +44,13 @@ interface Props {
   /** Can edit/delete (defaults to `mine`) */
   canManage?: boolean
   canReply?: boolean
+  /** All items of an album (this message is its first item) */
+  album?: Message[]
+  /** Selection mode */
+  selecting?: boolean
+  selected?: boolean
+  onToggleSelect?: (m: Message) => void
+  onStartSelect?: (m: Message) => void
 }
 
 export const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🔥', '🎉', '👎']
@@ -56,7 +64,10 @@ function isBigEmoji(text: string): boolean {
 }
 
 function MessageBubble(props: Props) {
-  const { message: m, mine, isGroup, showName, showAvatar, read, highlighted } = props
+  const { message: lead, mine, isGroup, showName, showAvatar, read, highlighted, album } = props
+  // An album shows its caption (kept on one item, normally the first) under the grid
+  const captioned = album?.find((x) => x.text) ?? lead
+  const m = album ? { ...lead, text: captioned.text, edited_at: captioned.edited_at ?? lead.edited_at } : lead
   const bubbleMode = useSettings((s) => s.bubbleMode)
   const [translated, setTranslated] = useState<string | null>(null)
   const previewUrl = !m.file_type && m.text ? firstUrl(m.text) : null
@@ -114,10 +125,10 @@ function MessageBubble(props: Props) {
     ? 'bg-bubble-out dark:bg-bubble-outdark'
     : 'bg-bubble-in dark:bg-bubble-indark'
   const metaColor = mine ? 'text-emerald-700/80 dark:text-sky-200/70' : 'text-slate-400 dark:text-slate-500'
-  const isImage = m.file_type === 'image' && m.file_url
-  const imageOnly = isImage && !m.text && !m.reply_to
+  const isImage = !album && m.file_type === 'image' && m.file_url
+  const imageOnly = (isImage || !!album) && !m.text && !m.reply_to
   const isSticker = m.file_type === 'sticker' && !!m.file_url
-  const isVideo = m.file_type === 'video' && !!m.file_url
+  const isVideo = !album && m.file_type === 'video' && !!m.file_url
   const myReaction = m.reactions.find((r) => r.user_ids.includes(props.myId))?.emoji ?? null
   // Stickers and emoji-only messages are drawn without a bubble, like Telegram
   const isVideoNote = m.file_type === 'video_note' && !!m.file_url
@@ -140,8 +151,18 @@ function MessageBubble(props: Props) {
   return (
     <div
       id={`msg-${m.id}`}
-      className={`group flex items-end gap-2 px-2 sm:px-4 ${alignRight ? 'justify-end' : 'justify-start'} ${highlighted ? 'msg-highlight rounded-lg' : ''}`}
+      className={`group flex items-end gap-2 px-2 sm:px-4 ${alignRight ? 'justify-end' : 'justify-start'} ${highlighted ? 'msg-highlight rounded-lg' : ''} ${
+        props.selecting ? 'cursor-pointer' : ''} ${props.selected ? 'bg-brand-500/15' : ''}`}
+      onClickCapture={props.selecting ? (e) => { e.preventDefault(); e.stopPropagation(); props.onToggleSelect?.(lead) } : undefined}
+      data-selected={props.selected || undefined}
     >
+      {props.selecting && (
+        <span role="checkbox" aria-checked={!!props.selected} aria-label="Select message"
+          className={`mb-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 text-xs text-white ${
+            props.selected ? 'border-brand-500 bg-brand-500' : 'border-white/80 bg-black/10'} ${alignRight ? 'order-last' : ''}`}>
+          {props.selected && '✓'}
+        </span>
+      )}
       {isGroup && !mine && (
         <div className="w-9 shrink-0">
           {showAvatar && m.sender && (
@@ -208,6 +229,11 @@ function MessageBubble(props: Props) {
             </button>
           )}
 
+          {album && (
+            <div className={imageOnly ? '' : '-mx-3 mb-1 mt-0.5'}>
+              <AlbumGrid items={album} onOpenImage={props.onOpenImage} />
+            </div>
+          )}
           {isImage && (
             <button className={`block ${imageOnly ? '' : '-mx-3 mb-1 mt-0.5'}`} onClick={() => props.onOpenImage(m.file_url!)}>
               <img src={m.file_url!} alt={m.file_name || 'Photo'} loading="lazy"
@@ -328,9 +354,14 @@ function MessageBubble(props: Props) {
                 <ReplyIcon width={18} height={18} /> Reply
               </button>
             )}
-            <button className="menu-item text-sm" onClick={() => { setMenuOpen(false); props.onForward(m) }}>
+            <button className="menu-item text-sm" onClick={() => { setMenuOpen(false); props.onForward(lead) }}>
               <ForwardIcon width={18} height={18} /> Forward
             </button>
+            {props.onStartSelect && (
+              <button className="menu-item text-sm" onClick={() => { setMenuOpen(false); props.onStartSelect!(lead) }}>
+                <span className="flex h-[18px] w-[18px] items-center justify-center rounded-full border-2 border-current text-[10px]">✓</span> Select
+              </button>
+            )}
             {props.canPin && (
               <button className="menu-item text-sm" onClick={() => { setMenuOpen(false); props.onPin(m, !props.isPinned) }}>
                 <PinIcon width={18} height={18} /> {props.isPinned ? 'Unpin' : 'Pin'}
@@ -352,12 +383,12 @@ function MessageBubble(props: Props) {
               </button>
             )}
             {(props.canManage ?? mine) && !isSticker && (
-              <button className="menu-item text-sm" onClick={() => { setMenuOpen(false); props.onEdit(m) }}>
+              <button className="menu-item text-sm" onClick={() => { setMenuOpen(false); props.onEdit(captioned) }}>
                 <EditIcon width={18} height={18} /> Edit
               </button>
             )}
             {(props.canManage ?? mine) && (
-              <button className="menu-item text-sm text-red-500" onClick={() => { setMenuOpen(false); props.onDelete(m) }}>
+              <button className="menu-item text-sm text-red-500" onClick={() => { setMenuOpen(false); props.onDelete(lead) }}>
                 <TrashIcon width={18} height={18} /> Delete
               </button>
             )}

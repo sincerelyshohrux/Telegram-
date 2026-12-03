@@ -145,7 +145,7 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
   const [searchResults, setSearchResults] = useState<Message[] | null>(null)
   const [searching, setSearching] = useState(false)
   const [showScrollDown, setShowScrollDown] = useState(false)
-  const [droppedFile, setDroppedFile] = useState<File | null>(null)
+  const [droppedFile, setDroppedFile] = useState<File[] | null>(null)
   const [dragOver, setDragOver] = useState(false)
 
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -272,16 +272,75 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
     setReplyTo(m)
   }, [])
 
+  const removeMany = useCallback(async (ids: number[]) => {
+    const deleted = ids.length === 1 ? (await messagesApi.remove(ids[0]), ids) : await messagesApi.removeMany(chatId, ids)
+    for (const id of deleted) {
+      useMessagesStore.getState().remove(chatId, id)
+      useChatsStore.getState().onMessageDeleted(chatId, id)
+    }
+    return deleted
+  }, [chatId])
+
+  const albumIds = useCallback((m: Message) =>
+    m.album_id ? useMessagesStore.getState().byChat[chatId]?.items.filter((x) => x.album_id === m.album_id && !x.deleted).map((x) => x.id) ?? [m.id] : [m.id],
+  [chatId])
+
   const deleteMessage = useCallback(async (m: Message) => {
-    if (!window.confirm('Delete this message for everyone?')) return
+    const ids = albumIds(m)
+    if (!window.confirm(ids.length > 1 ? `Delete this album (${ids.length} items) for everyone?` : 'Delete this message for everyone?')) return
     try {
-      await messagesApi.remove(m.id)
-      useMessagesStore.getState().remove(m.chat_id, m.id)
-      useChatsStore.getState().onMessageDeleted(m.chat_id, m.id)
+      await removeMany(ids)
     } catch (e) {
       window.alert(errorMessage(e, 'Could not delete message'))
     }
-  }, [])
+  }, [albumIds, removeMany])
+
+  // Selecting several messages (forward / delete / copy them together)
+  const [selected, setSelected] = useState<Set<number> | null>(null)
+  const toggleSelect = useCallback((m: Message) => {
+    const ids = albumIds(m)
+    setSelected((prev) => {
+      const next = new Set(prev ?? [])
+      const on = ids.every((id) => next.has(id))
+      ids.forEach((id) => (on ? next.delete(id) : next.add(id)))
+      return next.size ? next : null
+    })
+  }, [albumIds])
+  const startSelect = useCallback((m: Message) => setSelected(new Set(albumIds(m))), [albumIds])
+  useEffect(() => setSelected(null), [chatId])
+  useEffect(() => {
+    if (!selected) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setSelected(null)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [selected])
+  const deleteSelected = async () => {
+    if (!selected) return
+    const ids = [...selected]
+    if (!window.confirm(`Delete ${ids.length} message${ids.length === 1 ? '' : 's'} for everyone?`)) return
+    try {
+      const done = await removeMany(ids)
+      if (done.length < ids.length) useUiStore.getState().pushToast('Delete', `${ids.length - done.length} of them can't be deleted by you.`, 4000)
+      setSelected(null)
+    } catch (e) {
+      window.alert(errorMessage(e, 'Could not delete messages'))
+    }
+  }
+  const copySelected = async () => {
+    if (!selected) return
+    const all = useMessagesStore.getState().byChat[chatId]?.items ?? []
+    const text = all.filter((x) => selected.has(x.id) && x.text).map((x) => {
+      const who = x.sender?.display_name ?? ''
+      return all.length && who ? `${who}: ${x.text}` : x.text
+    }).join('\n\n')
+    try {
+      await navigator.clipboard.writeText(text)
+      useUiStore.getState().pushToast('Copied', `${selected.size} message${selected.size === 1 ? '' : 's'} copied.`, 2000)
+    } catch {
+      /* clipboard unavailable */
+    }
+    setSelected(null)
+  }
 
   const jumpTo = useCallback(
     async (messageId: number) => {
@@ -314,7 +373,7 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
     }
   }, [])
 
-  const forward = useCallback((m: Message) => setForwarding([m.id]), [])
+  const forward = useCallback((m: Message) => setForwarding(albumIds(m)), [albumIds])
 
   const pin = useCallback(async (m: Message, doPin: boolean) => {
     try {
@@ -361,8 +420,8 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
   const onDrop = (e: DragEvent) => {
     e.preventDefault()
     setDragOver(false)
-    const f = e.dataTransfer.files?.[0]
-    if (f) setDroppedFile(f)
+    const fs = Array.from(e.dataTransfer.files ?? [])
+    if (fs.length) setDroppedFile(fs)
   }
 
   if (notFound) {
@@ -415,6 +474,16 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
   const items = state.items.filter(
     (m) => !m.thread_root_id && (!isForum || topic === 'all' || (topic === 0 ? !m.topic_id : m.topic_id === topic)),
   )
+  // Consecutive items of one album are drawn as a single bubble
+  const units: { m: Message; album?: Message[] }[] = []
+  for (const m of items) {
+    const last = units[units.length - 1]
+    if (m.album_id && last && last.m.album_id === m.album_id) {
+      ;(last.album ??= [last.m]).push(m)
+      continue
+    }
+    units.push({ m })
+  }
   const canPin = chat.type === 'private' || chat.my_role === 'admin'
   const canCall = chat.type === 'private' && !chat.is_saved && !!chat.peer && !chat.peer.is_bot
   const canGroupCall = chat.type === 'group' || chat.type === 'channel'
@@ -433,6 +502,18 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
       onDragLeave={(e) => e.currentTarget === e.target && setDragOver(false)}
       onDrop={onDrop}
     >
+      {selected && (
+        <div className="absolute inset-x-0 top-0 z-20 flex items-center gap-2 p-2 sm:p-3" data-testid="selection-bar">
+          <div className="flex flex-1 items-center gap-1 rounded-full border border-slate-200/80 bg-white/95 p-1 shadow-sm backdrop-blur dark:border-night-600 dark:bg-night-800/95">
+            <button className="icon-btn h-9 w-9" onClick={() => setSelected(null)} aria-label="Cancel selection"><CloseIcon width={20} height={20} /></button>
+            <span className="flex-1 px-1 font-semibold">{selected.size} selected</span>
+            <button className="rounded-full px-3 py-1.5 text-sm font-semibold text-brand-500 hover:bg-brand-500/10" onClick={() => void copySelected()}>Copy</button>
+            <button className="rounded-full px-3 py-1.5 text-sm font-semibold text-brand-500 hover:bg-brand-500/10"
+              onClick={() => { setForwarding([...selected].sort((a, b) => a - b)); setSelected(null) }}>Forward</button>
+            <button className="rounded-full px-3 py-1.5 text-sm font-semibold text-red-500 hover:bg-red-500/10" onClick={() => void deleteSelected()}>Delete</button>
+          </div>
+        </div>
+      )}
       {/* Header: floating pills over the wallpaper, like Telegram Desktop */}
       <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center gap-2 p-2 sm:p-3">
         <div className="pointer-events-auto flex min-w-0 flex-1 items-center gap-1 rounded-full border border-slate-200/80 bg-white/90 py-1 pl-1 pr-3 shadow-sm backdrop-blur dark:border-night-600 dark:bg-night-800/90 sm:max-w-md sm:flex-none">
@@ -585,9 +666,9 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
               </span>
             </div>
           )}
-          {items.map((m, i) => {
-            const prev = items[i - 1]
-            const next = items[i + 1]
+          {units.map(({ m, album }, i) => {
+            const prev = units[i - 1]?.m
+            const next = units[i + 1]?.m
             const newDay = !prev || !isSameDay(prev.created_at, m.created_at)
             const sameAsPrev =
               !!prev && !newDay && prev.sender_id === m.sender_id &&
@@ -607,6 +688,11 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
                 <div className={sameAsPrev ? '' : 'mt-1.5'}>
                   <MessageBubble
                     message={m}
+                    album={album}
+                    selecting={!!selected}
+                    selected={!!selected && (album ?? [m]).every((x) => selected.has(x.id))}
+                    onToggleSelect={toggleSelect}
+                    onStartSelect={startSelect}
                     mine={!isChannel && m.sender_id === myId}
                     canManage={isChannel ? chat.my_role === 'admin' : undefined}
                     canReply={canPost}

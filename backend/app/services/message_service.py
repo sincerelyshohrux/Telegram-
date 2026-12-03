@@ -1,14 +1,28 @@
 import bisect
+import secrets
+
 from fastapi import HTTPException, status
 from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.database import utcnow
-from app.services.polls import attach_polls
-from app.models import Chat, ForumTopic, Poll, ChatMember, ChatType, FileType, MemberRole, Message, MessageReaction, Sticker, User
+from app.models import (
+    Chat,
+    ChatMember,
+    ChatType,
+    FileType,
+    ForumTopic,
+    MemberRole,
+    Message,
+    MessageReaction,
+    Poll,
+    Sticker,
+    User,
+)
 from app.schemas import MessageOut, MessagePage
 from app.services.chat_service import member_ids, message_load_options
+from app.services.polls import attach_polls
 from app.services.serializers import message_out
 from app.services.storage import StoredFile, get_storage
 from app.websocket.manager import manager
@@ -184,6 +198,7 @@ async def create_message(
     topic_id: int | None = None,
     thread_root_id: int | None = None,
     reply_markup: str | None = None,
+    album_id: str | None = None,
 ) -> MessageOut:
     await ensure_can_post(db, chat_id, membership, commenting=thread_root_id is not None)
     topic_id, thread_root_id = await _validate_thread(db, chat_id, membership, topic_id, thread_root_id)
@@ -191,6 +206,7 @@ async def create_message(
     msg = Message(
         chat_id=chat_id, sender_id=sender.id, text=text, reply_to_id=reply_to_id, silent=silent,
         topic_id=topic_id, thread_root_id=thread_root_id, reply_markup=reply_markup,
+        album_id=album_id,
     )
     if file_type:
         msg.file_type = file_type
@@ -283,6 +299,19 @@ async def edit_message(db: AsyncSession, message_id: int, user: User, text: str)
     return out
 
 
+async def delete_messages(db: AsyncSession, chat_id: int, ids: list[int], user: User) -> list[int]:
+    """Delete several messages; returns the ids that were deleted (others are skipped)."""
+    res = await db.execute(select(Message.id).where(Message.chat_id == chat_id, Message.id.in_(ids)))
+    deleted = []
+    for mid in sorted(res.scalars().all()):
+        try:
+            await delete_message(db, mid, user)
+            deleted.append(mid)
+        except HTTPException:
+            await db.rollback()
+    return deleted
+
+
 async def delete_message(db: AsyncSession, message_id: int, user: User) -> None:
     msg = await _get_own_message(db, message_id, user)
     chat_id = msg.chat_id
@@ -362,6 +391,8 @@ async def forward_messages(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You are not a member of this chat")
 
     copies: list[Message] = []
+    # Albums stay albums (a new id per forwarded album)
+    album_map = {a: secrets.token_hex(8) for a in {m.album_id for m in originals if m.album_id}}
     for m in originals:
         author_id = m.forward_from_user_id or m.sender_id
         author_name = m.forward_from_name or (m.sender.display_name if m.sender else "Deleted account")
@@ -379,6 +410,7 @@ async def forward_messages(
             # Forwarding your own message from Saved Messages etc. keeps you as the author
             forward_from_user_id=author_id,
             forward_from_name=author_name,
+            album_id=album_map.get(m.album_id) if m.album_id else None,
         )
         db.add(copy)
         copies.append(copy)

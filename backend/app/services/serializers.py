@@ -87,6 +87,7 @@ def message_out(msg: Message) -> MessageOut:
         thread_root_id=msg.thread_root_id,
         reactions=[] if msg.deleted else reactions_out(msg),
         reply_markup=None if msg.deleted or not msg.reply_markup else json.loads(msg.reply_markup),
+        album_id=None if msg.deleted else msg.album_id,
         created_at=msg.created_at,
         edited_at=msg.edited_at,
         deleted=msg.deleted,

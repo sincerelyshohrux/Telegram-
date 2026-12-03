@@ -310,6 +310,25 @@ export const messagesApi = {
   forward: (message_ids: number[], to_chat_id: number) =>
     api.post<Message[]>('/api/messages/forward', { message_ids, to_chat_id }).then((r) => r.data),
   remove: (id: number) => api.delete(`/api/messages/${id}`),
+  removeMany: (chatId: number, ids: number[]) =>
+    api.post<{ deleted: number[] }>(`/api/chats/${chatId}/messages/delete`, { ids }).then((r) => r.data.deleted),
+  sendAlbum: (chatId: number, files: File[], text: string, reply_to_id: number | null, silent = false,
+    onProgress?: (percent: number) => void) => {
+    const form = new FormData()
+    files.forEach((f) => form.append('files', f))
+    form.append('text', text)
+    if (reply_to_id) form.append('reply_to_id', String(reply_to_id))
+    if (silent) form.append('silent', 'true')
+    const topic = activeTopic.get(chatId)
+    if (topic) form.append('topic_id', String(topic))
+    return api
+      .post<Message[]>(`/api/chats/${chatId}/album`, form, {
+        onUploadProgress: (e: AxiosProgressEvent) => {
+          if (onProgress && e.total) onProgress(Math.round((e.loaded / e.total) * 100))
+        },
+      })
+      .then((r) => r.data)
+  },
   download: async (id: number, filename: string) => {
     const r = await api.get<Blob>(`/api/messages/${id}/download`, { responseType: 'blob' })
     const url = URL.createObjectURL(r.data)

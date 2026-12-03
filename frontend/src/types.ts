@@ -109,6 +109,7 @@ export interface Message {
   thread_root_id?: number | null
   comments_count?: number | null
   reply_markup?: ReplyMarkup | null
+  album_id?: string | null
   created_at: string
   edited_at: string | null
   deleted: boolean

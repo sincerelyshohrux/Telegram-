@@ -70,6 +70,7 @@ class MessageOut(BaseModel):
     comments_count: int | None = None  # channel posts with comments enabled
     silent: bool = False
     reply_markup: dict | None = None
+    album_id: str | None = None
     created_at: datetime
     edited_at: datetime | None
     deleted: bool

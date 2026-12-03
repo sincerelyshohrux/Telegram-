@@ -1,3 +1,4 @@
+import secrets
 from urllib.parse import quote
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
@@ -55,6 +56,57 @@ async def send_file(
     except BaseException:
         await storage.delete(stored.key)
         raise
+
+
+MAX_ALBUM = 10
+
+
+@router.post(
+    "/chats/{chat_id}/album", response_model=list[MessageOut], status_code=status.HTTP_201_CREATED
+)
+async def send_album(
+    chat_id: int,
+    db: DbSession,
+    user: CurrentUser,
+    files: list[UploadFile] = File(..., description=f"2-{MAX_ALBUM} photos or videos"),
+    text: str = Form(default="", max_length=MAX_TEXT_LENGTH),
+    reply_to_id: int | None = Form(default=None),
+    silent: bool = Form(default=False),
+    topic_id: int | None = Form(default=None),
+) -> list[MessageOut]:
+    """Send photos/videos as one album. The caption goes with the first item, like Telegram."""
+    if not 2 <= len(files) <= MAX_ALBUM:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"An album has 2 to {MAX_ALBUM} items")
+    _, membership = await chat_service.require_member(db, chat_id, user.id)
+    storage = get_storage()
+    saved = []
+    try:
+        for f in files:
+            stored = await storage.save(f, "files", settings.max_upload_bytes)
+            saved.append(stored)
+            if stored.kind not in ("image", "video"):
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
+                                    detail="Albums can only contain photos and videos")
+    except BaseException:
+        for st in saved:
+            await storage.delete(st.key)
+        raise
+    album_id = secrets.token_hex(8)
+    out: list[MessageOut] = []
+    for i, stored in enumerate(saved):
+        try:
+            out.append(await message_service.create_message(
+                db, chat_id=chat_id, sender=user, membership=membership,
+                text=text.strip("\n\r ") if i == 0 else "",
+                reply_to_id=reply_to_id if i == 0 else None,
+                stored=stored, silent=silent or i > 0,  # one notification per album
+                topic_id=topic_id, album_id=album_id,
+            ))
+        except BaseException:
+            for st in saved[i:]:
+                await storage.delete(st.key)
+            raise
+    return out
 
 
 @router.get("/messages/{message_id}/download")
