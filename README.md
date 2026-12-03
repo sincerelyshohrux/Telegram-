@@ -36,6 +36,8 @@ docker compose up --build
 ```
 
 Open **http://localhost:3000**. The API docs are at http://localhost:8000/docs.
+If you see `port is already allocated`, another program uses that port: set a free one in
+`.env`, e.g. `BACKEND_PORT=8001` or `FRONTEND_PORT=3001`, and run `docker compose up` again.
 Migrations run automatically when the backend container starts. Data lives in the
 `pgdata` and `uploads` Docker volumes.
 
