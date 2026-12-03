@@ -1,7 +1,7 @@
 import { useUiStore } from '../../store/ui'
 import { FolderEditPage, FoldersPage } from './FolderPages'
 import { AppearancePage, GeneralPage, NotificationsPage } from './PreferencePages'
-import { BlockedPage, PrivacyPage, SessionsPage } from './PrivacyPages'
+import { BlockedPage, PrivacyPage, SessionsPage, TwoStepPage } from './PrivacyPages'
 import { ProfileEditPage, ProfilePage } from './ProfilePages'
 import { StickersPage } from './StickersPage'
 import { StoragePage } from './StoragePage'
@@ -24,6 +24,8 @@ export default function SettingsRouter() {
       return <NotificationsPage onBack={close} />
     case 'privacy':
       return <PrivacyPage onBack={close} />
+    case 'two-step':
+      return <TwoStepPage onBack={() => openSettings('privacy')} />
     case 'blocked':
       return <BlockedPage onBack={() => openSettings('privacy')} />
     case 'sessions':

@@ -82,3 +82,35 @@ def hash_login_code(phone: str, code: str) -> str:
 
 def login_code_matches(phone: str, code: str, code_hash: str) -> bool:
     return hmac.compare_digest(hash_login_code(phone, code), code_hash)
+
+
+# ---- two-step verification -------------------------------------------------
+
+PBKDF2_ITERATIONS = 390_000
+
+
+def hash_password(password: str) -> str:
+    salt = secrets.token_hex(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode(), PBKDF2_ITERATIONS).hex()
+    return f"pbkdf2_sha256${PBKDF2_ITERATIONS}${salt}${digest}"
+
+
+def verify_password(password: str, stored: str) -> bool:
+    try:
+        algo, iters, salt, digest = stored.split("$")
+    except ValueError:
+        return False
+    if algo != "pbkdf2_sha256":
+        return False
+    calc = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode(), int(iters)).hex()
+    return hmac.compare_digest(calc, digest)
+
+
+def create_password_token(user_id: int, device: str, ip: str) -> str:
+    """Proof that the login code was right; the cloud password is still needed."""
+    return _encode({"sub": str(user_id), "type": "2fa", "dev": device[:120], "ip": ip[:64]}, timedelta(minutes=10))
+
+
+def decode_password_token(token: str) -> tuple[int, str, str]:
+    data = _decode(token, "2fa")
+    return int(data["sub"]), str(data.get("dev", "")), str(data.get("ip", ""))

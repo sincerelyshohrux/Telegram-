@@ -78,6 +78,29 @@ If you see `port is already allocated`, another program uses that port: set a fr
 Migrations run automatically when the backend container starts. Data lives in the
 `pgdata` and `uploads` Docker volumes.
 
+### HTTPS
+
+Browsers only allow the camera, microphone, push notifications and app
+install on `https://` (or `localhost`). A Caddy proxy is included behind a
+compose profile:
+
+```bash
+docker compose --profile https up -d --build
+```
+
+- Without `DOMAIN` it serves **https://localhost** with a self-signed
+  certificate (accept the browser warning once).
+- With a domain pointed at the server and ports 80/443 open, set
+  `DOMAIN=chat.example.com` and an empty `CADDY_TLS=` in `.env`; Caddy then
+  gets and renews a Let's Encrypt certificate. Add `https://chat.example.com`
+  to `CORS_ORIGINS`.
+
+## Two-step verification
+
+Settings → Privacy and Security → Two-Step Verification sets an extra password.
+After the login code (or QR scan) a new device then also has to enter it.
+Wrong passwords are limited to 5 tries per 10 minutes.
+
 ## Run without Docker
 
 Requirements: Python 3.11+, Node.js 18+.

@@ -2,7 +2,7 @@ def test_qr_login_flow(client, make_user):
     u = make_user("alice")
     qr = client.post("/api/auth/qr").json()
     token = qr["token"]
-    assert client.post(f"/api/auth/qr/{token}/poll").json() == {"status": "pending", "auth": None}
+    assert client.post(f"/api/auth/qr/{token}/poll").json()["status"] == "pending"
 
     # the logged-in phone needs auth to see / approve
     assert client.get(f"/api/auth/qr/{token}/info").status_code == 401

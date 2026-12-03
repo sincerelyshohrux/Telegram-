@@ -11,7 +11,7 @@ import { useUiStore } from '../store/ui'
 import type { SendCodeResponse, TokenResponse } from '../types'
 import { COUNTRIES, DEFAULT_COUNTRY, countryFromDigits, formatPhone, type Country } from '../utils/countries'
 
-type Step = 'qr' | 'phone' | 'code' | 'name'
+type Step = 'qr' | 'phone' | 'code' | 'name' | 'password'
 
 function CountryPicker({ value, onChange }: { value: Country | null; onChange: (c: Country) => void }) {
   const [open, setOpen] = useState(false)
@@ -84,6 +84,27 @@ export default function Auth() {
   // Like Telegram: QR first on computers, phone number first on phones
   const [step, setStep] = useState<Step>(() => (window.innerWidth >= 768 ? 'qr' : 'phone'))
   const onQrApproved = useCallback((auth: TokenResponse) => startSession(auth), [startSession])
+  const [pwd, setPwd] = useState<{ token: string; hint: string | null } | null>(null)
+  const [password, setPassword] = useState('')
+  const onPasswordNeeded = useCallback((token: string, hint: string | null) => {
+    setPwd({ token, hint })
+    setPassword('')
+    setStep('password')
+  }, [])
+  const submitPassword = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!pwd || !password || busy) return
+    setBusy(true)
+    setError('')
+    try {
+      startSession(await authApi.checkPassword(pwd.token, password))
+    } catch (err) {
+      setError(errorMessage(err, 'Invalid password'))
+      setPassword('')
+    } finally {
+      setBusy(false)
+    }
+  }
   const [country, setCountry] = useState<Country | null>(DEFAULT_COUNTRY)
   const [digits, setDigits] = useState(DEFAULT_COUNTRY.dial) // full number without "+"
   const [sent, setSent] = useState<SendCodeResponse | null>(null)
@@ -158,6 +179,8 @@ export default function Auth() {
       const res = await authApi.signIn(sent.phone, value)
       if (res.status === 'ok' && res.auth) {
         startSession(res.auth)
+      } else if (res.status === 'password_required' && res.password_token) {
+        onPasswordNeeded(res.password_token, res.password_hint ?? null)
       } else if (res.signup_token) {
         setSignupToken(res.signup_token)
         setStep('name')
@@ -217,7 +240,7 @@ export default function Auth() {
       <div className="w-full max-w-[360px]">
         {step === 'qr' && (
           <div className="flex flex-col items-center">
-            <QrLoginCode onApproved={onQrApproved} />
+            <QrLoginCode onApproved={onQrApproved} onPassword={onPasswordNeeded} />
             <h1 className="mt-8 text-center text-[24px] font-semibold">Log in to Chatgram by QR Code</h1>
             <ol className="mt-6 space-y-4 text-[15px]">
               {[
@@ -321,6 +344,29 @@ export default function Auth() {
               )}
             </div>
           </div>
+        )}
+
+        {step === 'password' && (
+          <form onSubmit={submitPassword} className="flex flex-col items-center" noValidate data-testid="password-step">
+            <div className="flex h-40 w-40 items-center justify-center rounded-full bg-brand-500/10 text-7xl">🔐</div>
+            <h1 className="mt-8 text-[32px] font-semibold">Enter Password</h1>
+            <p className="mt-2 text-center text-slate-500 dark:text-slate-400">
+              Your account is protected with
+              <br />an additional password.
+            </p>
+            <div className="mt-10 w-full">
+              <FloatInput label="Password" type="password" value={password} autoFocus autoComplete="current-password"
+                onChange={(e) => { setPassword(e.target.value); setError('') }} />
+              {pwd?.hint && <p className="mt-2 px-1 text-sm text-slate-500">Hint: {pwd.hint}</p>}
+            </div>
+            {error && <p className="mt-4 text-sm text-red-500">{error}</p>}
+            <button className="btn-primary mt-8 h-14 w-full rounded-xl text-[15px] uppercase tracking-wide" disabled={busy || !password}>
+              {busy ? <Spinner className="h-5 w-5" /> : 'Next'}
+            </button>
+            <button type="button" className="btn-ghost mt-4" onClick={() => { setStep('phone'); setPwd(null); setError('') }}>
+              Back to login
+            </button>
+          </form>
         )}
 
         {step === 'name' && (

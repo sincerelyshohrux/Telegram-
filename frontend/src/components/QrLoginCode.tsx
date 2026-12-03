@@ -9,7 +9,10 @@ import Spinner from './Spinner'
 const POLL_MS = 2000
 
 /** QR code that a logged-in phone scans to sign this device in. */
-export default function QrLoginCode({ onApproved }: { onApproved: (auth: TokenResponse) => void }) {
+export default function QrLoginCode({ onApproved, onPassword }: {
+  onApproved: (auth: TokenResponse) => void
+  onPassword?: (passwordToken: string, hint: string | null) => void
+}) {
   const [dataUrl, setDataUrl] = useState<string | null>(null)
   const [link, setLink] = useState('')
   const [error, setError] = useState('')
@@ -51,6 +54,10 @@ export default function QrLoginCode({ onApproved }: { onApproved: (auth: TokenRe
             onApproved(res.auth)
             return
           }
+          if (res.status === 'password_required' && res.password_token) {
+            onPassword?.(res.password_token, res.password_hint ?? null)
+            return
+          }
           if (res.status === 'expired') await create()
         } catch {
           /* network hiccup: try again on the next tick */
@@ -66,7 +73,7 @@ export default function QrLoginCode({ onApproved }: { onApproved: (auth: TokenRe
       stopped = true
       clearTimeout(pollTimer)
     }
-  }, [onApproved])
+  }, [onApproved, onPassword])
 
   return (
     <div className="flex flex-col items-center">

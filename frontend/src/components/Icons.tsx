@@ -117,6 +117,9 @@ export const BellIcon = (p: P) => (
 export const LockIcon = (p: P) => (
   <svg {...base(p)}><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
 )
+export const KeyIcon = (p: P) => (
+  <svg {...base(p)}><circle cx="7.5" cy="15.5" r="4.5" /><path d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2 2" /></svg>
+)
 export const LaptopIcon = (p: P) => (
   <svg {...base(p)}><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M2 20h20" /></svg>
 )

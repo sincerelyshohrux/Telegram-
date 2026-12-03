@@ -21,6 +21,7 @@ export type SettingsPage =
   | 'stickers'
   | 'storage'
   | 'blocked'
+  | 'two-step'
   | 'folder-new'
   | `folder-${number}`
 

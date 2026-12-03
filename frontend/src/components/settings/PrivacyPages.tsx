@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { blocksApi, sessionsApi, usersApi } from '../../api'
+import { authApi, blocksApi, sessionsApi, usersApi } from '../../api'
 import { errorMessage } from '../../api/client'
 import { useAuthStore } from '../../store/auth'
 import { useUiStore } from '../../store/ui'
 import type { PrivacyValue, Session, User } from '../../types'
 import { formatChatListTime } from '../../utils/format'
-import { BlockIcon, LaptopIcon, LockIcon, PlusIcon } from '../Icons'
+import { BlockIcon, KeyIcon, LaptopIcon, LockIcon, PlusIcon } from '../Icons'
 import Avatar from '../Avatar'
 import QrScannerModal from '../QrScannerModal'
 import Spinner from '../Spinner'
@@ -42,6 +42,11 @@ export function PrivacyPage({ onBack }: { onBack: () => void }) {
           icon={<IconTile bg="bg-orange-500"><LaptopIcon width={18} height={18} /></IconTile>}
           label="Active Sessions"
           onClick={() => openSettings('sessions')}
+        />
+        <Row
+          icon={<IconTile bg="bg-violet-500"><KeyIcon width={18} height={18} /></IconTile>}
+          label="Two-Step Verification"
+          onClick={() => openSettings('two-step')}
         />
         <Row
           icon={<IconTile bg="bg-red-500"><BlockIcon width={18} height={18} /></IconTile>}
@@ -190,6 +195,105 @@ export function BlockedPage({ onBack }: { onBack: () => void }) {
           </div>
         ))}
       </Section>
+    </SettingsPage>
+  )
+}
+
+export function TwoStepPage({ onBack }: { onBack: () => void }) {
+  const [status, setStatus] = useState<{ enabled: boolean; hint: string } | null>(null)
+  const [mode, setMode] = useState<'view' | 'set' | 'off'>('view')
+  const [current, setCurrent] = useState('')
+  const [pw1, setPw1] = useState('')
+  const [pw2, setPw2] = useState('')
+  const [hint, setHint] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const load = () => authApi.passwordStatus().then(setStatus).catch(() => setStatus({ enabled: false, hint: '' }))
+  useEffect(() => {
+    void load()
+  }, [])
+
+  const reset = () => {
+    setMode('view')
+    setCurrent('')
+    setPw1('')
+    setPw2('')
+    setHint('')
+    setError('')
+  }
+
+  const save = async () => {
+    setError('')
+    if (mode === 'set') {
+      if (pw1.length < 4) return setError('Use at least 4 characters')
+      if (pw1 !== pw2) return setError("Passwords don't match")
+    }
+    setBusy(true)
+    try {
+      await authApi.setPassword({
+        current_password: status?.enabled ? current : null,
+        new_password: mode === 'off' ? null : pw1,
+        hint: mode === 'off' ? '' : hint,
+      })
+      reset()
+      await load()
+      useUiStore.getState().pushToast('Two-Step Verification', mode === 'off' ? 'Password turned off.' : 'Password saved.', 3000)
+    } catch (e) {
+      setError(errorMessage(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <SettingsPage title="Two-Step Verification" onBack={onBack}>
+      <div className="flex flex-col items-center px-6 pt-6 text-center">
+        <span className="text-6xl">🔐</span>
+        <p className="mt-3 text-[15px] text-slate-500 dark:text-slate-400">
+          {status?.enabled
+            ? 'Two-step verification is on. You will need your password when logging in on a new device, in addition to the code.'
+            : 'Set a password that will be required when you log in on a new device, in addition to the code you get.'}
+        </p>
+      </div>
+      {status === null ? (
+        <div className="flex justify-center py-6"><Spinner className="h-5 w-5 text-brand-500" /></div>
+      ) : mode === 'view' ? (
+        <Section>
+          {status.enabled ? (
+            <>
+              <Row label="Change Password" onClick={() => setMode('set')} />
+              <Row label="Turn Password Off" danger chevron={false} onClick={() => setMode('off')} />
+              {status.hint && <Row label="Hint" value={status.hint} chevron={false} />}
+            </>
+          ) : (
+            <Row label="Set Password" onClick={() => setMode('set')} />
+          )}
+        </Section>
+      ) : (
+        <div className="card mt-4 space-y-3 p-4">
+          {status.enabled && (
+            <input className="input" type="password" autoComplete="current-password" placeholder="Current password"
+              aria-label="Current password" value={current} onChange={(e) => setCurrent(e.target.value)} autoFocus />
+          )}
+          {mode === 'set' && (
+            <>
+              <input className="input" type="password" autoComplete="new-password" placeholder="New password" aria-label="New password"
+                value={pw1} onChange={(e) => setPw1(e.target.value)} autoFocus={!status.enabled} />
+              <input className="input" type="password" autoComplete="new-password" placeholder="Re-enter password" aria-label="Re-enter password"
+                value={pw2} onChange={(e) => setPw2(e.target.value)} />
+              <input className="input" placeholder="Hint (optional)" aria-label="Password hint" maxLength={64} value={hint} onChange={(e) => setHint(e.target.value)} />
+            </>
+          )}
+          {error && <p className="text-sm text-red-500">{error}</p>}
+          <div className="flex justify-end gap-2">
+            <button className="btn-ghost" onClick={reset}>Cancel</button>
+            <button className={mode === 'off' ? 'btn-primary bg-red-500 hover:bg-red-600' : 'btn-primary'} onClick={() => void save()} disabled={busy}>
+              {busy && <Spinner className="h-4 w-4" />} {mode === 'off' ? 'Turn Off' : 'Save Password'}
+            </button>
+          </div>
+        </div>
+      )}
     </SettingsPage>
   )
 }

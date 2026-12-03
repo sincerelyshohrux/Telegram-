@@ -1,0 +1,13 @@
+# HTTPS in front of the frontend container (which already proxies /api and /ws).
+#  - DOMAIN=chat.example.com  -> real certificate from Let's Encrypt (ports 80/443 must reach this machine)
+#  - DOMAIN unset / localhost -> local self-signed certificate ("tls internal")
+{$DOMAIN:localhost} {
+	encode zstd gzip
+	reverse_proxy frontend:80
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+	{$CADDY_TLS:tls internal}
+}

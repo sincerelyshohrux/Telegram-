@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Request, status
 
 from app.core.deps import CurrentUser, DbSession, client_info, current_session_id
+from app.schemas.auth import CheckPasswordRequest, PasswordSet
 from app.schemas import (
     LogoutRequest,
     PhoneRequest,
@@ -36,6 +37,23 @@ async def sign_up(data: SignUpRequest, db: DbSession, request: Request) -> Token
     """Step 3 (new numbers only): create the account with a first/last name."""
     device, ip = client_info(request)
     return await auth_service.sign_up(db, data.signup_token, data.first_name, data.last_name, device, ip)
+
+
+@router.post("/check-password", response_model=TokenResponse)
+async def check_password(data: CheckPasswordRequest, db: DbSession) -> TokenResponse:
+    """Second step of logging in when two-step verification is on."""
+    return await auth_service.check_password(db, data.password_token, data.password)
+
+
+@router.get("/password")
+async def password_status(user: CurrentUser) -> dict:
+    return {"enabled": bool(user.password_hash), "hint": user.password_hint or ""}
+
+
+@router.put("/password", status_code=status.HTTP_204_NO_CONTENT)
+async def set_password(data: PasswordSet, db: DbSession, user: CurrentUser) -> None:
+    """Turn on, change or (new_password = null) turn off two-step verification."""
+    await auth_service.set_password(db, user, data.current_password, data.new_password, data.hint)
 
 
 @router.post("/refresh", response_model=TokenResponse)

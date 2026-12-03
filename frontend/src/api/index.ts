@@ -41,9 +41,19 @@ export const authApi = {
   logout: (refresh_token: string | null) => api.post('/api/auth/logout', { refresh_token }),
   me: () => api.get<User>('/api/auth/me').then((r) => r.data),
   qrCreate: () => api.post<{ token: string; expires_at: string }>('/api/auth/qr').then((r) => r.data),
+  checkPassword: (password_token: string, password: string) =>
+    api.post<TokenResponse>('/api/auth/check-password', { password_token, password }).then((r) => r.data),
+  passwordStatus: () => api.get<{ enabled: boolean; hint: string }>('/api/auth/password').then((r) => r.data),
+  setPassword: (data: { current_password?: string | null; new_password: string | null; hint?: string }) =>
+    api.put('/api/auth/password', data),
   qrPoll: (token: string) =>
     api
-      .post<{ status: 'pending' | 'approved' | 'expired'; auth: TokenResponse | null }>(`/api/auth/qr/${token}/poll`)
+      .post<{
+        status: 'pending' | 'approved' | 'expired' | 'password_required'
+        auth: TokenResponse | null
+        password_token?: string | null
+        password_hint?: string | null
+      }>(`/api/auth/qr/${token}/poll`)
       .then((r) => r.data),
   qrInfo: (token: string) =>
     api.get<{ device: string; ip: string; created_at: string }>(`/api/auth/qr/${token}/info`).then((r) => r.data),

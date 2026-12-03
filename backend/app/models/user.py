@@ -28,6 +28,9 @@ class User(Base):
     )
     phone_privacy: Mapped[str] = mapped_column(String(16), nullable=False, default="nobody", server_default="nobody")
     birthday: Mapped[date | None] = mapped_column(Date, nullable=True)
+    # Two-step verification ("cloud password"), asked after the login code
+    password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    password_hint: Mapped[str] = mapped_column(String(64), nullable=False, default="", server_default="")
     # Index into the 7 Telegram name colours (red, orange, violet, green, cyan, blue, pink); None = automatic
     name_color: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)

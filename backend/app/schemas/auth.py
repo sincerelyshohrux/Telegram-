@@ -80,9 +80,22 @@ class TokenResponse(BaseModel):
 class SignInResponse(BaseModel):
     """Either the user is logged in, or (new phone) they must enter their name."""
 
-    status: Literal["ok", "signup_required"]
+    status: Literal["ok", "signup_required", "password_required"]
     auth: TokenResponse | None = None
     signup_token: str | None = None
+    password_token: str | None = None  # two-step verification: send it with the password
+    password_hint: str | None = None
+
+
+class CheckPasswordRequest(BaseModel):
+    password_token: str = Field(min_length=10)
+    password: str = Field(min_length=1, max_length=256)
+
+
+class PasswordSet(BaseModel):
+    current_password: str | None = Field(default=None, max_length=256)
+    new_password: str | None = Field(default=None, min_length=4, max_length=256)  # null = turn off
+    hint: str = Field(default="", max_length=64)
 
 
 class RefreshRequest(BaseModel):

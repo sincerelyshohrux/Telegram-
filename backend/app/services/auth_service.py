@@ -10,8 +10,12 @@ from app.config import settings
 from app.core.security import (
     TokenError,
     create_access_token,
+    create_password_token,
     create_signup_token,
+    decode_password_token,
     decode_signup_token,
+    hash_password,
+    verify_password,
     generate_login_code,
     generate_refresh_token,
     hash_login_code,
@@ -156,7 +160,72 @@ async def sign_in(db: AsyncSession, phone: str, code: str, device: str = "", ip:
     user = await get_user_by_phone(db, phone)
     if user is None:
         return SignInResponse(status="signup_required", signup_token=create_signup_token(phone))
+    if user.password_hash:
+        return password_step(user, device, ip)
     return SignInResponse(status="ok", auth=await issue_tokens(db, user, device=device, ip=ip))
+
+
+def password_step(user: User, device: str, ip: str) -> SignInResponse:
+    return SignInResponse(
+        status="password_required",
+        password_token=create_password_token(user.id, device, ip),
+        password_hint=user.password_hint or None,
+    )
+
+
+# user id -> recent failed password attempts (timestamps); in memory like the rest of the realtime state
+_password_failures: dict[int, list[float]] = {}
+MAX_PASSWORD_ATTEMPTS = 5
+PASSWORD_WINDOW_SECONDS = 600
+
+
+def _check_password_rate(user_id: int) -> None:
+    import time
+
+    now = time.time()
+    recent = [t for t in _password_failures.get(user_id, []) if now - t < PASSWORD_WINDOW_SECONDS]
+    _password_failures[user_id] = recent
+    if len(recent) >= MAX_PASSWORD_ATTEMPTS:
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Too many attempts. Try again in a few minutes")
+
+
+def _password_failed(user_id: int) -> None:
+    import time
+
+    _password_failures.setdefault(user_id, []).append(time.time())
+
+
+async def check_password(db: AsyncSession, password_token: str, password: str) -> TokenResponse:
+    try:
+        user_id, device, ip = decode_password_token(password_token)
+    except TokenError as e:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Verification expired. Please log in again") from e
+    user = await db.get(User, user_id)
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Please log in again")
+    _check_password_rate(user_id)
+    if user.password_hash and not verify_password(password, user.password_hash):
+        _password_failed(user_id)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid password")
+    _password_failures.pop(user_id, None)
+    return await issue_tokens(db, user, device=device, ip=ip)
+
+
+async def set_password(db: AsyncSession, user: User, current: str | None, new: str | None, hint: str) -> None:
+    if user.password_hash:
+        _check_password_rate(user.id)
+        if not current or not verify_password(current, user.password_hash):
+            _password_failed(user.id)
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Current password is wrong")
+    if new is None:
+        user.password_hash = None
+        user.password_hint = ""
+    else:
+        if hint and hint.strip().lower() == new.strip().lower():
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="The hint must not be the password")
+        user.password_hash = hash_password(new)
+        user.password_hint = hint.strip()
+    await db.commit()
 
 
 async def sign_up(

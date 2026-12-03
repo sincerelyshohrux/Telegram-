@@ -253,9 +253,11 @@ export interface SendCodeResponse {
 }
 
 export interface SignInResponse {
-  status: 'ok' | 'signup_required'
+  status: 'ok' | 'signup_required' | 'password_required'
   auth: TokenResponse | null
   signup_token: string | null
+  password_token?: string | null
+  password_hint?: string | null
 }
 
 export interface UsernameCheck {

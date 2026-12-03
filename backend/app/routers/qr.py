@@ -37,8 +37,10 @@ class QrInfo(BaseModel):
 
 
 class QrPoll(BaseModel):
-    status: Literal["pending", "approved", "expired"]
+    status: Literal["pending", "approved", "expired", "password_required"]
     auth: TokenResponse | None = None
+    password_token: str | None = None
+    password_hint: str | None = None
 
 
 async def _find(db: DbSession, token: str) -> QrLogin | None:
@@ -71,6 +73,10 @@ async def poll_qr(token: str, db: DbSession) -> QrPoll:
         if user is None:
             return QrPoll(status="expired")
         entry.status = "consumed"
+        if user.password_hash:  # two-step verification still applies to the new device
+            await db.commit()
+            step = auth_service.password_step(user, entry.device, entry.ip)
+            return QrPoll(status="password_required", password_token=step.password_token, password_hint=step.password_hint)
         auth = await auth_service.issue_tokens(db, user, device=entry.device, ip=entry.ip)  # commits
         return QrPoll(status="approved", auth=auth)
     if entry.expires_at <= utcnow():
