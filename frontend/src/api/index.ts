@@ -2,6 +2,7 @@ import type { AxiosProgressEvent } from 'axios'
 import { api } from './client'
 import type {
   CallHistoryItem,
+  Topic,
   Poll,
   InviteLink,
   InvitePreview,
@@ -163,7 +164,8 @@ export interface PollInput {
 }
 
 export const pollsApi = {
-  create: (chatId: number, data: PollInput) => api.post<Message>(`/api/chats/${chatId}/polls`, data).then((r) => r.data),
+  create: (chatId: number, data: PollInput) =>
+    api.post<Message>(`/api/chats/${chatId}/polls`, { ...data, ...topicOf(chatId) }).then((r) => r.data),
   vote: (pollId: number, option_ids: number[]) => api.post<Poll>(`/api/polls/${pollId}/vote`, { option_ids }).then((r) => r.data),
   close: (pollId: number) => api.post<Poll>(`/api/polls/${pollId}/close`).then((r) => r.data),
   voters: (pollId: number) =>
@@ -175,6 +177,15 @@ export const searchApi = {
     api.get<Message[]>('/api/search/messages', { params: { q, before_id } }).then((r) => r.data),
   shared: (chatId: number, kind: 'media' | 'files' | 'links' | 'voice' | 'music', before_id?: number) =>
     api.get<Message[]>(`/api/chats/${chatId}/shared`, { params: { kind, before_id } }).then((r) => r.data),
+}
+
+export const topicsApi = {
+  list: (chatId: number) => api.get<Topic[]>(`/api/chats/${chatId}/topics`).then((r) => r.data),
+  create: (chatId: number, title: string, icon: string) =>
+    api.post<Topic>(`/api/chats/${chatId}/topics`, { title, icon }).then((r) => r.data),
+  update: (id: number, data: { title?: string; icon?: string; closed?: boolean }) =>
+    api.patch<Topic>(`/api/topics/${id}`, data).then((r) => r.data),
+  remove: (id: number) => api.delete(`/api/topics/${id}`),
 }
 
 export const sessionsApi = {
@@ -192,7 +203,7 @@ export const chatsApi = {
   createGroup: (title: string, member_ids: number[]) =>
     api.post<Chat>('/api/chats/group', { title, member_ids }).then((r) => r.data),
   rename: (id: number, title: string) => api.patch<Chat>(`/api/chats/${id}`, { title }).then((r) => r.data),
-  update: (id: number, data: { title?: string; description?: string; username?: string }) =>
+  update: (id: number, data: { title?: string; description?: string; username?: string; forum?: boolean; comments?: boolean }) =>
     api.patch<Chat>(`/api/chats/${id}`, data).then((r) => r.data),
   createChannel: (data: { title: string; description: string; username: string | null; member_ids: number[] }) =>
     api.post<Chat>('/api/chats/channel', data).then((r) => r.data),
@@ -218,22 +229,31 @@ export const chatsApi = {
     api.post<ReadReceipt>(`/api/chats/${id}/read`, { message_id }).then((r) => r.data),
 }
 
+/** Forum groups: the topic new messages go to (set by the open chat window). */
+export const activeTopic = new Map<number, number | null>()
+const topicOf = (chatId: number) => {
+  const t = activeTopic.get(chatId)
+  return t ? { topic_id: t } : {}
+}
+
 export const messagesApi = {
-  history: (chatId: number, before_id?: number | null, limit = 50) =>
+  history: (chatId: number, before_id?: number | null, limit = 50, thread_root_id?: number) =>
     api
       .get<MessagePage>(`/api/chats/${chatId}/messages`, {
-        params: { limit, ...(before_id ? { before_id } : {}) },
+        params: { limit, ...(before_id ? { before_id } : {}), ...(thread_root_id ? { thread_root_id } : {}) },
       })
       .then((r) => r.data),
   search: (chatId: number, q: string) =>
     api.get<Message[]>(`/api/chats/${chatId}/messages/search`, { params: { q } }).then((r) => r.data),
   sendSticker: (chatId: number, sticker_id: number, reply_to_id?: number | null) =>
     api
-      .post<Message>(`/api/chats/${chatId}/messages`, { sticker_id, reply_to_id: reply_to_id ?? null })
+      .post<Message>(`/api/chats/${chatId}/messages`, { sticker_id, reply_to_id: reply_to_id ?? null, ...topicOf(chatId) })
       .then((r) => r.data),
-  send: (chatId: number, text: string, reply_to_id?: number | null, silent = false) =>
+  send: (chatId: number, text: string, reply_to_id?: number | null, silent = false, thread_root_id?: number) =>
     api
-      .post<Message>(`/api/chats/${chatId}/messages`, { text, reply_to_id: reply_to_id ?? null, silent })
+      .post<Message>(`/api/chats/${chatId}/messages`, {
+        text, reply_to_id: reply_to_id ?? null, silent, ...(thread_root_id ? { thread_root_id } : topicOf(chatId)),
+      })
       .then((r) => r.data),
   sendFile: (
     chatId: number,
@@ -248,6 +268,8 @@ export const messagesApi = {
     form.append('file', file)
     form.append('text', text)
     if (reply_to_id) form.append('reply_to_id', String(reply_to_id))
+    const topic = activeTopic.get(chatId)
+    if (topic) form.append('topic_id', String(topic))
     if (voiceDuration !== undefined) {
       form.append(videoNote ? 'video_note' : 'voice', 'true')
       form.append('duration', String(Math.round(voiceDuration)))

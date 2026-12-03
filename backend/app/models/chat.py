@@ -1,7 +1,7 @@
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import Boolean, CheckConstraint, false, ForeignKey, Index, Integer, String, UniqueConstraint
+from sqlalchemy import Boolean, CheckConstraint, false, true, ForeignKey, Index, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base, UTCDateTime, utcnow
@@ -33,6 +33,9 @@ class Chat(Base):
     description: Mapped[str] = mapped_column(String(255), nullable=False, default="", server_default="")
     # Public link for channels: t.me/<username>
     username: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    # Groups: split into topics (forum). Channels: subscribers can comment on posts.
+    forum: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
+    comments: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=true())
     # For private chats: "<min_user_id>:<max_user_id>" — guarantees one chat per pair
     private_key: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True)
     created_by_id: Mapped[int | None] = mapped_column(
@@ -69,3 +72,17 @@ class ChatMember(Base):
 
     chat: Mapped[Chat] = relationship(back_populates="members")
     user: Mapped[User] = relationship()
+
+
+class ForumTopic(Base):
+    """A topic inside a forum group. Messages without a topic belong to "General"."""
+
+    __tablename__ = "forum_topics"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    chat_id: Mapped[int] = mapped_column(ForeignKey("chats.id", ondelete="CASCADE"), nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(128), nullable=False)
+    icon: Mapped[str] = mapped_column(String(16), nullable=False, default="", server_default="")
+    created_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    closed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)

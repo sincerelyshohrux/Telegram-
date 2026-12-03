@@ -92,7 +92,7 @@ async def build_chats_out(db: AsyncSession, chats: list[Chat], me_id: int) -> li
 
     last_ids_res = await db.execute(
         select(func.max(Message.id))
-        .where(Message.chat_id.in_(ids), Message.deleted.is_(False))
+        .where(Message.chat_id.in_(ids), Message.deleted.is_(False), Message.thread_root_id.is_(None))
         .group_by(Message.chat_id)
     )
     last_ids = [i for i in last_ids_res.scalars().all() if i is not None]
@@ -121,6 +121,7 @@ async def build_chats_out(db: AsyncSession, chats: list[Chat], me_id: int) -> li
         .where(
             Message.chat_id.in_(ids),
             Message.deleted.is_(False),
+            Message.thread_root_id.is_(None),
             or_(Message.sender_id != me_id, Message.sender_id.is_(None)),
             Message.id > func.coalesce(ChatMember.last_read_message_id, 0),
         )
@@ -188,6 +189,8 @@ async def build_chats_out(db: AsyncSession, chats: list[Chat], me_id: int) -> li
                 pinned_message=message_brief(pinned) if pinned and not pinned.deleted else None,
                 is_saved=is_saved,
                 archived=me.archived,
+                forum=bool(chat.forum),
+                comments=bool(chat.comments),
                 blocked=bool(peer and peer.id in my_blocked),
                 muted_until=me.muted_until if me.muted_until and me.muted_until > utcnow() else None,
                 description=chat.description or "",

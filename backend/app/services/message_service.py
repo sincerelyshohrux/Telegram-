@@ -6,7 +6,7 @@ from sqlalchemy.orm import selectinload
 
 from app.database import utcnow
 from app.services.polls import attach_polls
-from app.models import Chat, Poll, ChatMember, ChatType, FileType, MemberRole, Message, MessageReaction, Sticker, User
+from app.models import Chat, ForumTopic, Poll, ChatMember, ChatType, FileType, MemberRole, Message, MessageReaction, Sticker, User
 from app.schemas import MessageOut, MessagePage
 from app.services.chat_service import member_ids, message_load_options
 from app.services.serializers import message_out
@@ -26,13 +26,25 @@ async def load_message(db: AsyncSession, message_id: int) -> Message | None:
 
 
 async def get_history(
-    db: AsyncSession, chat_id: int, before_id: int | None, limit: int, viewer_id: int | None = None
+    db: AsyncSession,
+    chat_id: int,
+    before_id: int | None,
+    limit: int,
+    viewer_id: int | None = None,
+    topic_id: int | None = None,
+    thread_root_id: int | None = None,
 ) -> MessagePage:
     stmt = (
         select(Message)
         .options(*message_load_options())
         .where(Message.chat_id == chat_id, Message.deleted.is_(False))
     )
+    if thread_root_id is not None:
+        stmt = stmt.where(Message.thread_root_id == thread_root_id)
+    else:
+        stmt = stmt.where(Message.thread_root_id.is_(None))
+        if topic_id is not None:
+            stmt = stmt.where(Message.topic_id == topic_id if topic_id else Message.topic_id.is_(None))
     if before_id is not None:
         stmt = stmt.where(Message.id < before_id)
     res = await db.execute(stmt.order_by(Message.id.desc()).limit(limit + 1))
@@ -43,6 +55,7 @@ async def get_history(
     items = [message_out(m) for m in rows]
     await attach_views(db, chat_id, items)
     await attach_polls(db, items, viewer_id)
+    await attach_comment_counts(db, chat_id, items)
     return MessagePage(
         items=items,
         has_more=has_more,
@@ -69,6 +82,28 @@ async def search_messages(db: AsyncSession, chat_id: int, query: str, limit: int
     return [message_out(m) for m in res.scalars().all()]
 
 
+async def _validate_thread(
+    db: AsyncSession, chat_id: int, membership: ChatMember, topic_id: int | None, thread_root_id: int | None
+) -> tuple[int | None, int | None]:
+    chat = await db.get(Chat, chat_id)
+    if thread_root_id is not None:
+        root = await db.get(Message, thread_root_id)
+        if (
+            chat is None or chat.type != ChatType.CHANNEL or not chat.comments
+            or root is None or root.chat_id != chat_id or root.deleted or root.thread_root_id is not None
+        ):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="You can't comment here")
+        return None, thread_root_id
+    if topic_id:
+        topic = await db.get(ForumTopic, topic_id)
+        if chat is None or not chat.forum or topic is None or topic.chat_id != chat_id:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Topic not found")
+        if topic.closed and membership.role != MemberRole.ADMIN:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This topic is closed")
+        return topic_id, None
+    return None, None
+
+
 async def _validate_reply(db: AsyncSession, chat_id: int, reply_to_id: int | None) -> None:
     if reply_to_id is None:
         return
@@ -91,10 +126,31 @@ async def attach_views(db: AsyncSession, chat_id: int, items: list[MessageOut]) 
         it.views = max(1, len(positions) - bisect.bisect_left(positions, it.id))
 
 
-async def ensure_can_post(db: AsyncSession, chat_id: int, membership: ChatMember) -> None:
+async def attach_comment_counts(db: AsyncSession, chat_id: int, items: list[MessageOut]) -> None:
+    chat = await db.get(Chat, chat_id)
+    if chat is None or chat.type != ChatType.CHANNEL or not chat.comments:
+        return
+    roots = [m.id for m in items if m.thread_root_id is None]
+    if not roots:
+        return
+    res = await db.execute(
+        select(Message.thread_root_id, func.count(Message.id))
+        .where(Message.thread_root_id.in_(roots), Message.deleted.is_(False))
+        .group_by(Message.thread_root_id)
+    )
+    counts = dict(res.all())
+    for m in items:
+        if m.thread_root_id is None:
+            m.comments_count = counts.get(m.id, 0)
+
+
+async def ensure_can_post(
+    db: AsyncSession, chat_id: int, membership: ChatMember, *, commenting: bool = False
+) -> None:
     chat = await db.get(Chat, chat_id)
     if chat is not None and chat.type == ChatType.CHANNEL and membership.role != MemberRole.ADMIN:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only channel admins can post")
+        if not (commenting and chat.comments):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only channel admins can post")
     if chat is not None and chat.type == ChatType.PRIVATE:
         from app.services.blocks import block_state
 
@@ -125,10 +181,16 @@ async def create_message(
     silent: bool = False,
     file_type: str | None = None,
     poll: Poll | None = None,
+    topic_id: int | None = None,
+    thread_root_id: int | None = None,
 ) -> MessageOut:
-    await ensure_can_post(db, chat_id, membership)
+    await ensure_can_post(db, chat_id, membership, commenting=thread_root_id is not None)
+    topic_id, thread_root_id = await _validate_thread(db, chat_id, membership, topic_id, thread_root_id)
     await _validate_reply(db, chat_id, reply_to_id)
-    msg = Message(chat_id=chat_id, sender_id=sender.id, text=text, reply_to_id=reply_to_id, silent=silent)
+    msg = Message(
+        chat_id=chat_id, sender_id=sender.id, text=text, reply_to_id=reply_to_id, silent=silent,
+        topic_id=topic_id, thread_root_id=thread_root_id,
+    )
     if file_type:
         msg.file_type = file_type
     if stored is not None:
@@ -174,6 +236,7 @@ async def create_message(
     await attach_views(db, chat_id, [out])
     if poll is not None:
         await attach_polls(db, [out], None)
+    await attach_comment_counts(db, chat_id, [out])
     await manager.send_to_users(await member_ids(db, chat_id), "message_new", {"message": out})
     return out
 

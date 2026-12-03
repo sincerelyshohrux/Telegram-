@@ -30,6 +30,8 @@ class ChatOut(BaseModel):
     pinned_message: MessageBrief | None = None
     is_saved: bool = False  # "Saved Messages": a chat with yourself
     archived: bool = False
+    forum: bool = False  # groups split into topics
+    comments: bool = True  # channels: subscribers can comment
     muted_until: datetime | None = None
     blocked: bool = False  # private chats: you blocked the other person
     description: str = ""
@@ -93,6 +95,8 @@ class ChatUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=128)
     description: str | None = Field(default=None, max_length=255)
     username: str | None = Field(default=None, max_length=33)  # "" removes the public link
+    forum: bool | None = None
+    comments: bool | None = None
 
     @field_validator("title")
     @classmethod

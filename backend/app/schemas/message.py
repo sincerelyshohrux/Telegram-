@@ -65,6 +65,9 @@ class MessageOut(BaseModel):
     reactions: list[ReactionOut] = []
     views: int | None = None  # channel posts only
     poll: PollOut | None = None
+    topic_id: int | None = None
+    thread_root_id: int | None = None
+    comments_count: int | None = None  # channel posts with comments enabled
     silent: bool = False
     created_at: datetime
     edited_at: datetime | None
@@ -82,6 +85,8 @@ class MessageCreate(BaseModel):
     reply_to_id: int | None = None
     sticker_id: int | None = None
     silent: bool = False
+    topic_id: int | None = None
+    thread_root_id: int | None = None
 
     @field_validator("text")
     @classmethod

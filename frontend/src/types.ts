@@ -104,6 +104,9 @@ export interface Message {
   views?: number | null
   silent?: boolean
   poll?: Poll | null
+  topic_id?: number | null
+  thread_root_id?: number | null
+  comments_count?: number | null
   created_at: string
   edited_at: string | null
   deleted: boolean
@@ -140,6 +143,8 @@ export interface Chat {
   pinned_message: MessageBrief | null
   is_saved: boolean
   archived: boolean
+  forum: boolean
+  comments: boolean
   muted_until: string | null
   blocked: boolean
   description: string
@@ -166,6 +171,16 @@ export interface Poll {
   explanation: string
   closed: boolean
   voted: boolean
+}
+
+export interface Topic {
+  id: number
+  title: string
+  icon: string
+  closed: boolean
+  created_by_id: number | null
+  messages_count: number
+  last_message_at: string | null
 }
 
 export interface ScheduledMessage {
@@ -343,6 +358,7 @@ export type ServerEvent =
   | { type: 'call_signal'; data: { call_id: number; data: CallSignal } }
   | { type: 'call_ended'; data: { call: Partial<CallInfo> & { id?: number }; reason: string; peer?: User } }
   | { type: 'call_error'; data: { detail: string } }
+  | { type: 'topics_updated'; data: { chat_id: number } }
   | { type: 'poll_updated'; data: { chat_id: number; message_id: number; poll: Poll } }
   | { type: 'scheduled_changed'; data: { chat_id: number } }
   | { type: 'story_new'; data: { user_id: number; story_id: number } }

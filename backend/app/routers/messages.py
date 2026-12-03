@@ -15,9 +15,11 @@ async def get_messages(
     user: CurrentUser,
     before_id: int | None = Query(default=None, ge=1, description="Load messages older than this id"),
     limit: int = Query(default=50, ge=1, le=100),
+    topic_id: int | None = Query(default=None, ge=0, description="Forum groups: only this topic (0 = General)"),
+    thread_root_id: int | None = Query(default=None, ge=1, description="Channel post: its comments"),
 ) -> MessagePage:
     await chat_service.require_member(db, chat_id, user.id)
-    return await message_service.get_history(db, chat_id, before_id, limit, user.id)
+    return await message_service.get_history(db, chat_id, before_id, limit, user.id, topic_id, thread_root_id)
 
 
 @router.get("/chats/{chat_id}/messages/search", response_model=list[MessageOut])
@@ -53,6 +55,8 @@ async def send_message(chat_id: int, data: MessageCreate, db: DbSession, user: C
         reply_to_id=data.reply_to_id,
         sticker=sticker,
         silent=data.silent,
+        topic_id=data.topic_id,
+        thread_root_id=data.thread_root_id,
     )
 
 

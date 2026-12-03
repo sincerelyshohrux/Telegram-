@@ -28,6 +28,8 @@ async def send_file(
     voice: bool = Form(default=False, description="Recorded voice message"),
     duration: int = Form(default=0, ge=0, le=3600, description="Voice/video message length in seconds"),
     video_note: bool = Form(default=False, description="Round video message (up to 60 s)"),
+    topic_id: int | None = Form(default=None),
+    thread_root_id: int | None = Form(default=None),
 ) -> MessageOut:
     """Upload an image/file and send it as a message (with an optional caption)."""
     _, membership = await chat_service.require_member(db, chat_id, user.id)
@@ -47,6 +49,8 @@ async def send_file(
             stored=stored,
             voice_duration=duration if (voice or video_note) else None,
             video_note=video_note,
+            topic_id=topic_id,
+            thread_root_id=thread_root_id,
         )
     except BaseException:
         await storage.delete(stored.key)

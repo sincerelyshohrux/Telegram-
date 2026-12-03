@@ -51,6 +51,10 @@ class Message(Base):
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)
     edited_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     deleted: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
+    # Forum groups: the topic (None = General)
+    topic_id: Mapped[int | None] = mapped_column(ForeignKey("forum_topics.id", ondelete="CASCADE"), nullable=True, index=True)
+    # Channel comments: the post this message comments on (kept out of the main history)
+    thread_root_id: Mapped[int | None] = mapped_column(ForeignKey("messages.id", ondelete="CASCADE"), nullable=True, index=True)
     # Sent without sound/notification
     silent: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
 

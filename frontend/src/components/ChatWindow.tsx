@@ -1,14 +1,16 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type DragEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useShallow } from 'zustand/react/shallow'
-import { blocksApi, chatsApi, messagesApi, scheduledApi } from '../api'
+import { activeTopic, blocksApi, chatsApi, messagesApi, scheduledApi, topicsApi } from '../api'
+import CommentsPanel from './CommentsPanel'
+import TopicsBar from './TopicsBar'
 import { errorMessage } from '../api/client'
 import { isViewingChat, viewing } from '../hooks/useWebSocket'
 import { useAuthStore } from '../store/auth'
 import { useUiStore } from '../store/ui'
 import { typingNames, useChatsStore } from '../store/chats'
 import { emptyChatMessages, useMessagesStore } from '../store/messages'
-import type { Message } from '../types'
+import type { Message, Topic } from '../types'
 import { isBirthdayToday, formatDateSeparator, formatLastSeen, formatTime, isSameDay, messagePreview } from '../utils/format'
 import Avatar from './Avatar'
 import GroupInfoModal from './GroupInfoModal'
@@ -53,6 +55,41 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [scheduledOpen, setScheduledOpen] = useState(false)
   const [scheduledCount, setScheduledCount] = useState(0)
+  const [topic, setTopic] = useState<number | 'all'>('all')
+  const [topics, setTopics] = useState<Topic[]>([])
+  const [commentsFor, setCommentsFor] = useState<Message | null>(null)
+  const forumOn = !!chat?.forum
+
+  // Forum topics
+  useEffect(() => {
+    setTopic('all')
+    setCommentsFor(null)
+  }, [chatId])
+  useEffect(() => {
+    if (!forumOn) {
+      setTopics([])
+      activeTopic.delete(chatId)
+      return
+    }
+    let alive = true
+    const load = () => topicsApi.list(chatId).then((t) => alive && setTopics(t)).catch(() => undefined)
+    void load()
+    const onChange = (e: Event) => (e as CustomEvent<number>).detail === chatId && void load()
+    window.addEventListener('chatgram:topics', onChange)
+    return () => {
+      alive = false
+      window.removeEventListener('chatgram:topics', onChange)
+    }
+  }, [chatId, forumOn])
+  useEffect(() => {
+    activeTopic.set(chatId, forumOn && typeof topic === 'number' && topic > 0 ? topic : null)
+  }, [chatId, topic, forumOn])
+  // A topic may have few messages among the latest ones: page back until there are enough
+  useEffect(() => {
+    if (!forumOn || topic === 'all' || !state.loaded || state.loading || !state.hasMore) return
+    const shown = state.items.filter((m) => !m.thread_root_id && (topic === 0 ? !m.topic_id : m.topic_id === topic)).length
+    if (shown < 25) loadOlder(chatId).catch(() => undefined)
+  }, [forumOn, topic, state.loaded, state.loading, state.hasMore, state.items, chatId, loadOlder])
 
   useEffect(() => {
     if (!menuOpen) return
@@ -316,6 +353,9 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
 
   const isGroup = chat.type === 'group'
   const isChannel = chat.type === 'channel'
+  const isForum = chat.type === 'group' && chat.forum
+  const currentTopic = isForum && typeof topic === 'number' ? topics.find((t) => t.id === topic) : undefined
+  const topicClosed = !!currentTopic?.closed && chat.my_role !== 'admin'
   const canPost = !isChannel || chat.my_role === 'admin'
   let status: string
   let statusAccent = false
@@ -340,7 +380,9 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
     status = ''
   }
 
-  const items = state.items
+  const items = state.items.filter(
+    (m) => !m.thread_root_id && (!isForum || topic === 'all' || (topic === 0 ? !m.topic_id : m.topic_id === topic)),
+  )
   const canPin = chat.type === 'private' || chat.my_role === 'admin'
   const canCall = chat.type === 'private' && !chat.is_saved && !!chat.peer
   const pinned = chat.pinned_message
@@ -416,6 +458,11 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
         </div>
       </header>
 
+      {isForum && (
+        <div className={`absolute inset-x-0 z-[9] ${pinned ? 'top-[112px]' : 'top-[60px]'}`}>
+          <TopicsBar chat={chat} topics={topics} active={topic} onSelect={setTopic} />
+        </div>
+      )}
       {pinned && (
         <div className="absolute left-2 right-2 top-[64px] z-[9] sm:left-3 sm:right-auto sm:w-[28rem]">
           <div className="flex items-center gap-2 rounded-2xl border border-slate-200/80 bg-white/95 py-1.5 pl-3 pr-1 shadow-sm backdrop-blur dark:border-night-600 dark:bg-night-800/95">
@@ -459,7 +506,7 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
       )}
 
       {/* Messages */}
-      <div ref={scrollRef} onScroll={onScroll} className={`scroll-thin flex-1 overflow-y-auto overflow-x-hidden pb-2 ${pinned ? 'pt-[124px]' : 'pt-[72px]'}`}>
+      <div ref={scrollRef} onScroll={onScroll} className={`scroll-thin flex-1 overflow-y-auto overflow-x-hidden pb-2 ${pinned ? (isForum ? 'pt-[160px]' : 'pt-[124px]') : isForum ? 'pt-[108px]' : 'pt-[72px]'}`}>
         <div className="mx-auto flex max-w-3xl flex-col gap-0.5">
           {state.loading && state.loaded && (
             <div className="flex justify-center py-2"><Spinner className="h-5 w-5 text-white" /></div>
@@ -523,6 +570,8 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
                     onForward={forward}
                     onPin={pin}
                     onOpenUser={openUser}
+                    onOpenComments={isChannel && chat.comments ? setCommentsFor : undefined}
+                    topicLabel={isForum && topic === 'all' && m.topic_id ? topics.find((t) => t.id === m.topic_id)?.title : undefined}
                   />
                 </div>
               </Fragment>
@@ -544,6 +593,7 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
         </button>
       )}
 
+      {commentsFor && <CommentsPanel chat={chat} post={commentsFor} onClose={() => setCommentsFor(null)} />}
       {scheduledCount > 0 && canPost && !chat.blocked && (
         <div className="relative z-10 flex justify-center pb-1">
           <button onClick={() => setScheduledOpen(true)}
@@ -559,6 +609,10 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
             className="rounded-full bg-white/95 px-6 py-2.5 font-semibold text-red-500 shadow-sm hover:bg-white dark:bg-night-800/95">
             Unblock {chat.title}
           </button>
+        </div>
+      ) : topicClosed ? (
+        <div className="relative z-10 flex justify-center p-3">
+          <span className="rounded-full bg-white/95 px-6 py-2.5 font-medium text-slate-500 shadow-sm dark:bg-night-800/95">🔒 This topic is closed</span>
         </div>
       ) : !canPost ? (
         <div className="relative z-10 flex justify-center p-3">

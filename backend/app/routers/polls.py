@@ -27,6 +27,7 @@ class PollCreate(BaseModel):
     correct_option: int | None = None
     explanation: str = Field(default="", max_length=200)
     reply_to_id: int | None = None
+    topic_id: int | None = None
 
     @field_validator("question")
     @classmethod
@@ -96,7 +97,7 @@ async def create_poll(chat_id: int, data: PollCreate, db: DbSession, user: Curre
     _, membership = await chat_service.require_member(db, chat_id, user.id)
     out = await message_service.create_message(
         db, chat_id=chat_id, sender=user, membership=membership, text=data.question,
-        reply_to_id=data.reply_to_id, file_type="poll",
+        reply_to_id=data.reply_to_id, file_type="poll", topic_id=data.topic_id,
         poll=Poll(
             question=data.question, anonymous=data.anonymous, multiple=data.multiple, quiz=data.quiz,
             correct_option=data.correct_option, explanation=data.explanation.strip(),

@@ -54,7 +54,7 @@ function handleEvent(ev: ServerEvent) {
         // First message of a chat we don't know yet (someone wrote to us)
         void chats.ensureChat(msg.chat_id)
       }
-      if (msg.sender_id !== myId && !viewingIt) {
+      if (msg.sender_id !== myId && !viewingIt && !msg.thread_root_id) {
         void chats.ensureChat(msg.chat_id).then((chat) =>
           notifyMessage(msg, chat ?? undefined, () => {
             useUiStore.getState().setLeftTab('chats')
@@ -126,6 +126,9 @@ function handleEvent(ev: ServerEvent) {
       break
     case 'call_ended':
       useCallStore.getState().onEnded(ev.data.call?.id, ev.data.reason)
+      break
+    case 'topics_updated':
+      window.dispatchEvent(new CustomEvent('chatgram:topics', { detail: ev.data.chat_id }))
       break
     case 'poll_updated':
       messages.setPoll(ev.data.chat_id, ev.data.message_id, ev.data.poll)

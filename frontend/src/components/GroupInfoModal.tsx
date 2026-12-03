@@ -15,6 +15,7 @@ import ProfileModal from './ProfileModal'
 import Spinner from './Spinner'
 import UserPicker from './UserPicker'
 import SharedMedia from './SharedMedia'
+import { ToggleRow } from './settings/ui'
 
 export default function GroupInfoModal({ chat, onClose }: { chat: Chat; onClose: () => void }) {
   const myId = useAuthStore((s) => s.user?.id)
@@ -212,6 +213,17 @@ export default function GroupInfoModal({ chat, onClose }: { chat: Chat; onClose:
       </div>
 
       {isAdmin && <InviteLinkSection chatId={chat.id} />}
+      {isAdmin && (
+        <div className="mt-3 border-t border-slate-100 px-5 pt-2 dark:border-night-700">
+          {isChannel ? (
+            <ToggleRow label="Comments" sub="Subscribers can comment on posts" checked={chat.comments}
+              onChange={(v) => void run(() => chatsApi.update(chat.id, { comments: v }))} />
+          ) : (
+            <ToggleRow label="Topics" sub="Split the group into topics, like a forum" checked={chat.forum}
+              onChange={(v) => void run(() => chatsApi.update(chat.id, { forum: v }))} />
+          )}
+        </div>
+      )}
 
       {(!isChannel || isAdmin) && (
       <div className="mt-4 border-t border-slate-100 px-2 py-2 dark:border-night-700">

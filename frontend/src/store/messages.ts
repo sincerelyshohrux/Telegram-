@@ -22,6 +22,7 @@ interface MessagesState {
   remove: (chatId: number, messageId: number) => void
   setReactions: (chatId: number, messageId: number, reactions: Message['reactions']) => void
   setPoll: (chatId: number, messageId: number, poll: Poll) => void
+  merge: (chatId: number, msgs: Message[]) => void
   dropChat: (chatId: number) => void
   invalidateAll: () => void
   reset: () => void
@@ -93,7 +94,12 @@ export const useMessagesStore = create<MessagesState>((set, get) => {
     add: (msg) => {
       const cur = get().byChat[msg.chat_id]
       if (!cur) return // chat never opened: it will load from the server
-      patch(msg.chat_id, { items: insertSorted(cur.items, msg) })
+      let items = cur.items
+      // A new comment bumps its post's counter
+      if (msg.thread_root_id && !items.some((m) => m.id === msg.id)) {
+        items = items.map((m) => (m.id === msg.thread_root_id ? { ...m, comments_count: (m.comments_count ?? 0) + 1 } : m))
+      }
+      patch(msg.chat_id, { items: insertSorted(items, msg) })
     },
 
     update: (msg) => {
@@ -122,6 +128,14 @@ export const useMessagesStore = create<MessagesState>((set, get) => {
               : m,
           ),
       })
+    },
+
+    merge: (chatId, msgs) => {
+      const cur = get().byChat[chatId]
+      if (!cur) return
+      let items = cur.items
+      for (const m of msgs) items = insertSorted(items, m)
+      patch(chatId, { items })
     },
 
     setPoll: (chatId, messageId, poll) => {

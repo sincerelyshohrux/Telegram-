@@ -184,6 +184,14 @@ async def update_group(chat_id: int, data: ChatUpdate, db: DbSession, user: Curr
         if data.username:
             await _username_free(db, data.username, chat.id)
         chat.username = data.username or None
+    if data.forum is not None:
+        if chat.type != ChatType.GROUP:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Only groups can have topics")
+        chat.forum = data.forum
+    if data.comments is not None:
+        if chat.type != ChatType.CHANNEL:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Comments are for channels")
+        chat.comments = data.comments
     await db.commit()
     await chat_service.broadcast_chat(db, chat_id, "chat_updated")
     return await chat_service.build_chat_out(db, chat_id, user.id)

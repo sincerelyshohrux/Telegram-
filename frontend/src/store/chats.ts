@@ -93,6 +93,7 @@ export const useChatsStore = create<ChatsState>((set, get) => ({
 
   onMessage: (msg, myId, isViewing) =>
     set((s) => {
+      if (msg.thread_root_id) return {} // channel comments don't change the chat list
       const chat = s.chats.find((c) => c.id === msg.chat_id)
       if (!chat) return {}
       const mine = msg.sender_id === myId

@@ -80,6 +80,8 @@ def message_out(msg: Message) -> MessageOut:
         forward_from_user_id=msg.forward_from_user_id,
         forward_from_name=msg.forward_from_name,
         silent=bool(msg.silent),
+        topic_id=msg.topic_id,
+        thread_root_id=msg.thread_root_id,
         reactions=[] if msg.deleted else reactions_out(msg),
         created_at=msg.created_at,
         edited_at=msg.edited_at,

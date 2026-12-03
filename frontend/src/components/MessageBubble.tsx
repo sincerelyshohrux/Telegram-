@@ -35,6 +35,8 @@ interface Props {
   onForward: (m: Message) => void
   onPin: (m: Message, pin: boolean) => void
   onOpenUser: (userId: number) => void
+  onOpenComments?: (m: Message) => void
+  topicLabel?: string
   /** Channel posts: shown as from the channel, with a view counter */
   channelTitle?: string
   /** Can edit/delete (defaults to `mine`) */
@@ -173,6 +175,9 @@ function MessageBubble(props: Props) {
               {props.channelTitle}
             </p>
           )}
+          {props.topicLabel && (
+            <p className="mb-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">#{props.topicLabel}</p>
+          )}
           {showName && isGroup && !mine && m.sender && (
             <button className={`mb-0.5 block text-sm font-semibold ${bare ? 'rounded-full bg-white/90 px-2 dark:bg-night-800/90' : ''}`}
               style={{ color: nameColor(m.sender.id, m.sender.name_color) }} onClick={() => props.onOpenUser(m.sender!.id)}>
@@ -268,6 +273,13 @@ function MessageBubble(props: Props) {
           )}
         </div>
 
+        {props.onOpenComments && m.comments_count != null && (
+          <button onClick={() => props.onOpenComments!(m)} data-testid="comments-button"
+            className="mt-1 flex w-full max-w-[420px] items-center justify-between rounded-xl bg-white/90 px-3 py-1.5 text-sm font-medium text-brand-500 shadow-sm hover:bg-white dark:bg-night-800/90">
+            <span>💬 {m.comments_count ? `${m.comments_count} ${m.comments_count === 1 ? 'comment' : 'comments'}` : 'Leave a comment'}</span>
+            <span aria-hidden>›</span>
+          </button>
+        )}
         {m.reactions.length > 0 && (
           <div className={`mt-1 flex flex-wrap gap-1 ${mine ? 'justify-end' : ''}`}>
             {m.reactions.map((r) => {
