@@ -158,6 +158,11 @@ function handleEvent(ev: ServerEvent) {
     case 'poll_updated':
       messages.setPoll(ev.data.chat_id, ev.data.message_id, ev.data.poll)
       break
+    case 'callback_answer':
+      window.dispatchEvent(new CustomEvent('chatgram:callback-answer', { detail: ev.data }))
+      if (ev.data.text) useUiStore.getState().pushToast(ev.data.show_alert ? '⚠️ Bot' : 'Bot', ev.data.text, ev.data.show_alert ? 15_000 : 3_000)
+      if (ev.data.url) window.open(ev.data.url, '_blank', 'noopener,noreferrer')
+      break
     case 'scheduled_changed':
       window.dispatchEvent(new CustomEvent('chatgram:scheduled', { detail: ev.data.chat_id }))
       break

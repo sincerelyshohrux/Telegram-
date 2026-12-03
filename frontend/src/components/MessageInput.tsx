@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react'
-import { messagesApi, scheduledApi } from '../api'
+import { botsApi, messagesApi, scheduledApi } from '../api'
 import { errorMessage } from '../api/client'
 import { wsSend } from '../hooks/useWebSocket'
 import { useAuthStore } from '../store/auth'
@@ -7,7 +7,7 @@ import { useChatsStore } from '../store/chats'
 import { useMessagesStore } from '../store/messages'
 import { useSettings } from '../store/settings'
 import { useUiStore } from '../store/ui'
-import type { Message } from '../types'
+import type { BotCommand, Message } from '../types'
 import { formatFileSize, messagePreview } from '../utils/format'
 import EmojiPanel from './EmojiPanel'
 import { BellOffIcon, ClockIcon, CloseIcon, EditIcon, BoldIcon, CodeIcon, FileIcon, ItalicIcon, LinkIcon, MicIcon, PaperclipIcon, PollIcon, SpoilerIcon, StrikeIcon, VideoNoteIcon, ReplyIcon, SendIcon, SmileIcon, TrashIcon } from './Icons'
@@ -62,6 +62,52 @@ export default function MessageInput(props: Props) {
   const fileRef = useRef<HTMLInputElement>(null)
   const lastTypingRef = useRef(0)
   const draftRef = useRef('')
+  const [commands, setCommands] = useState<BotCommand[]>([])
+  const [commandsOpen, setCommandsOpen] = useState(false)
+  const hasBots = useChatsStore((s) => {
+    const c = s.chats.find((x) => x.id === chatId)
+    return !!c && (c.type === 'private' ? !!c.peer?.is_bot : c.type === 'group' && c.members.some((m) => m.user.is_bot))
+  })
+
+  useEffect(() => {
+    setCommands([])
+    setCommandsOpen(false)
+    if (!hasBots) return
+    let alive = true
+    botsApi.chatCommands(chatId).then((c) => alive && setCommands(c)).catch(() => {})
+    return () => { alive = false }
+  }, [chatId, hasBots])
+
+  const sendCommand = async (command: string) => {
+    setCommandsOpen(false)
+    try {
+      const msg = await messagesApi.send(chatId, command, replyTo?.id ?? null, false)
+      applyNewMessage(msg)
+      setText('')
+      props.onClearReply()
+      props.onSent()
+    } catch (e) {
+      setError(errorMessage(e, 'Message was not sent'))
+    }
+  }
+  const sendCommandRef = useRef(sendCommand)
+  sendCommandRef.current = sendCommand
+  // "/command" links inside messages
+  useEffect(() => {
+    const onCommand = (e: Event) => void sendCommandRef.current((e as CustomEvent<string>).detail)
+    window.addEventListener('chatgram:command', onCommand)
+    return () => window.removeEventListener('chatgram:command', onCommand)
+  }, [])
+  const multiBot = new Set(commands.map((c) => c.bot_id)).size > 1
+  const commandText = (c: BotCommand) => `/${c.command}${multiBot && c.bot_username ? `@${c.bot_username}` : ''}`
+  const typedCommand = /^\/(\w*)$/.exec(text)
+  const suggestions = commands.length && !editing && !file
+    ? commandsOpen
+      ? commands
+      : typedCommand
+        ? commands.filter((c) => c.command.startsWith(typedCommand[1].toLowerCase()))
+        : []
+    : []
 
   // Load the message text into the box when editing starts
   useEffect(() => {
@@ -367,6 +413,18 @@ export default function MessageInput(props: Props) {
         </div>
       )}
       <div className="relative">
+      {suggestions.length > 0 && (
+        <div className="scroll-thin mb-1 max-h-64 overflow-y-auto rounded-2xl bg-white py-1 shadow-md dark:bg-night-800" data-testid="bot-commands" role="listbox">
+          {suggestions.map((c) => (
+            <button key={`${c.bot_id}-${c.command}`} role="option" aria-selected={false}
+              className="flex w-full items-baseline gap-3 px-4 py-2 text-left hover:bg-slate-100 dark:hover:bg-night-700"
+              onClick={() => void sendCommand(commandText(c))}>
+              <span className="font-medium text-brand-500">{commandText(c)}</span>
+              <span className="truncate text-sm text-slate-500 dark:text-slate-400">{c.description}</span>
+            </button>
+          ))}
+        </div>
+      )}
       {panelOpen && <EmojiPanel onEmoji={insertEmoji} onSticker={sendSticker} onClose={() => setPanelOpen(false)} />}
       <div className="overflow-hidden rounded-2xl bg-white shadow-md dark:bg-night-800">
         {(replyTo || editing) && (
@@ -451,6 +509,12 @@ export default function MessageInput(props: Props) {
               </>
             )}
           </div>
+          {commands.length > 0 && !editing && (
+            <button className={`mb-1 flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-sm font-semibold text-white transition ${commandsOpen ? 'bg-brand-600' : 'bg-brand-500 hover:bg-brand-600'}`}
+              onClick={() => setCommandsOpen((v) => !v)} aria-label="Bot menu" aria-expanded={commandsOpen}>
+              {commandsOpen ? <CloseIcon width={16} height={16} /> : <span aria-hidden>≡</span>} Menu
+            </button>
+          )}
           <input ref={fileRef} type="file" hidden onChange={(e) => pickFile(e.target.files?.[0])} />
           <textarea
             ref={textRef}

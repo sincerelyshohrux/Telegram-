@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type DragEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useShallow } from 'zustand/react/shallow'
-import { activeTopic, blocksApi, chatsApi, messagesApi, scheduledApi, topicsApi } from '../api'
+import { activeTopic, blocksApi, botsApi, chatsApi, messagesApi, scheduledApi, topicsApi } from '../api'
 import CommentsPanel from './CommentsPanel'
 import { useGroupCallStore } from '../store/groupCall'
 import TopicsBar from './TopicsBar'
@@ -11,7 +11,7 @@ import { useAuthStore } from '../store/auth'
 import { useUiStore } from '../store/ui'
 import { typingNames, useChatsStore } from '../store/chats'
 import { emptyChatMessages, useMessagesStore } from '../store/messages'
-import type { Message, Topic } from '../types'
+import type { BotInfo, Message, Topic } from '../types'
 import { isBirthdayToday, formatDateSeparator, formatLastSeen, formatTime, isSameDay, messagePreview } from '../utils/format'
 import Avatar from './Avatar'
 import GroupInfoModal from './GroupInfoModal'
@@ -54,6 +54,29 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
   const [forwarding, setForwarding] = useState<number[] | null>(null)
   const [modal, setModal] = useState<{ kind: 'user'; id: number } | { kind: 'group' } | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
+  const botPeerId = chat?.type === 'private' && chat.peer?.is_bot ? chat.peer.id : null
+  const isBotChat = botPeerId !== null
+  const [botInfo, setBotInfo] = useState<BotInfo | null>(null)
+  const [starting, setStarting] = useState(false)
+  useEffect(() => {
+    setBotInfo(null)
+    if (botPeerId === null) return
+    let alive = true
+    botsApi.info(botPeerId).then((i) => alive && setBotInfo(i)).catch(() => alive && setBotInfo({ user_id: botPeerId, description: '', about: '', commands: [] }))
+    return () => { alive = false }
+  }, [botPeerId])
+  const startBot = async () => {
+    setStarting(true)
+    try {
+      const msg = await messagesApi.send(chatId, '/start', null, false)
+      useMessagesStore.getState().add(msg)
+      useChatsStore.getState().onMessage(msg, myId, true)
+    } catch (e) {
+      useUiStore.getState().pushToast('Bot', errorMessage(e), 4000)
+    } finally {
+      setStarting(false)
+    }
+  }
   const [scheduledOpen, setScheduledOpen] = useState(false)
   const [scheduledCount, setScheduledCount] = useState(0)
   const [topic, setTopic] = useState<number | 'all'>('all')
@@ -379,6 +402,8 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
     status = `${chat.members.length} member${chat.members.length === 1 ? '' : 's'}${onlineCount ? `, ${onlineCount} online` : ''}`
   } else if (chat.is_saved) {
     status = 'your cloud notes'
+  } else if (chat.peer?.is_bot) {
+    status = 'bot'
   } else if (chat.peer) {
     const online = peerPresence?.is_online ?? chat.peer.is_online
     status = online ? 'online' : formatLastSeen(peerPresence?.last_seen_at ?? chat.peer.last_seen_at)
@@ -391,7 +416,7 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
     (m) => !m.thread_root_id && (!isForum || topic === 'all' || (topic === 0 ? !m.topic_id : m.topic_id === topic)),
   )
   const canPin = chat.type === 'private' || chat.my_role === 'admin'
-  const canCall = chat.type === 'private' && !chat.is_saved && !!chat.peer
+  const canCall = chat.type === 'private' && !chat.is_saved && !!chat.peer && !chat.peer.is_bot
   const canGroupCall = chat.type === 'group' || chat.type === 'channel'
   const pinned = chat.pinned_message
   const others = chat.others_read_up_to ?? 0
@@ -541,7 +566,19 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
               <span className="rounded-full bg-red-500/80 px-4 py-1.5 text-sm text-white">{loadError}</span>
             </div>
           )}
-          {state.loaded && items.length === 0 && (
+          {state.loaded && items.length === 0 && isBotChat && (
+            <div className="flex justify-center py-16" data-testid="bot-intro">
+              <div className="max-w-sm rounded-2xl bg-white/95 px-5 py-4 text-[15px] shadow-sm dark:bg-night-800/95">
+                <p className="mb-1 font-semibold">What can this bot do?</p>
+                {botInfo === null ? <Spinner className="h-4 w-4 text-brand-500" /> : (
+                  <p className="whitespace-pre-wrap text-slate-600 dark:text-slate-300">
+                    {botInfo.description || botInfo.about || 'This bot has no description yet. Press Start to talk to it.'}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+          {state.loaded && items.length === 0 && !isBotChat && (
             <div className="flex justify-center py-16">
               <span className="rounded-2xl bg-black/25 px-5 py-3 text-center text-sm text-white">
                 No messages here yet.<br />Say hi! 👋
@@ -635,6 +672,13 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
       ) : topicClosed ? (
         <div className="relative z-10 flex justify-center p-3">
           <span className="rounded-full bg-white/95 px-6 py-2.5 font-medium text-slate-500 shadow-sm dark:bg-night-800/95">🔒 This topic is closed</span>
+        </div>
+      ) : isBotChat && state.loaded && state.items.length === 0 ? (
+        <div className="relative z-10 flex justify-center p-3">
+          <button onClick={() => void startBot()} disabled={starting}
+            className="w-full max-w-md rounded-2xl bg-white/95 px-6 py-3 font-semibold uppercase tracking-wide text-brand-500 shadow-sm hover:bg-white dark:bg-night-800/95">
+            {starting ? <Spinner className="mx-auto h-5 w-5" /> : 'Start'}
+          </button>
         </div>
       ) : !canPost ? (
         <div className="relative z-10 flex justify-center p-3">

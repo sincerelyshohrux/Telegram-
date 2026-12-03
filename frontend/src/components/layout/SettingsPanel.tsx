@@ -6,7 +6,7 @@ import { prettyPhone } from '../../utils/countries'
 import Avatar from '../Avatar'
 import { BellIcon, BookmarkIcon, BrushIcon, DatabaseIcon, FolderIcon, GearIcon, LaptopIcon, LockIcon, LogoutIcon, PersonCircleIcon, StickerIcon } from '../Icons'
 import { useNavigate } from 'react-router-dom'
-import { chatsApi } from '../../api'
+import { botsApi, chatsApi } from '../../api'
 import { useChatsStore } from '../../store/chats'
 import { IconTile, Row } from '../settings/ui'
 
@@ -19,6 +19,14 @@ export default function SettingsPanel() {
   const navigate = useNavigate()
   const openSaved = async () => {
     const chat = await chatsApi.openSaved()
+    useChatsStore.getState().upsert(chat)
+    useUiStore.getState().setLeftTab('chats')
+    navigate(`/c/${chat.id}`)
+  }
+
+  const openBotFather = async () => {
+    const bf = await botsApi.botFather()
+    const chat = await chatsApi.openPrivate(bf.id)
     useChatsStore.getState().upsert(chat)
     useUiStore.getState().setLeftTab('chats')
     navigate(`/c/${chat.id}`)
@@ -75,6 +83,10 @@ export default function SettingsPanel() {
           {item('appearance', 'Appearance', 'bg-sky-500', <BrushIcon width={18} height={18} />)}
           {item('stickers', 'Stickers and Emoji', 'bg-amber-500', <StickerIcon width={18} height={18} />)}
           {item('folders', 'Chat Folders', 'bg-violet-500', <FolderIcon width={18} height={18} />)}
+        </div>
+        <div className="card mt-3 !bg-transparent [&>*]:rounded-xl">
+          <Row icon={<IconTile bg="bg-cyan-500"><span className="text-base" aria-hidden>🤖</span></IconTile>} label="My Bots"
+            onClick={() => void openBotFather()} />
         </div>
         <div className="card mt-3 !bg-transparent [&>*]:rounded-xl">
           <Row

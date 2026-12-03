@@ -58,6 +58,9 @@ class Message(Base):
     # Sent without sound/notification
     silent: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
 
+    # Bot messages: inline keyboard as JSON {"inline_keyboard": [[{text, callback_data|url}]]}
+    reply_markup: Mapped[str | None] = mapped_column(Text, nullable=True)
+
     sender: Mapped[User | None] = relationship(foreign_keys=[sender_id])
     reply_to: Mapped["Message | None"] = relationship(remote_side=[id], foreign_keys=[reply_to_id])
     reactions: Mapped[list["MessageReaction"]] = relationship(

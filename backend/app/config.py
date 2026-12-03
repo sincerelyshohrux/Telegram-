@@ -54,6 +54,8 @@ class Settings(BaseSettings):
     TRANSLATE_API_KEY: str = ""
     MAX_STORY_SIZE_MB: int = 50
     STORY_CLEANUP: bool = True  # periodically delete expired stories
+    # Bot webhooks to private/LAN addresses (e.g. a bot running on the same machine)
+    BOT_WEBHOOK_ALLOW_PRIVATE: bool = False
 
     # Create tables on startup without Alembic (handy for quick local runs)
     AUTO_CREATE_TABLES: bool = False

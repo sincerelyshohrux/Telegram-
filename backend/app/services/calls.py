@@ -111,6 +111,10 @@ class CallRegistry:
                 await _send(ws, "call_error", {"detail": "Calls are available in private chats"})
                 return
             callee_id = others.pop()
+            callee_user = await db.get(User, callee_id)
+            if callee_user is not None and callee_user.is_bot:
+                await _send(ws, "call_error", {"detail": "Bots can't be called"})
+                return
             from app.services.blocks import block_state
 
             i_blocked, they_blocked = await block_state(db, user_id, callee_id)

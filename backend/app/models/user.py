@@ -2,7 +2,7 @@ from datetime import datetime
 
 from datetime import date
 
-from sqlalchemy import Date, Integer, String, Text
+from sqlalchemy import Boolean, Date, Integer, String, Text, false
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base, UTCDateTime, utcnow
@@ -31,6 +31,8 @@ class User(Base):
     # Two-step verification ("cloud password"), asked after the login code
     password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     password_hint: Mapped[str] = mapped_column(String(64), nullable=False, default="", server_default="")
+    # Bot accounts have no phone login; they're driven through the Bot API
+    is_bot: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
     # Index into the 7 Telegram name colours (red, orange, violet, green, cyan, blue, pink); None = automatic
     name_color: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)

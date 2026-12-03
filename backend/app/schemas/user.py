@@ -36,6 +36,7 @@ class UserBrief(BaseModel):
     display_name: str
     avatar_url: str | None = None
     name_color: int | None = None
+    is_bot: bool = False
 
 
 PrivacyValue = Literal["everybody", "nobody"]

@@ -38,6 +38,10 @@ def client():
     from app.services.group_calls import group_calls
 
     group_calls.reset()
+    from app.services import botfather, bots
+
+    bots.reset()
+    botfather.reset()
     with TestClient(fastapi_app) as c:
         yield c
 

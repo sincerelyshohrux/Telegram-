@@ -11,9 +11,20 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
 from app.database import create_all
-from app.routers import auth, calls, chats, contacts, extras, polls, search, storage, tools, topics, files, folders, messages, qr, sessions, stickers, stories, users, ws
+from app.routers import auth, bot_api, calls, chats, contacts, extras, polls, search, storage, tools, topics, files, folders, messages, qr, sessions, stickers, stories, users, ws
 
 logging.basicConfig(level=logging.DEBUG if settings.DEBUG else logging.INFO)
+
+
+async def _ensure_botfather() -> None:
+    from app.database import SessionLocal
+    from app.services.botfather import ensure_botfather
+
+    try:
+        async with SessionLocal() as db:
+            await ensure_botfather(db)
+    except Exception:  # e.g. migrations not applied yet
+        logging.getLogger(__name__).warning("Could not create BotFather (run 'alembic upgrade head')", exc_info=True)
 
 
 @asynccontextmanager
@@ -21,6 +32,7 @@ async def lifespan(_: FastAPI):
     Path(settings.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
     if settings.AUTO_CREATE_TABLES:
         await create_all()
+    await _ensure_botfather()
     tasks = [asyncio.create_task(stories.cleanup_loop()), asyncio.create_task(extras.scheduler_loop())] if settings.STORY_CLEANUP else []
     yield
     for t in tasks:
@@ -75,6 +87,8 @@ app.include_router(polls.router)
 app.include_router(tools.router)
 app.include_router(search.router)
 app.include_router(topics.router)
+app.include_router(bot_api.router)
+app.include_router(bot_api.user_router)
 app.include_router(ws.router)
 
 Path(settings.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)

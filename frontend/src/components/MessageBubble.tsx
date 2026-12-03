@@ -7,6 +7,7 @@ import { nameColor } from '../utils/theme'
 import PollView from './PollView'
 import { VideoNotePlayer } from './VideoNote'
 import LinkPreviewCard from './LinkPreviewCard'
+import InlineKeyboard from './InlineKeyboard'
 import { FormattedText, firstUrl, stripMarkup } from '../utils/markup'
 import { defaultTranslateTarget, translateText } from '../utils/translate'
 import { useUiStore } from '../store/ui'
@@ -273,6 +274,7 @@ function MessageBubble(props: Props) {
           )}
         </div>
 
+        {m.reply_markup && !m.deleted && <InlineKeyboard message={m} />}
         {props.onOpenComments && m.comments_count != null && (
           <button onClick={() => props.onOpenComments!(m)} data-testid="comments-button"
             className="mt-1 flex w-full max-w-[420px] items-center justify-between rounded-xl bg-white/90 px-3 py-1.5 text-sm font-medium text-brand-500 shadow-sm hover:bg-white dark:bg-night-800/90">

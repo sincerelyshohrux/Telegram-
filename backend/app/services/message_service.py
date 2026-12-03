@@ -183,13 +183,14 @@ async def create_message(
     poll: Poll | None = None,
     topic_id: int | None = None,
     thread_root_id: int | None = None,
+    reply_markup: str | None = None,
 ) -> MessageOut:
     await ensure_can_post(db, chat_id, membership, commenting=thread_root_id is not None)
     topic_id, thread_root_id = await _validate_thread(db, chat_id, membership, topic_id, thread_root_id)
     await _validate_reply(db, chat_id, reply_to_id)
     msg = Message(
         chat_id=chat_id, sender_id=sender.id, text=text, reply_to_id=reply_to_id, silent=silent,
-        topic_id=topic_id, thread_root_id=thread_root_id,
+        topic_id=topic_id, thread_root_id=thread_root_id, reply_markup=reply_markup,
     )
     if file_type:
         msg.file_type = file_type
@@ -238,6 +239,9 @@ async def create_message(
         await attach_polls(db, [out], None)
     await attach_comment_counts(db, chat_id, [out])
     await manager.send_to_users(await member_ids(db, chat_id), "message_new", {"message": out})
+    from app.services import bots
+
+    await bots.dispatch_message(db, out, sender)
     return out
 
 

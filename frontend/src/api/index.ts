@@ -2,6 +2,8 @@ import type { GcState } from '../store/groupCall'
 import type { AxiosProgressEvent } from 'axios'
 import { api } from './client'
 import type {
+  BotCommand,
+  BotInfo,
   CallHistoryItem,
   Topic,
   Poll,
@@ -173,6 +175,14 @@ export interface PollInput {
   correct_option: number | null
   explanation: string
   reply_to_id?: number | null
+}
+
+export const botsApi = {
+  botFather: () => api.get<User>('/api/bots/botfather').then((r) => r.data),
+  info: (userId: number) => api.get<BotInfo>(`/api/bots/${userId}`).then((r) => r.data),
+  chatCommands: (chatId: number) => api.get<BotCommand[]>(`/api/chats/${chatId}/bot-commands`).then((r) => r.data),
+  press: (messageId: number, data: string) =>
+    api.post<{ query_id: string }>(`/api/messages/${messageId}/callback`, { data }).then((r) => r.data),
 }
 
 export const pollsApi = {

@@ -69,6 +69,7 @@ class MessageOut(BaseModel):
     thread_root_id: int | None = None
     comments_count: int | None = None  # channel posts with comments enabled
     silent: bool = False
+    reply_markup: dict | None = None
     created_at: datetime
     edited_at: datetime | None
     deleted: bool

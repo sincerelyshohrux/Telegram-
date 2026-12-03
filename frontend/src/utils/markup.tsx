@@ -40,6 +40,16 @@ const RULES: Rule[] = [
   { re: /~~([\s\S]+?)~~/, render: (m, k) => <s key={k}>{parse(m[1], k)}</s> },
   { re: /\|\|([\s\S]+?)\|\|/, render: (m, k) => <Spoiler key={k}>{parse(m[1], k)}</Spoiler> },
   { re: new RegExp(URL_RE.source), render: (m, k) => link(m[0], m[0], k) },
+  // Bot commands: clicking sends them to the current chat
+  {
+    re: /(?<![\w/@])\/[a-zA-Z0-9_]{1,32}(?:@[a-zA-Z0-9_]{3,32})?(?![\w/])/,
+    render: (m, k) => (
+      <span key={k} role="button" tabIndex={0} className="cursor-pointer text-brand-500 hover:underline dark:text-brand-400"
+        onClick={(e) => { e.stopPropagation(); window.dispatchEvent(new CustomEvent('chatgram:command', { detail: m[0] })) }}>
+        {m[0]}
+      </span>
+    ),
+  },
 ]
 
 function parse(text: string, prefix = 'f'): ReactNode[] {

@@ -10,6 +10,7 @@ from app.models.call import Call
 from app.models.story import Story, StoryView
 from app.models.contact import Contact
 from app.models.poll import Poll, PollOption, PollVote
+from app.models.bot import Bot, BotUpdate
 from app.models.extras import ChatInvite, ScheduledMessage, UserBlock
 
 __all__ = [
@@ -40,4 +41,6 @@ __all__ = [
     "PollOption",
     "PollVote",
     "ForumTopic",
+    "Bot",
+    "BotUpdate",
 ]

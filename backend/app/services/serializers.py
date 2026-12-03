@@ -1,3 +1,5 @@
+import json
+
 from app.models import Message, User
 from app.schemas import MessageBrief, MessageOut, ReactionOut, UserBrief, UserOut
 from app.schemas.user import PrivacySettings
@@ -27,6 +29,7 @@ def user_out(user: User, *, include_phone: bool = False) -> UserOut:
         privacy=PrivacySettings(last_seen=user.last_seen_privacy, phone=user.phone_privacy) if is_self else None,
         birthday=user.birthday,
         name_color=user.name_color,
+        is_bot=user.is_bot,
     )
 
 
@@ -83,6 +86,7 @@ def message_out(msg: Message) -> MessageOut:
         topic_id=msg.topic_id,
         thread_root_id=msg.thread_root_id,
         reactions=[] if msg.deleted else reactions_out(msg),
+        reply_markup=None if msg.deleted or not msg.reply_markup else json.loads(msg.reply_markup),
         created_at=msg.created_at,
         edited_at=msg.edited_at,
         deleted=msg.deleted,

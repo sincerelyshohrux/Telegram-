@@ -4,6 +4,7 @@ export interface UserBrief {
   display_name: string
   avatar_url: string | null
   name_color?: number | null
+  is_bot?: boolean
 }
 
 export interface User extends UserBrief {
@@ -107,9 +108,34 @@ export interface Message {
   topic_id?: number | null
   thread_root_id?: number | null
   comments_count?: number | null
+  reply_markup?: ReplyMarkup | null
   created_at: string
   edited_at: string | null
   deleted: boolean
+}
+
+export interface InlineButton {
+  text: string
+  callback_data?: string
+  url?: string
+}
+
+export interface ReplyMarkup {
+  inline_keyboard: InlineButton[][]
+}
+
+export interface BotCommand {
+  command: string
+  description: string
+  bot_id: number
+  bot_username: string | null
+}
+
+export interface BotInfo {
+  user_id: number
+  description: string
+  about: string
+  commands: { command: string; description: string }[]
 }
 
 export interface MessagePage {
@@ -371,6 +397,7 @@ export type ServerEvent =
   | { type: 'topics_updated'; data: { chat_id: number } }
   | { type: 'poll_updated'; data: { chat_id: number; message_id: number; poll: Poll } }
   | { type: 'scheduled_changed'; data: { chat_id: number } }
+  | { type: 'callback_answer'; data: { query_id: string; text: string; show_alert: boolean; url: string | null } }
   | { type: 'story_new'; data: { user_id: number; story_id: number } }
   | { type: 'story_deleted'; data: { user_id: number; story_id: number } }
   | { type: 'story_views'; data: { story_id: number; views_count: number } }

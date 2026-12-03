@@ -51,6 +51,9 @@ React + Vite + TypeScript + Tailwind on the frontend, PostgreSQL in Docker (SQLi
 - Folders: emoji icon, tag colour shown in the chat list, channels, excluded chats
 - Data and Storage: media you open is cached in the browser (service worker); a Storage Usage
   page shows it by type and by chat, clears it, and drops old files per "Keep media" limits
+- Bots: BotFather creates bots and tokens; Telegram-compatible Bot API (long polling or webhooks),
+  inline keyboards with callback buttons, bot command menu and `/` suggestions
+- Two-step verification (extra password after the login code), optional HTTPS via Caddy
 - Light / dark theme, responsive layout (one panel at a time on phones)
 
 ## Project layout
@@ -103,33 +106,158 @@ Wrong passwords are limited to 5 tries per 10 minutes.
 
 ## Run without Docker
 
-Requirements: Python 3.11+, Node.js 18+.
+You need two programs, both free:
 
-**Backend** (SQLite by default):
+| Program | Version | Check it | Download |
+|---|---|---|---|
+| Python | 3.11 or newer | `python3 --version` | https://www.python.org/downloads/ |
+| Node.js | 18 or newer | `node --version` | https://nodejs.org/ (LTS) |
+
+No database server is needed: without Docker the app uses **SQLite**, a single
+file (`backend/chatgram.db`). The backend and the frontend run in **two
+terminals** side by side.
+
+### 1. Get the code
+
+```bash
+git clone https://github.com/sincerelyshohrux/Telegram-.git chatgram
+cd chatgram
+```
+
+### 2. Backend (terminal 1)
+
+macOS / Linux:
 
 ```bash
 cd backend
-python -m venv .venv
-source .venv/bin/activate            # Windows: .venv\Scripts\activate
-pip install -r requirements-dev.txt
-cp ../.env.example .env              # DATABASE_URL=sqlite+aiosqlite:///./chatgram.db
+python3 -m venv .venv                 # a private Python environment for the project
+source .venv/bin/activate             # the prompt now starts with (.venv)
+pip install -r requirements.txt
+cp ../.env.example .env               # settings; defaults work as they are
+alembic upgrade head                  # creates the database tables in chatgram.db
+uvicorn app.main:app --reload --port 8000
+```
+
+Windows (PowerShell):
+
+```powershell
+cd backend
+py -m venv .venv
+.venv\Scripts\Activate.ps1           # if blocked: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+pip install -r requirements.txt
+copy ..\.env.example .env
 alembic upgrade head
 uvicorn app.main:app --reload --port 8000
 ```
 
-To use PostgreSQL instead set e.g.
-`DATABASE_URL=postgresql+asyncpg://chatgram:chatgram@localhost:5432/chatgram` in `backend/.env`.
+Leave it running. `http://localhost:8000/api/health` should answer
+`{"status":"ok"}`, and `http://localhost:8000/docs` shows the API.
 
-**Frontend** (in a second terminal):
+Before letting other people use it, open `backend/.env` and set your own
+`SECRET_KEY` (generate one with
+`python3 -c "import secrets; print(secrets.token_urlsafe(48))"`) and
+`DEV_SHOW_CODE=false`.
+
+### 3. Frontend (terminal 2)
 
 ```bash
 cd frontend
-npm install
+npm install                           # first time only
 npm run dev
 ```
 
-Open **http://localhost:5173**. The Vite dev server proxies `/api`, `/uploads` and `/ws` to
-`http://localhost:8000` (change with `VITE_BACKEND_URL=... npm run dev`).
+Open **http://localhost:5173** and log in with any phone number. The code is
+shown on the login screen (`DEV_SHOW_CODE=true`) and printed in terminal 1.
+
+The dev server forwards `/api`, `/uploads` and `/ws` to `http://localhost:8000`.
+If the backend runs elsewhere: `VITE_BACKEND_URL=http://host:8000 npm run dev`.
+
+### Next time
+
+Only the last command of each part is needed:
+
+```bash
+# terminal 1
+cd backend && source .venv/bin/activate      # Windows: .venv\Scripts\Activate.ps1
+alembic upgrade head                         # only after you pulled new code
+uvicorn app.main:app --reload --port 8000
+
+# terminal 2
+cd frontend && npm run dev
+```
+
+### Optimized build (no hot reload)
+
+```bash
+cd frontend
+npm run build                     # creates frontend/dist
+npm run preview -- --port 3000    # serves dist and still forwards /api, /ws, /uploads
+```
+
+and start the backend without `--reload`. Then use http://localhost:3000.
+
+### Open it from your phone on the same Wi-Fi
+
+Start the frontend with `npm run dev -- --host` and open the `Network:` address
+it prints (e.g. `http://192.168.1.20:5173`). Add that address to
+`CORS_ORIGINS` in `backend/.env`. Browsers only allow camera/microphone
+(calls, voice and video messages) on `https://` or `localhost`; for real use
+on other devices see [HTTPS](#https).
+
+### PostgreSQL instead of SQLite (optional)
+
+Create a database and put its address in `backend/.env`, then run
+`alembic upgrade head` again:
+
+```
+DATABASE_URL=postgresql://chatgram:chatgram@localhost:5432/chatgram
+```
+
+### Common problems
+
+- **`address already in use`** — another program uses the port: run the
+  backend with `--port 8001` and the frontend with
+  `VITE_BACKEND_URL=http://localhost:8001 npm run dev`.
+- **`no such table`** — run `alembic upgrade head` in `backend` (with the
+  `.venv` activated).
+- **`command not found: alembic` / `uvicorn`** — the `.venv` isn't
+  activated in this terminal; run the `activate` line again.
+- **Blank page or "Network Error"** — the backend in terminal 1 isn't running.
+- **Start over with an empty app** — stop the backend, delete
+  `backend/chatgram.db` and `backend/uploads`, run `alembic upgrade head`.
+
+## Bots
+
+Chatgram has a Telegram-compatible Bot API.
+
+1. **Settings → My Bots** opens **BotFather**. Send `/newbot`, choose a name
+   and a username ending in `bot`. BotFather replies with a token.
+   `/setcommands`, `/setdescription`, `/token` (new token) and `/deletebot`
+   manage your bots.
+2. Run a bot with that token. A ready example (Python, no extra packages):
+
+   ```bash
+   BOT_TOKEN=123:abc CHATGRAM_URL=http://localhost:8000 python3 examples/echo_bot.py
+   ```
+
+   It replies to `/start` with buttons, repeats messages and counts likes.
+3. Find the bot by its username in the search and press **Start**.
+
+The API lives at `/api/bot<token>/<method>` and accepts the usual Telegram
+parameters as JSON, form or query string: `getMe`, `getUpdates` (long
+polling with `offset`/`timeout`), `sendMessage` (with `reply_markup`
+inline keyboards), `sendPhoto`/`sendDocument`/`sendVideo`/`sendAudio`/`sendVoice`
+(multipart upload), `editMessageText`, `editMessageReplyMarkup`,
+`deleteMessage`, `answerCallbackQuery`, `sendChatAction`, `getChat`,
+`leaveChat`, `setMyCommands`/`getMyCommands`, `setMyDescription`,
+`setWebhook`/`deleteWebhook`/`getWebhookInfo`.
+
+Libraries that allow a custom server work too, for example
+python-telegram-bot: `Application.builder().token(TOKEN).base_url("http://localhost:8000/api/bot")`.
+
+In groups a bot only receives commands, messages that mention it and replies
+to its messages (Telegram's privacy mode). Webhooks to private network
+addresses are refused unless `BOT_WEBHOOK_ALLOW_PRIVATE=true`.
 
 ## Logging in (phone codes)
 
