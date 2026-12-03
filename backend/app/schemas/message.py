@@ -25,6 +25,27 @@ class MessageBrief(BaseModel):
     deleted: bool = False
 
 
+class PollOptionOut(BaseModel):
+    text: str
+    votes: int
+    chosen: bool = False  # by the viewer
+    voters: list[int] | None = None  # user ids (public polls)
+
+
+class PollOut(BaseModel):
+    id: int
+    question: str
+    options: list[PollOptionOut]
+    total_voters: int
+    anonymous: bool
+    multiple: bool
+    quiz: bool
+    correct_option: int | None = None  # revealed after voting or when closed
+    explanation: str = ""
+    closed: bool
+    voted: bool = False
+
+
 class MessageOut(BaseModel):
     id: int
     chat_id: int
@@ -43,6 +64,7 @@ class MessageOut(BaseModel):
     forward_from_name: str | None = None
     reactions: list[ReactionOut] = []
     views: int | None = None  # channel posts only
+    poll: PollOut | None = None
     silent: bool = False
     created_at: datetime
     edited_at: datetime | None

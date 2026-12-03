@@ -4,6 +4,7 @@ import { useSettings } from '../store/settings'
 import type { Message } from '../types'
 import { formatFileSize, formatTime, messagePreview } from '../utils/format'
 import { nameColor } from '../utils/theme'
+import PollView from './PollView'
 import Avatar from './Avatar'
 import { ChevronDownIcon, CopyIcon, DownloadIcon, EditIcon, EyeIcon, FileIcon, ForwardIcon, PinIcon, ReplyIcon, Ticks, TrashIcon } from './Icons'
 import { AudioPlayer, VoicePlayer } from './MediaPlayers'
@@ -236,6 +237,8 @@ function MessageBubble(props: Props) {
           )}
           {m.file_type === 'audio' && m.file_url && <AudioPlayer url={m.file_url} name={m.file_name} />}
 
+          {m.file_type === 'poll' && m.poll && <PollView message={m} mine={props.canManage ?? mine} />}
+
           {m.file_type === 'file' && (
             <button onClick={download} className="my-1 flex max-w-full items-center gap-3 text-left" disabled={downloading}>
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-500 text-white">
@@ -252,7 +255,7 @@ function MessageBubble(props: Props) {
 
           {!imageOnly && !bare && (
             <div className="text-msg whitespace-pre-wrap break-words leading-snug">
-              {m.text && <Linkified text={m.text} />}
+              {m.text && m.file_type !== 'poll' && <Linkified text={m.text} />}
               <span className="float-right">{meta}</span>
             </div>
           )}

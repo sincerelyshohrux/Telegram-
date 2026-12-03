@@ -17,7 +17,7 @@ async def get_messages(
     limit: int = Query(default=50, ge=1, le=100),
 ) -> MessagePage:
     await chat_service.require_member(db, chat_id, user.id)
-    return await message_service.get_history(db, chat_id, before_id, limit)
+    return await message_service.get_history(db, chat_id, before_id, limit, user.id)
 
 
 @router.get("/chats/{chat_id}/messages/search", response_model=list[MessageOut])

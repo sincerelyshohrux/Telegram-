@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { messagesApi } from '../api'
-import type { Message } from '../types'
+import type { Poll, Message } from '../types'
 
 export interface ChatMessages {
   items: Message[] // oldest -> newest
@@ -21,6 +21,7 @@ interface MessagesState {
   update: (msg: Message) => void
   remove: (chatId: number, messageId: number) => void
   setReactions: (chatId: number, messageId: number, reactions: Message['reactions']) => void
+  setPoll: (chatId: number, messageId: number, poll: Poll) => void
   dropChat: (chatId: number) => void
   invalidateAll: () => void
   reset: () => void
@@ -121,6 +122,12 @@ export const useMessagesStore = create<MessagesState>((set, get) => {
               : m,
           ),
       })
+    },
+
+    setPoll: (chatId, messageId, poll) => {
+      const cur = get().byChat[chatId]
+      if (!cur) return
+      patch(chatId, { items: cur.items.map((m) => (m.id === messageId ? { ...m, poll } : m)) })
     },
 
     setReactions: (chatId, messageId, reactions) => {

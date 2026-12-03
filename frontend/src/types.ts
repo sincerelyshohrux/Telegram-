@@ -60,7 +60,7 @@ export interface MessageBrief {
   deleted: boolean
 }
 
-export type FileType = 'image' | 'video' | 'audio' | 'voice' | 'file' | 'sticker'
+export type FileType = 'image' | 'video' | 'audio' | 'voice' | 'file' | 'sticker' | 'poll'
 
 export interface Reaction {
   emoji: string
@@ -103,6 +103,7 @@ export interface Message {
   reactions: Reaction[]
   views?: number | null
   silent?: boolean
+  poll?: Poll | null
   created_at: string
   edited_at: string | null
   deleted: boolean
@@ -144,6 +145,27 @@ export interface Chat {
   description: string
   username: string | null
   members_count: number
+}
+
+export interface PollOption {
+  text: string
+  votes: number
+  chosen: boolean
+  voters: number[] | null
+}
+
+export interface Poll {
+  id: number
+  question: string
+  options: PollOption[]
+  total_voters: number
+  anonymous: boolean
+  multiple: boolean
+  quiz: boolean
+  correct_option: number | null
+  explanation: string
+  closed: boolean
+  voted: boolean
 }
 
 export interface ScheduledMessage {
@@ -321,6 +343,7 @@ export type ServerEvent =
   | { type: 'call_signal'; data: { call_id: number; data: CallSignal } }
   | { type: 'call_ended'; data: { call: Partial<CallInfo> & { id?: number }; reason: string; peer?: User } }
   | { type: 'call_error'; data: { detail: string } }
+  | { type: 'poll_updated'; data: { chat_id: number; message_id: number; poll: Poll } }
   | { type: 'scheduled_changed'; data: { chat_id: number } }
   | { type: 'story_new'; data: { user_id: number; story_id: number } }
   | { type: 'story_deleted'; data: { user_id: number; story_id: number } }

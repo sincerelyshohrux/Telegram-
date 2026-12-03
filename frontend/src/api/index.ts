@@ -2,6 +2,7 @@ import type { AxiosProgressEvent } from 'axios'
 import { api } from './client'
 import type {
   CallHistoryItem,
+  Poll,
   InviteLink,
   InvitePreview,
   ScheduledMessage,
@@ -148,6 +149,25 @@ export const scheduledApi = {
     api.post<ScheduledMessage>(`/api/chats/${chatId}/scheduled`, data).then((r) => r.data),
   remove: (id: number) => api.delete(`/api/scheduled/${id}`),
   sendNow: (id: number) => api.post(`/api/scheduled/${id}/send`),
+}
+
+export interface PollInput {
+  question: string
+  options: string[]
+  anonymous: boolean
+  multiple: boolean
+  quiz: boolean
+  correct_option: number | null
+  explanation: string
+  reply_to_id?: number | null
+}
+
+export const pollsApi = {
+  create: (chatId: number, data: PollInput) => api.post<Message>(`/api/chats/${chatId}/polls`, data).then((r) => r.data),
+  vote: (pollId: number, option_ids: number[]) => api.post<Poll>(`/api/polls/${pollId}/vote`, { option_ids }).then((r) => r.data),
+  close: (pollId: number) => api.post<Poll>(`/api/polls/${pollId}/close`).then((r) => r.data),
+  voters: (pollId: number) =>
+    api.get<{ option: number; users: User[] }[]>(`/api/polls/${pollId}/voters`).then((r) => r.data),
 }
 
 export const sessionsApi = {

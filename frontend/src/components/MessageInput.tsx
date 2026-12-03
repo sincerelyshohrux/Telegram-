@@ -10,12 +10,13 @@ import { useUiStore } from '../store/ui'
 import type { Message } from '../types'
 import { formatFileSize, messagePreview } from '../utils/format'
 import EmojiPanel from './EmojiPanel'
-import { BellOffIcon, ClockIcon, CloseIcon, EditIcon, FileIcon, MicIcon, PaperclipIcon, ReplyIcon, SendIcon, SmileIcon, TrashIcon } from './Icons'
+import { BellOffIcon, ClockIcon, CloseIcon, EditIcon, FileIcon, MicIcon, PaperclipIcon, PollIcon, ReplyIcon, SendIcon, SmileIcon, TrashIcon } from './Icons'
 import { formatDuration } from '../utils/format'
 import { useStickersStore } from '../store/stickers'
 import type { StickerItem } from '../types'
 import Spinner from './Spinner'
 import { ScheduleTimeModal } from './ScheduledModal'
+import CreatePollModal from './CreatePollModal'
 
 export const MAX_FILE_BYTES = 20 * 1024 * 1024
 const MAX_TEXT = 4096
@@ -40,6 +41,9 @@ export default function MessageInput(props: Props) {
   const [progress, setProgress] = useState<number | null>(null)
   const [sending, setSending] = useState(false)
   const [sendMenu, setSendMenu] = useState(false)
+  const [attachMenu, setAttachMenu] = useState<false | { left: number; bottom: number }>(false)
+  const [pollOpen, setPollOpen] = useState(false)
+  const isChannel = useChatsStore((s) => s.chats.find((c) => c.id === chatId)?.type === 'channel')
   const [schedulePick, setSchedulePick] = useState(false)
   const [error, setError] = useState('')
   const [panelOpen, setPanelOpen] = useState(false)
@@ -389,9 +393,28 @@ export default function MessageInput(props: Props) {
             aria-expanded={panelOpen}>
             <SmileIcon width={24} height={24} className={panelOpen ? 'text-brand-500' : ''} />
           </button>
-          <button className="icon-btn" onClick={() => fileRef.current?.click()} disabled={!!editing || sending} aria-label="Attach file">
-            <PaperclipIcon width={22} height={22} />
-          </button>
+          <div className="relative">
+            <button className="icon-btn" onClick={(e) => {
+              const r = e.currentTarget.getBoundingClientRect()
+              setAttachMenu(attachMenu ? false : { left: r.left, bottom: window.innerHeight - r.top + 8 })
+            }} disabled={!!editing || sending} aria-label="Attach">
+              <PaperclipIcon width={22} height={22} />
+            </button>
+            {attachMenu && (
+              <>
+                <div className="fixed inset-0 z-30" onClick={() => setAttachMenu(false)} />
+                <div className="fixed z-40 w-52 overflow-hidden rounded-xl bg-white py-1 shadow-xl ring-1 ring-black/5 dark:bg-night-700"
+                  style={{ left: attachMenu.left, bottom: attachMenu.bottom }}>
+                  <button className="menu-item text-sm" aria-label="Attach file" onClick={() => { setAttachMenu(false); fileRef.current?.click() }}>
+                    <FileIcon width={18} height={18} /> Photo or File
+                  </button>
+                  <button className="menu-item text-sm" onClick={() => { setAttachMenu(false); setPollOpen(true) }}>
+                    <PollIcon width={18} height={18} /> Poll
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
           <input ref={fileRef} type="file" hidden onChange={(e) => pickFile(e.target.files?.[0])} />
           <textarea
             ref={textRef}
@@ -449,6 +472,10 @@ export default function MessageInput(props: Props) {
             )}
           </div>
         </div>
+      )}
+      {pollOpen && (
+        <CreatePollModal chatId={chatId} isChannel={isChannel} onClose={() => setPollOpen(false)}
+          onCreated={(m) => { applyNewMessage(m); props.onSent() }} />
       )}
       {schedulePick && (
         <ScheduleTimeModal onClose={() => setSchedulePick(false)} onPick={(at) => { setSchedulePick(false); void send({ at }) }} />

@@ -5,7 +5,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.database import utcnow
-from app.models import Chat, ChatMember, ChatType, FileType, MemberRole, Message, MessageReaction, Sticker, User
+from app.services.polls import attach_polls
+from app.models import Chat, Poll, ChatMember, ChatType, FileType, MemberRole, Message, MessageReaction, Sticker, User
 from app.schemas import MessageOut, MessagePage
 from app.services.chat_service import member_ids, message_load_options
 from app.services.serializers import message_out
@@ -25,7 +26,7 @@ async def load_message(db: AsyncSession, message_id: int) -> Message | None:
 
 
 async def get_history(
-    db: AsyncSession, chat_id: int, before_id: int | None, limit: int
+    db: AsyncSession, chat_id: int, before_id: int | None, limit: int, viewer_id: int | None = None
 ) -> MessagePage:
     stmt = (
         select(Message)
@@ -41,6 +42,7 @@ async def get_history(
     rows.reverse()
     items = [message_out(m) for m in rows]
     await attach_views(db, chat_id, items)
+    await attach_polls(db, items, viewer_id)
     return MessagePage(
         items=items,
         has_more=has_more,
@@ -120,10 +122,14 @@ async def create_message(
     sticker: Sticker | None = None,
     voice_duration: int | None = None,
     silent: bool = False,
+    file_type: str | None = None,
+    poll: Poll | None = None,
 ) -> MessageOut:
     await ensure_can_post(db, chat_id, membership)
     await _validate_reply(db, chat_id, reply_to_id)
     msg = Message(chat_id=chat_id, sender_id=sender.id, text=text, reply_to_id=reply_to_id, silent=silent)
+    if file_type:
+        msg.file_type = file_type
     if stored is not None:
         msg.file_url = stored.url
         msg.file_key = stored.key
@@ -140,6 +146,9 @@ async def create_message(
         msg.file_name = sticker.emoji
     db.add(msg)
     await db.flush()
+    if poll is not None:
+        poll.message_id = msg.id
+        db.add(poll)
     # Your own message means you've read the chat up to here
     membership.last_read_message_id = msg.id
     # A new message brings the chat back from the others' Archive (like Telegram for unmuted chats)
@@ -159,6 +168,8 @@ async def create_message(
     assert loaded is not None
     out = message_out(loaded)
     await attach_views(db, chat_id, [out])
+    if poll is not None:
+        await attach_polls(db, [out], None)
     await manager.send_to_users(await member_ids(db, chat_id), "message_new", {"message": out})
     return out
 
@@ -283,9 +294,9 @@ async def forward_messages(
         copy = Message(
             chat_id=target.chat_id,
             sender_id=user.id,
-            text=m.text,
+            text=f"📊 {m.text}" if m.file_type == "poll" else m.text,  # polls are forwarded as text
             file_url=m.file_url,
-            file_type=m.file_type,
+            file_type=None if m.file_type == "poll" else m.file_type,
             file_name=m.file_name,
             file_size=m.file_size,
             file_key=m.file_key,

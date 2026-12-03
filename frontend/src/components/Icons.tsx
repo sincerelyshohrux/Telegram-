@@ -247,3 +247,6 @@ export const BlockIcon = (p: P) => (
 export const MoreVerticalIcon = (p: P) => (
   <svg {...base(p)}><circle cx="12" cy="5" r="1.3" /><circle cx="12" cy="12" r="1.3" /><circle cx="12" cy="19" r="1.3" /></svg>
 )
+export const PollIcon = (p: P) => (
+  <svg {...base(p)}><path d="M5 20V10M12 20V4M19 20v-7" /></svg>
+)
