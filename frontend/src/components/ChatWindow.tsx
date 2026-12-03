@@ -281,6 +281,8 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
   }
 
   const isGroup = chat.type === 'group'
+  const isChannel = chat.type === 'channel'
+  const canPost = !isChannel || chat.my_role === 'admin'
   let status: string
   let statusAccent = false
   if (typing.length > 0) {
@@ -290,6 +292,8 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
         : `${typing.length} people are typing…`
       : 'typing…'
     statusAccent = true
+  } else if (isChannel) {
+    status = `${chat.members_count} subscriber${chat.members_count === 1 ? '' : 's'}`
   } else if (isGroup) {
     status = `${chat.members.length} member${chat.members.length === 1 ? '' : 's'}${onlineCount ? `, ${onlineCount} online` : ''}`
   } else if (chat.is_saved) {
@@ -303,7 +307,7 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
   }
 
   const items = state.items
-  const canPin = chat.type !== 'group' || chat.my_role === 'admin'
+  const canPin = chat.type === 'private' || chat.my_role === 'admin'
   const canCall = chat.type === 'private' && !chat.is_saved && !!chat.peer
   const pinned = chat.pinned_message
   const others = chat.others_read_up_to ?? 0
@@ -335,7 +339,7 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
             </div>
           ) : (
             <button className="flex min-w-0 flex-1 items-center gap-2.5 rounded-full text-left"
-              onClick={() => (isGroup ? setModal({ kind: 'group' }) : chat.peer && setModal({ kind: 'user', id: chat.peer.id }))}>
+              onClick={() => (isGroup || isChannel ? setModal({ kind: 'group' }) : chat.peer && setModal({ kind: 'user', id: chat.peer.id }))}>
               <Avatar id={chat.id} name={chat.title} url={chat.avatar_url} size={40} group={isGroup} saved={chat.is_saved} />
               <div className="min-w-0">
                 <p className="truncate font-semibold leading-tight">{chat.title}</p>
@@ -450,7 +454,10 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
                 <div className={sameAsPrev ? '' : 'mt-1.5'}>
                   <MessageBubble
                     message={m}
-                    mine={m.sender_id === myId}
+                    mine={!isChannel && m.sender_id === myId}
+                    canManage={isChannel ? chat.my_role === 'admin' : undefined}
+                    canReply={canPost}
+                    channelTitle={isChannel ? chat.title : undefined}
                     isGroup={isGroup}
                     showName={!sameAsPrev}
                     showAvatar={!sameAsNext}
@@ -490,6 +497,14 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
         </button>
       )}
 
+      {!canPost ? (
+        <div className="relative z-10 flex justify-center p-3">
+          <button onClick={() => setModal({ kind: 'group' })}
+            className="rounded-full bg-white/95 px-6 py-2.5 font-semibold text-brand-500 shadow-sm hover:bg-white dark:bg-night-800/95">
+            📢 Channel info
+          </button>
+        </div>
+      ) : (
       <MessageInput
         chatId={chatId}
         replyTo={replyTo}
@@ -502,6 +517,7 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
           stickToBottom.current = true
         }}
       />
+      )}
 
       {dragOver && (
         <div className="pointer-events-none absolute inset-3 z-30 flex items-center justify-center rounded-2xl border-4 border-dashed border-brand-500 bg-white/80 text-lg font-semibold text-brand-500 dark:bg-night-800/80">

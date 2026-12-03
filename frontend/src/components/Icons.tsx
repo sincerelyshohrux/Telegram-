@@ -217,3 +217,9 @@ export const GalleryIcon = (p: P) => (
 export const FlipIcon = (p: P) => (
   <svg {...base(p)}><path d="M3 7h13l-3-3M21 17H8l3 3" /></svg>
 )
+export const MegaphoneIcon = (p: P) => (
+  <svg {...base(p)}><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z" /><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" /></svg>
+)
+export const LinkIcon = (p: P) => (
+  <svg {...base(p)}><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" /><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" /></svg>
+)

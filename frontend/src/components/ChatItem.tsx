@@ -6,7 +6,7 @@ import { formatChatListTime, messagePreview } from '../utils/format'
 import Avatar from './Avatar'
 import StoryAvatar from './stories/StoryAvatar'
 import { useStoriesStore } from '../store/stories'
-import { Ticks, UsersIcon } from './Icons'
+import { MegaphoneIcon, Ticks, UsersIcon } from './Icons'
 
 interface Props {
   chat: Chat
@@ -53,6 +53,7 @@ function ChatItem({ chat, myId, active, onClick }: Props) {
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           {chat.type === 'group' && <UsersIcon width={15} height={15} className={`shrink-0 ${sub}`} />}
+          {chat.type === 'channel' && <MegaphoneIcon width={16} height={16} className={`shrink-0 ${sub}`} />}
           <span className="truncate font-semibold">{chat.title}</span>
           <span className={`ml-auto flex shrink-0 items-center gap-1 text-xs ${sub}`}>
             {mine && !chat.is_saved && <Ticks read={read} className={active ? 'text-white' : 'text-brand-500'} />}

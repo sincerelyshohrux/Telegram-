@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.config import settings
 from app.core.deps import CurrentUser, DbSession
-from app.models import User
+from app.models import Chat, User
 from app.schemas import UsernameCheck, UserOut, UserUpdate
 from app.schemas.user import PrivacyUpdate
 from app.schemas.auth import normalize_phone
@@ -33,6 +33,10 @@ async def _broadcast_profile(db: DbSession, user: User) -> None:
 
 async def _username_taken(db: DbSession, username: str, me_id: int) -> bool:
     res = await db.execute(select(User.id).where(User.username == username, User.id != me_id))
+    if res.scalar_one_or_none() is not None:
+        return True
+    # users and public channels share one namespace
+    res = await db.execute(select(Chat.id).where(Chat.username == username))
     return res.scalar_one_or_none() is not None
 
 

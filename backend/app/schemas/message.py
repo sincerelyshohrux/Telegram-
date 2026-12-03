@@ -42,6 +42,7 @@ class MessageOut(BaseModel):
     forward_from_user_id: int | None = None
     forward_from_name: str | None = None
     reactions: list[ReactionOut] = []
+    views: int | None = None  # channel posts only
     created_at: datetime
     edited_at: datetime | None
     deleted: bool

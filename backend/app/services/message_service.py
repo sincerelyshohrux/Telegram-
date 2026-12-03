@@ -1,3 +1,4 @@
+import bisect
 from fastapi import HTTPException, status
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -38,8 +39,10 @@ async def get_history(
     has_more = len(rows) > limit
     rows = rows[:limit]
     rows.reverse()
+    items = [message_out(m) for m in rows]
+    await attach_views(db, chat_id, items)
     return MessagePage(
-        items=[message_out(m) for m in rows],
+        items=items,
         has_more=has_more,
         next_cursor=rows[0].id if rows and has_more else None,
     )
@@ -74,6 +77,24 @@ async def _validate_reply(db: AsyncSession, chat_id: int, reply_to_id: int | Non
         )
 
 
+async def attach_views(db: AsyncSession, chat_id: int, items: list[MessageOut]) -> None:
+    """Channel posts: views = subscribers who have read up to the post."""
+    chat = await db.get(Chat, chat_id)
+    if chat is None or chat.type != ChatType.CHANNEL or not items:
+        return
+    res = await db.execute(select(ChatMember.last_read_message_id).where(ChatMember.chat_id == chat_id))
+    positions = sorted(p or 0 for p in res.scalars().all())
+
+    for it in items:
+        it.views = max(1, len(positions) - bisect.bisect_left(positions, it.id))
+
+
+async def ensure_can_post(db: AsyncSession, chat_id: int, membership: ChatMember) -> None:
+    chat = await db.get(Chat, chat_id)
+    if chat is not None and chat.type == ChatType.CHANNEL and membership.role != MemberRole.ADMIN:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only channel admins can post")
+
+
 async def create_message(
     db: AsyncSession,
     *,
@@ -86,6 +107,7 @@ async def create_message(
     sticker: Sticker | None = None,
     voice_duration: int | None = None,
 ) -> MessageOut:
+    await ensure_can_post(db, chat_id, membership)
     await _validate_reply(db, chat_id, reply_to_id)
     msg = Message(chat_id=chat_id, sender_id=sender.id, text=text, reply_to_id=reply_to_id)
     if stored is not None:
@@ -111,6 +133,7 @@ async def create_message(
     loaded = await load_message(db, msg.id)
     assert loaded is not None
     out = message_out(loaded)
+    await attach_views(db, chat_id, [out])
     await manager.send_to_users(await member_ids(db, chat_id), "message_new", {"message": out})
     return out
 
@@ -216,6 +239,7 @@ async def forward_messages(
         .where(Message.id.in_(set(message_ids)), Message.deleted.is_(False))
         .order_by(Message.id)
     )
+    await ensure_can_post(db, target.chat_id, target)
     originals = list(res.scalars().all())
     if not originals:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Nothing to forward")

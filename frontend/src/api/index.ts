@@ -2,6 +2,7 @@ import type { AxiosProgressEvent } from 'axios'
 import { api } from './client'
 import type {
   CallHistoryItem,
+  PublicChat,
   Story,
   StoryGroup,
   StoryViewer,
@@ -120,6 +121,13 @@ export const chatsApi = {
   createGroup: (title: string, member_ids: number[]) =>
     api.post<Chat>('/api/chats/group', { title, member_ids }).then((r) => r.data),
   rename: (id: number, title: string) => api.patch<Chat>(`/api/chats/${id}`, { title }).then((r) => r.data),
+  update: (id: number, data: { title?: string; description?: string; username?: string }) =>
+    api.patch<Chat>(`/api/chats/${id}`, data).then((r) => r.data),
+  createChannel: (data: { title: string; description: string; username: string | null; member_ids: number[] }) =>
+    api.post<Chat>('/api/chats/channel', data).then((r) => r.data),
+  searchPublic: (q: string) => api.get<PublicChat[]>('/api/chats/public/search', { params: { q } }).then((r) => r.data),
+  getPublic: (username: string) => api.get<PublicChat>(`/api/chats/public/${encodeURIComponent(username)}`).then((r) => r.data),
+  join: (id: number) => api.post<Chat>(`/api/chats/${id}/join`).then((r) => r.data),
   uploadAvatar: (id: number, file: File) => {
     const form = new FormData()
     form.append('file', file)

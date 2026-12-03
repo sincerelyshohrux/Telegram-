@@ -48,11 +48,12 @@ async def require_group_admin(
     db: AsyncSession, chat_id: int, user_id: int
 ) -> tuple[Chat, ChatMember]:
     chat, membership = await require_member(db, chat_id, user_id)
-    if chat.type != ChatType.GROUP:
+    if chat.type not in (ChatType.GROUP, ChatType.CHANNEL):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="This is not a group chat")
     if membership.role != MemberRole.ADMIN:
+        kind = "channel" if chat.type == ChatType.CHANNEL else "group"
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail="Only group admins can do this"
+            status_code=status.HTTP_403_FORBIDDEN, detail=f"Only {kind} admins can do this"
         )
     return chat, membership
 
@@ -148,8 +149,14 @@ async def build_chats_out(db: AsyncSession, chats: list[Chat], me_id: int) -> li
                 avatar = peer.avatar_url
             else:
                 title = "Deleted account"
+        visible_members = members
+        if chat.type == ChatType.CHANNEL and me.role != MemberRole.ADMIN:
+            # subscribers only see the admins (and themselves), not the subscriber list
+            visible_members = [m for m in members if m.role == MemberRole.ADMIN or m.user_id == me_id]
         pinned = pinned_by_id.get(chat.pinned_message_id) if chat.pinned_message_id else None
         read_positions = [m.last_read_message_id for m in others if m.last_read_message_id]
+        if chat.type == ChatType.CHANNEL:
+            read_positions = []  # no read receipts in channels
         last = last_by_chat.get(chat.id)
         result.append(
             ChatOut(
@@ -162,7 +169,7 @@ async def build_chats_out(db: AsyncSession, chats: list[Chat], me_id: int) -> li
                 peer=peer,
                 members=[
                     ChatMemberOut(user=user_out(m.user), role=m.role, joined_at=m.joined_at)
-                    for m in members
+                    for m in visible_members
                 ],
                 my_role=me.role,
                 last_message=message_out(last) if last else None,
@@ -171,6 +178,9 @@ async def build_chats_out(db: AsyncSession, chats: list[Chat], me_id: int) -> li
                 others_read_up_to=max(read_positions) if read_positions else None,
                 pinned_message=message_brief(pinned) if pinned and not pinned.deleted else None,
                 is_saved=is_saved,
+                description=chat.description or "",
+                username=chat.username,
+                members_count=len(members),
             )
         )
 

@@ -11,6 +11,7 @@ from app.models.user import User
 class ChatType(StrEnum):
     PRIVATE = "private"
     GROUP = "group"
+    CHANNEL = "channel"
 
 
 class MemberRole(StrEnum):
@@ -20,12 +21,18 @@ class MemberRole(StrEnum):
 
 class Chat(Base):
     __tablename__ = "chats"
-    __table_args__ = (CheckConstraint("type IN ('private', 'group')", name="ck_chats_type"),)
+    __table_args__ = (
+        CheckConstraint("type IN ('private', 'group', 'channel')", name="ck_chats_type"),
+        UniqueConstraint("username", name="uq_chats_username"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     type: Mapped[str] = mapped_column(String(16), nullable=False)
     title: Mapped[str | None] = mapped_column(String(128), nullable=True)
     avatar_url: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    description: Mapped[str] = mapped_column(String(255), nullable=False, default="", server_default="")
+    # Public link for channels: t.me/<username>
+    username: Mapped[str | None] = mapped_column(String(32), nullable=True)
     # For private chats: "<min_user_id>:<max_user_id>" — guarantees one chat per pair
     private_key: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True)
     created_by_id: Mapped[int | None] = mapped_column(

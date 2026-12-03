@@ -4,7 +4,7 @@ import { useSettings } from '../store/settings'
 import type { Message } from '../types'
 import { formatFileSize, formatTime, messagePreview } from '../utils/format'
 import Avatar from './Avatar'
-import { ChevronDownIcon, CopyIcon, DownloadIcon, EditIcon, FileIcon, ForwardIcon, PinIcon, ReplyIcon, Ticks, TrashIcon } from './Icons'
+import { ChevronDownIcon, CopyIcon, DownloadIcon, EditIcon, EyeIcon, FileIcon, ForwardIcon, PinIcon, ReplyIcon, Ticks, TrashIcon } from './Icons'
 import { AudioPlayer, VoicePlayer } from './MediaPlayers'
 
 interface Props {
@@ -28,6 +28,11 @@ interface Props {
   onForward: (m: Message) => void
   onPin: (m: Message, pin: boolean) => void
   onOpenUser: (userId: number) => void
+  /** Channel posts: shown as from the channel, with a view counter */
+  channelTitle?: string
+  /** Can edit/delete (defaults to `mine`) */
+  canManage?: boolean
+  canReply?: boolean
 }
 
 export const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🔥', '🎉', '👎']
@@ -117,6 +122,11 @@ function MessageBubble(props: Props) {
 
   const meta = (
     <span className={`ml-2 inline-flex translate-y-1 items-center gap-1 whitespace-nowrap text-[11px] ${onDark ? 'text-white' : metaColor}`}>
+      {m.views != null && (
+        <span className="inline-flex items-center gap-0.5" title={`${m.views} views`}>
+          <EyeIcon width={13} height={13} /> {m.views >= 1000 ? `${(m.views / 1000).toFixed(1)}K` : m.views}
+        </span>
+      )}
       {m.edited_at && <span>edited</span>}
       {formatTime(m.created_at)}
       {mine && <Ticks read={read} className={onDark ? 'text-white' : read ? 'text-brand-500 dark:text-sky-300' : ''} />}
@@ -157,6 +167,11 @@ function MessageBubble(props: Props) {
             props.onReact(m, myReaction === '❤️' ? null : '❤️')
           }}
         >
+          {props.channelTitle && showName && (
+            <p className={`mb-0.5 block text-sm font-semibold text-brand-500 ${bare ? 'rounded-full bg-white/90 px-2 dark:bg-night-800/90' : ''}`}>
+              {props.channelTitle}
+            </p>
+          )}
           {showName && isGroup && !mine && m.sender && (
             <button className={`mb-0.5 block text-sm font-semibold text-brand-500 ${bare ? 'rounded-full bg-white/90 px-2 dark:bg-night-800/90' : ''}`} onClick={() => props.onOpenUser(m.sender!.id)}>
               {m.sender.display_name}
@@ -280,9 +295,11 @@ function MessageBubble(props: Props) {
                 </button>
               ))}
             </div>
-            <button className="menu-item text-sm" onClick={() => { setMenuOpen(false); props.onReply(m) }}>
-              <ReplyIcon width={18} height={18} /> Reply
-            </button>
+            {props.canReply !== false && (
+              <button className="menu-item text-sm" onClick={() => { setMenuOpen(false); props.onReply(m) }}>
+                <ReplyIcon width={18} height={18} /> Reply
+              </button>
+            )}
             <button className="menu-item text-sm" onClick={() => { setMenuOpen(false); props.onForward(m) }}>
               <ForwardIcon width={18} height={18} /> Forward
             </button>
@@ -301,12 +318,12 @@ function MessageBubble(props: Props) {
                 <DownloadIcon width={18} height={18} /> Download
               </button>
             )}
-            {mine && !isSticker && (
+            {(props.canManage ?? mine) && !isSticker && (
               <button className="menu-item text-sm" onClick={() => { setMenuOpen(false); props.onEdit(m) }}>
                 <EditIcon width={18} height={18} /> Edit
               </button>
             )}
-            {mine && (
+            {(props.canManage ?? mine) && (
               <button className="menu-item text-sm text-red-500" onClick={() => { setMenuOpen(false); props.onDelete(m) }}>
                 <TrashIcon width={18} height={18} /> Delete
               </button>

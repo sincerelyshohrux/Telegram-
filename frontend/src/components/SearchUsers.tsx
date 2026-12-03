@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { chatsApi, usersApi } from '../api'
 import { errorMessage } from '../api/client'
 import { useChatsStore } from '../store/chats'
-import type { User } from '../types'
+import type { PublicChat, User } from '../types'
 import { formatLastSeen } from '../utils/format'
 import Avatar from './Avatar'
 import Spinner from './Spinner'
@@ -16,6 +16,7 @@ interface Props {
 /** Search results shown in the sidebar while the search box has text. */
 export default function SearchUsers({ query, onDone }: Props) {
   const [results, setResults] = useState<User[]>([])
+  const [channels, setChannels] = useState<PublicChat[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const navigate = useNavigate()
@@ -26,6 +27,7 @@ export default function SearchUsers({ query, onDone }: Props) {
     const q = query.trim()
     if (!q) {
       setResults([])
+      setChannels([])
       return
     }
     let cancelled = false
@@ -37,6 +39,10 @@ export default function SearchUsers({ query, onDone }: Props) {
         .then((r) => !cancelled && setResults(r))
         .catch((e) => !cancelled && setError(errorMessage(e, 'Search failed')))
         .finally(() => !cancelled && setLoading(false))
+      chatsApi
+        .searchPublic(q)
+        .then((r) => !cancelled && setChannels(r))
+        .catch(() => !cancelled && setChannels([]))
     }, 250)
     return () => {
       cancelled = true
@@ -56,20 +62,38 @@ export default function SearchUsers({ query, onDone }: Props) {
   }
 
   const q = query.trim().toLowerCase()
-  const matchingGroups = chats.filter((c) => c.type === 'group' && c.title.toLowerCase().includes(q))
+  const matchingGroups = chats.filter((c) => (c.type === 'group' || c.type === 'channel') && c.title.toLowerCase().includes(q))
+  const publicOnly = channels.filter((c) => !matchingGroups.some((g) => g.id === c.id))
 
   return (
     <div className="px-2 pb-2">
       {matchingGroups.length > 0 && (
         <>
-          <p className="px-3 pb-1 pt-2 text-sm font-medium text-slate-500 dark:text-slate-400">Your groups</p>
+          <p className="px-3 pb-1 pt-2 text-sm font-medium text-slate-500 dark:text-slate-400">Your chats</p>
           {matchingGroups.map((c) => (
             <button key={c.id} className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left hover:bg-slate-100 dark:hover:bg-night-700"
               onClick={() => { onDone(); navigate(`/c/${c.id}`) }}>
-              <Avatar id={c.id} name={c.title} url={c.avatar_url} size={44} group />
+              <Avatar id={c.id} name={c.title} url={c.avatar_url} size={44} group={c.type === 'group'} />
               <div className="min-w-0">
                 <p className="truncate font-medium">{c.title}</p>
-                <p className="text-sm text-slate-500 dark:text-slate-400">{c.members.length} members</p>
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  {c.members_count} {c.type === 'channel' ? 'subscribers' : 'members'}
+                </p>
+              </div>
+            </button>
+          ))}
+        </>
+      )}
+      {publicOnly.length > 0 && (
+        <>
+          <p className="px-3 pb-1 pt-2 text-sm font-medium text-slate-500 dark:text-slate-400">Channels</p>
+          {publicOnly.map((c) => (
+            <button key={c.id} className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left hover:bg-slate-100 dark:hover:bg-night-700"
+              onClick={() => { onDone(); navigate(c.joined ? `/c/${c.id}` : `/join/${c.username}`) }}>
+              <Avatar id={c.id} name={c.title} url={c.avatar_url} size={44} />
+              <div className="min-w-0">
+                <p className="truncate font-medium">{c.title}</p>
+                <p className="truncate text-sm text-slate-500 dark:text-slate-400">@{c.username} · {c.members_count} subscribers</p>
               </div>
             </button>
           ))}

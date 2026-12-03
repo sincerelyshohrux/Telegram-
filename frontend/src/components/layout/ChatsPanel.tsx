@@ -4,7 +4,8 @@ import { chatInFolder, filterChats, useFoldersStore } from '../../store/folders'
 import { useUiStore } from '../../store/ui'
 import ChatList from '../ChatList'
 import CreateGroupModal from '../CreateGroupModal'
-import { BookmarkIcon, ChatBubbleIcon, CloseIcon, ComposeIcon, SearchIcon, UsersIcon } from '../Icons'
+import CreateChannelModal from '../CreateChannelModal'
+import { BookmarkIcon, ChatBubbleIcon, CloseIcon, ComposeIcon, MegaphoneIcon, SearchIcon, UsersIcon } from '../Icons'
 import { useNavigate } from 'react-router-dom'
 import { chatsApi } from '../../api'
 import SearchUsers from '../SearchUsers'
@@ -20,6 +21,7 @@ export default function ChatsPanel({ activeChatId, loadError }: { activeChatId: 
   const [query, setQuery] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
   const [groupOpen, setGroupOpen] = useState(false)
+  const [channelOpen, setChannelOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
   const openSaved = async () => {
@@ -72,6 +74,9 @@ export default function ChatsPanel({ activeChatId, loadError }: { activeChatId: 
             <div className="absolute right-0 top-11 z-30 w-52 overflow-hidden rounded-xl bg-white py-1 shadow-xl ring-1 ring-black/5 dark:bg-night-700">
               <button className="menu-item" onClick={() => { setMenuOpen(false); setGroupOpen(true) }}>
                 <UsersIcon width={20} height={20} className="text-slate-500" /> New Group
+              </button>
+              <button className="menu-item" onClick={() => { setMenuOpen(false); setChannelOpen(true) }}>
+                <MegaphoneIcon width={20} height={20} className="text-slate-500" /> New Channel
               </button>
               <button className="menu-item" onClick={() => { setMenuOpen(false); setLeftTab('contacts') }}>
                 <ChatBubbleIcon width={20} height={20} className="text-slate-500" /> New Message
@@ -135,6 +140,7 @@ export default function ChatsPanel({ activeChatId, loadError }: { activeChatId: 
       </div>
 
       {groupOpen && <CreateGroupModal onClose={() => setGroupOpen(false)} />}
+      {channelOpen && <CreateChannelModal onClose={() => setChannelOpen(false)} />}
     </>
   )
 }

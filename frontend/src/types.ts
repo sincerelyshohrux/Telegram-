@@ -95,6 +95,7 @@ export interface Message {
   forward_from_user_id: number | null
   forward_from_name: string | null
   reactions: Reaction[]
+  views?: number | null
   created_at: string
   edited_at: string | null
   deleted: boolean
@@ -116,7 +117,7 @@ export interface ChatMember {
 
 export interface Chat {
   id: number
-  type: 'private' | 'group'
+  type: 'private' | 'group' | 'channel'
   title: string
   avatar_url: string | null
   created_at: string
@@ -130,6 +131,20 @@ export interface Chat {
   others_read_up_to: number | null
   pinned_message: MessageBrief | null
   is_saved: boolean
+  description: string
+  username: string | null
+  members_count: number
+}
+
+export interface PublicChat {
+  id: number
+  type: string
+  title: string
+  avatar_url: string | null
+  description: string
+  username: string | null
+  members_count: number
+  joined: boolean
 }
 
 export interface TokenResponse {

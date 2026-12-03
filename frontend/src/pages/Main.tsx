@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { errorMessage } from '../api/client'
 import CallOverlay from '../components/CallOverlay'
+import ChannelPreviewModal from '../components/ChannelPreviewModal'
 import ChatWindow from '../components/ChatWindow'
 import { CloseIcon } from '../components/Icons'
 import BottomTabs from '../components/layout/BottomTabs'
@@ -22,7 +23,7 @@ import StoryCamera from '../components/stories/StoryCamera'
 import StoryViewer from '../components/stories/StoryViewer'
 
 export default function Main() {
-  const { chatId } = useParams()
+  const { chatId, username } = useParams()
   const activeChatId = chatId && /^\d+$/.test(chatId) ? Number(chatId) : null
   const fetchChats = useChatsStore((s) => s.fetch)
   const fetchFolders = useFoldersStore((s) => s.fetch)
@@ -91,6 +92,7 @@ export default function Main() {
 
       {cameraOpen && <StoryCamera />}
       <StoryViewer />
+      {username && <ChannelPreviewModal key={username} username={username} />}
       <CallOverlay />
 
       <div className="pointer-events-none fixed bottom-4 left-1/2 z-50 flex w-[min(92vw,380px)] -translate-x-1/2 flex-col gap-2">
