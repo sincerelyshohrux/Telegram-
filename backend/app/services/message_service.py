@@ -1,9 +1,10 @@
 from fastapi import HTTPException, status
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.database import utcnow
-from app.models import ChatMember, FileType, Message, Sticker, User
+from app.models import Chat, ChatMember, ChatType, FileType, MemberRole, Message, MessageReaction, Sticker, User
 from app.schemas import MessageOut, MessagePage
 from app.services.chat_service import member_ids, message_load_options
 from app.services.serializers import message_out
@@ -83,6 +84,7 @@ async def create_message(
     reply_to_id: int | None = None,
     stored: StoredFile | None = None,
     sticker: Sticker | None = None,
+    voice_duration: int | None = None,
 ) -> MessageOut:
     await _validate_reply(db, chat_id, reply_to_id)
     msg = Message(chat_id=chat_id, sender_id=sender.id, text=text, reply_to_id=reply_to_id)
@@ -91,7 +93,10 @@ async def create_message(
         msg.file_key = stored.key
         msg.file_name = stored.original_name
         msg.file_size = stored.size
-        msg.file_type = FileType.IMAGE.value if stored.is_image else FileType.FILE.value
+        msg.file_type = stored.kind
+        if voice_duration is not None and stored.kind in ("audio", "video"):
+            msg.file_type = FileType.VOICE.value
+            msg.duration = max(0, min(voice_duration, 60 * 60))
     if sticker is not None:
         msg.sticker_id = sticker.id
         msg.file_type = FileType.STICKER.value
@@ -149,6 +154,13 @@ async def delete_message(db: AsyncSession, message_id: int, user: User) -> None:
     msg = await _get_own_message(db, message_id, user)
     chat_id = msg.chat_id
     file_key = msg.file_key
+    if file_key:
+        # Forwarded copies share the file: only delete it with the last message using it
+        shared = await db.execute(
+            select(func.count(Message.id)).where(Message.file_key == file_key, Message.id != msg.id)
+        )
+        if shared.scalar_one() > 0:
+            file_key = None
     msg.deleted = True
     msg.text = ""
     msg.file_url = None
@@ -164,6 +176,102 @@ async def delete_message(db: AsyncSession, message_id: int, user: User) -> None:
         "message_deleted",
         {"chat_id": chat_id, "message_id": message_id},
     )
+
+
+async def set_reaction(db: AsyncSession, message_id: int, user: User, emoji: str | None) -> MessageOut:
+    msg = await load_message(db, message_id)
+    if msg is None or msg.deleted:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Message not found")
+    res = await db.execute(
+        select(ChatMember.id).where(ChatMember.chat_id == msg.chat_id, ChatMember.user_id == user.id)
+    )
+    if res.scalar_one_or_none() is None:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You are not a member of this chat")
+    existing = next((r for r in msg.reactions if r.user_id == user.id), None)
+    if emoji is None or (existing and existing.emoji == emoji):
+        if existing:
+            msg.reactions.remove(existing)
+    elif existing:
+        existing.emoji = emoji
+    else:
+        msg.reactions.append(MessageReaction(user_id=user.id, emoji=emoji))
+    await db.commit()
+    loaded = await load_message(db, message_id)
+    assert loaded is not None
+    out = message_out(loaded)
+    await manager.send_to_users(
+        await member_ids(db, msg.chat_id),
+        "message_reactions",
+        {"chat_id": msg.chat_id, "message_id": msg.id, "reactions": out.reactions},
+    )
+    return out
+
+
+async def forward_messages(
+    db: AsyncSession, user: User, message_ids: list[int], target: ChatMember
+) -> list[MessageOut]:
+    res = await db.execute(
+        select(Message)
+        .options(selectinload(Message.sender))
+        .where(Message.id.in_(set(message_ids)), Message.deleted.is_(False))
+        .order_by(Message.id)
+    )
+    originals = list(res.scalars().all())
+    if not originals:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Nothing to forward")
+    # You can only forward from chats you are in
+    source_chats = {m.chat_id for m in originals}
+    mem = await db.execute(
+        select(ChatMember.chat_id).where(ChatMember.user_id == user.id, ChatMember.chat_id.in_(source_chats))
+    )
+    if set(mem.scalars().all()) != source_chats:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You are not a member of this chat")
+
+    copies: list[Message] = []
+    for m in originals:
+        author_id = m.forward_from_user_id or m.sender_id
+        author_name = m.forward_from_name or (m.sender.display_name if m.sender else "Deleted account")
+        copy = Message(
+            chat_id=target.chat_id,
+            sender_id=user.id,
+            text=m.text,
+            file_url=m.file_url,
+            file_type=m.file_type,
+            file_name=m.file_name,
+            file_size=m.file_size,
+            file_key=m.file_key,
+            sticker_id=m.sticker_id,
+            duration=m.duration,
+            # Forwarding your own message from Saved Messages etc. keeps you as the author
+            forward_from_user_id=author_id,
+            forward_from_name=author_name,
+        )
+        db.add(copy)
+        copies.append(copy)
+    await db.flush()
+    target.last_read_message_id = copies[-1].id
+    await db.commit()
+
+    outs: list[MessageOut] = []
+    targets = await member_ids(db, target.chat_id)
+    for c in copies:
+        loaded = await load_message(db, c.id)
+        assert loaded is not None
+        out = message_out(loaded)
+        outs.append(out)
+        await manager.send_to_users(targets, "message_new", {"message": out})
+    return outs
+
+
+async def set_pinned(db: AsyncSession, chat: Chat, membership: ChatMember, message_id: int | None) -> None:
+    if chat.type == ChatType.GROUP and membership.role != MemberRole.ADMIN:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only group admins can pin messages")
+    if message_id is not None:
+        msg = await db.get(Message, message_id)
+        if msg is None or msg.chat_id != chat.id or msg.deleted:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Message not found")
+    chat.pinned_message_id = message_id
+    await db.commit()
 
 
 async def unread_count(db: AsyncSession, chat_id: int, user_id: int, last_read: int | None) -> int:

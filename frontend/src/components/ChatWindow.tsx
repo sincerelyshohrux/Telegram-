@@ -5,17 +5,19 @@ import { chatsApi, messagesApi } from '../api'
 import { errorMessage } from '../api/client'
 import { isViewingChat, viewing } from '../hooks/useWebSocket'
 import { useAuthStore } from '../store/auth'
+import { useUiStore } from '../store/ui'
 import { typingNames, useChatsStore } from '../store/chats'
 import { emptyChatMessages, useMessagesStore } from '../store/messages'
 import type { Message } from '../types'
 import { formatDateSeparator, formatLastSeen, formatTime, isSameDay, messagePreview } from '../utils/format'
 import Avatar from './Avatar'
 import GroupInfoModal from './GroupInfoModal'
-import { BackIcon, ChevronDownIcon, CloseIcon, SearchIcon } from './Icons'
+import { BackIcon, ChevronDownIcon, CloseIcon, PinIcon, SearchIcon } from './Icons'
 import MessageBubble from './MessageBubble'
 import MessageInput from './MessageInput'
 import ProfileModal from './ProfileModal'
 import StickerSetModal from './StickerSetModal'
+import ForwardModal from './ForwardModal'
 import Spinner from './Spinner'
 
 const NEAR_BOTTOM_PX = 150
@@ -42,6 +44,7 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
   const [highlightId, setHighlightId] = useState<number | null>(null)
   const [imageUrl, setImageUrl] = useState<string | null>(null)
   const [stickerId, setStickerId] = useState<number | null>(null)
+  const [forwarding, setForwarding] = useState<number[] | null>(null)
   const [modal, setModal] = useState<{ kind: 'user'; id: number } | { kind: 'group' } | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
@@ -199,6 +202,27 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
     [chatId, loadUntil],
   )
 
+  const react = useCallback(async (m: Message, emoji: string | null) => {
+    try {
+      const updated = await messagesApi.react(m.id, emoji)
+      useMessagesStore.getState().setReactions(m.chat_id, m.id, updated.reactions)
+    } catch (e) {
+      useUiStore.getState().pushToast('Reaction failed', errorMessage(e), 3000)
+    }
+  }, [])
+
+  const forward = useCallback((m: Message) => setForwarding([m.id]), [])
+
+  const pin = useCallback(async (m: Message, doPin: boolean) => {
+    try {
+      await chatsApi.pin(m.chat_id, doPin ? m.id : null)
+      const fresh = await chatsApi.get(m.chat_id)
+      useChatsStore.getState().upsert(fresh)
+    } catch (e) {
+      useUiStore.getState().pushToast('Pin failed', errorMessage(e), 3000)
+    }
+  }, [])
+
   const openUser = useCallback((id: number) => id !== myId && setModal({ kind: 'user', id }), [myId])
 
   // --- message search ------------------------------------------------------
@@ -266,6 +290,8 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
     statusAccent = true
   } else if (isGroup) {
     status = `${chat.members.length} member${chat.members.length === 1 ? '' : 's'}${onlineCount ? `, ${onlineCount} online` : ''}`
+  } else if (chat.is_saved) {
+    status = 'your cloud notes'
   } else if (chat.peer) {
     const online = peerPresence?.is_online ?? chat.peer.is_online
     status = online ? 'online' : formatLastSeen(peerPresence?.last_seen_at ?? chat.peer.last_seen_at)
@@ -275,6 +301,8 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
   }
 
   const items = state.items
+  const canPin = chat.type !== 'group' || chat.my_role === 'admin'
+  const pinned = chat.pinned_message
   const others = chat.others_read_up_to ?? 0
 
   return (
@@ -305,7 +333,7 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
           ) : (
             <button className="flex min-w-0 flex-1 items-center gap-2.5 rounded-full text-left"
               onClick={() => (isGroup ? setModal({ kind: 'group' }) : chat.peer && setModal({ kind: 'user', id: chat.peer.id }))}>
-              <Avatar id={chat.id} name={chat.title} url={chat.avatar_url} size={40} group={isGroup} />
+              <Avatar id={chat.id} name={chat.title} url={chat.avatar_url} size={40} group={isGroup} saved={chat.is_saved} />
               <div className="min-w-0">
                 <p className="truncate font-semibold leading-tight">{chat.title}</p>
                 <p className={`truncate text-[13px] ${statusAccent ? 'text-brand-500' : 'text-slate-500 dark:text-slate-400'}`}>{status}</p>
@@ -321,6 +349,24 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
           </button>
         </div>
       </header>
+
+      {pinned && (
+        <div className="absolute left-2 right-2 top-[64px] z-[9] sm:left-3 sm:right-auto sm:w-[28rem]">
+          <div className="flex items-center gap-2 rounded-2xl border border-slate-200/80 bg-white/95 py-1.5 pl-3 pr-1 shadow-sm backdrop-blur dark:border-night-600 dark:bg-night-800/95">
+            <PinIcon width={18} height={18} className="shrink-0 text-brand-500" />
+            <button className="min-w-0 flex-1 border-l-2 border-brand-500 pl-2 text-left" onClick={() => void jumpTo(pinned.id)}>
+              <span className="block text-[13px] font-medium text-brand-500">Pinned message</span>
+              <span className="block truncate text-sm">{messagePreview(pinned)}</span>
+            </button>
+            {canPin && (
+              <button className="icon-btn h-8 w-8" aria-label="Unpin message"
+                onClick={() => void pin({ id: pinned.id, chat_id: chat.id } as Message, false)}>
+                <CloseIcon width={16} height={16} />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Search results */}
       {searchOpen && searchQuery.trim() && (
@@ -347,7 +393,7 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
       )}
 
       {/* Messages */}
-      <div ref={scrollRef} onScroll={onScroll} className="scroll-thin flex-1 overflow-y-auto overflow-x-hidden pb-2 pt-[72px]">
+      <div ref={scrollRef} onScroll={onScroll} className={`scroll-thin flex-1 overflow-y-auto overflow-x-hidden pb-2 ${pinned ? 'pt-[124px]' : 'pt-[72px]'}`}>
         <div className="mx-auto flex max-w-3xl flex-col gap-0.5">
           {state.loading && state.loaded && (
             <div className="flex justify-center py-2"><Spinner className="h-5 w-5 text-white" /></div>
@@ -401,6 +447,12 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
                     onJump={jumpTo}
                     onOpenImage={setImageUrl}
                     onOpenSticker={setStickerId}
+                    myId={myId}
+                    canPin={canPin}
+                    isPinned={chat.pinned_message?.id === m.id}
+                    onReact={react}
+                    onForward={forward}
+                    onPin={pin}
                     onOpenUser={openUser}
                   />
                 </div>
@@ -449,6 +501,7 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
         </div>
       )}
 
+      {forwarding && <ForwardModal messageIds={forwarding} onClose={() => setForwarding(null)} />}
       {stickerId !== null && <StickerSetModal stickerId={stickerId} onClose={() => setStickerId(null)} />}
       {modal?.kind === 'user' && <ProfileModal userId={modal.id} onClose={() => setModal(null)} />}
       {modal?.kind === 'group' && <GroupInfoModal chat={chat} onClose={() => setModal(null)} />}

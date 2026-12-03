@@ -71,6 +71,9 @@ function handleEvent(ev: ServerEvent) {
       messages.remove(ev.data.chat_id, ev.data.message_id)
       chats.onMessageDeleted(ev.data.chat_id, ev.data.message_id)
       break
+    case 'message_reactions':
+      messages.setReactions(ev.data.chat_id, ev.data.message_id, ev.data.reactions)
+      break
     case 'messages_read':
       chats.onRead(ev.data, myId)
       break

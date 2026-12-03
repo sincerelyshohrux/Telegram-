@@ -20,6 +20,7 @@ interface MessagesState {
   add: (msg: Message) => void
   update: (msg: Message) => void
   remove: (chatId: number, messageId: number) => void
+  setReactions: (chatId: number, messageId: number, reactions: Message['reactions']) => void
   dropChat: (chatId: number) => void
   invalidateAll: () => void
   reset: () => void
@@ -120,6 +121,12 @@ export const useMessagesStore = create<MessagesState>((set, get) => {
               : m,
           ),
       })
+    },
+
+    setReactions: (chatId, messageId, reactions) => {
+      const cur = get().byChat[chatId]
+      if (!cur) return
+      patch(chatId, { items: cur.items.map((m) => (m.id === messageId ? { ...m, reactions } : m)) })
     },
 
     dropChat: (chatId) =>

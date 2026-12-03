@@ -25,6 +25,8 @@ async def send_file(
     file: UploadFile = File(..., description=f"Image or file, up to {settings.MAX_UPLOAD_SIZE_MB} MB"),
     text: str = Form(default="", max_length=MAX_TEXT_LENGTH),
     reply_to_id: int | None = Form(default=None),
+    voice: bool = Form(default=False, description="Recorded voice message"),
+    duration: int = Form(default=0, ge=0, le=3600, description="Voice message length in seconds"),
 ) -> MessageOut:
     """Upload an image/file and send it as a message (with an optional caption)."""
     _, membership = await chat_service.require_member(db, chat_id, user.id)
@@ -39,6 +41,7 @@ async def send_file(
             text=text.strip("\n\r "),
             reply_to_id=reply_to_id,
             stored=stored,
+            voice_duration=duration if voice else None,
         )
     except BaseException:
         await storage.delete(stored.key)

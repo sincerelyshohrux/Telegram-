@@ -4,7 +4,9 @@ import { chatInFolder, filterChats, useFoldersStore } from '../../store/folders'
 import { useUiStore } from '../../store/ui'
 import ChatList from '../ChatList'
 import CreateGroupModal from '../CreateGroupModal'
-import { ChatBubbleIcon, CloseIcon, ComposeIcon, SearchIcon, UsersIcon } from '../Icons'
+import { BookmarkIcon, ChatBubbleIcon, CloseIcon, ComposeIcon, SearchIcon, UsersIcon } from '../Icons'
+import { useNavigate } from 'react-router-dom'
+import { chatsApi } from '../../api'
 import SearchUsers from '../SearchUsers'
 
 export default function ChatsPanel({ activeChatId, loadError }: { activeChatId: number | null; loadError: string }) {
@@ -18,6 +20,13 @@ export default function ChatsPanel({ activeChatId, loadError }: { activeChatId: 
   const [menuOpen, setMenuOpen] = useState(false)
   const [groupOpen, setGroupOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
+  const navigate = useNavigate()
+  const openSaved = async () => {
+    setMenuOpen(false)
+    const chat = await chatsApi.openSaved()
+    useChatsStore.getState().upsert(chat)
+    navigate(`/c/${chat.id}`)
+  }
   const searchRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -65,6 +74,9 @@ export default function ChatsPanel({ activeChatId, loadError }: { activeChatId: 
               </button>
               <button className="menu-item" onClick={() => { setMenuOpen(false); setLeftTab('contacts') }}>
                 <ChatBubbleIcon width={20} height={20} className="text-slate-500" /> New Message
+              </button>
+              <button className="menu-item" onClick={() => void openSaved()}>
+                <BookmarkIcon width={20} height={20} className="text-slate-500" /> Saved Messages
               </button>
             </div>
           )}

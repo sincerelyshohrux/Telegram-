@@ -1,7 +1,7 @@
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import Boolean, ForeignKey, Index, Integer, String, Text, false
+from sqlalchemy import Boolean, ForeignKey, Index, Integer, String, Text, UniqueConstraint, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base, UTCDateTime, utcnow
@@ -10,6 +10,9 @@ from app.models.user import User
 
 class FileType(StrEnum):
     IMAGE = "image"
+    VIDEO = "video"
+    AUDIO = "audio"
+    VOICE = "voice"
     FILE = "file"
     STICKER = "sticker"
 
@@ -37,9 +40,32 @@ class Message(Base):
     file_key: Mapped[str | None] = mapped_column(String(255), nullable=True)
     # Sticker messages keep a copy of the url/emoji so they survive the set being deleted
     sticker_id: Mapped[int | None] = mapped_column(ForeignKey("stickers.id", ondelete="SET NULL"), nullable=True)
+    # Voice messages: length in seconds
+    duration: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Forwarded messages remember who wrote the original (name kept if the account is deleted)
+    forward_from_user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    forward_from_name: Mapped[str | None] = mapped_column(String(129), nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)
     edited_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     deleted: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
 
     sender: Mapped[User | None] = relationship(foreign_keys=[sender_id])
     reply_to: Mapped["Message | None"] = relationship(remote_side=[id], foreign_keys=[reply_to_id])
+    reactions: Mapped[list["MessageReaction"]] = relationship(
+        cascade="all, delete-orphan", passive_deletes=True, order_by="MessageReaction.id"
+    )
+
+
+class MessageReaction(Base):
+    """One reaction per user per message (like Telegram without Premium)."""
+
+    __tablename__ = "message_reactions"
+    __table_args__ = (UniqueConstraint("message_id", "user_id", name="uq_message_reactions_message_user"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    message_id: Mapped[int] = mapped_column(ForeignKey("messages.id", ondelete="CASCADE"), index=True, nullable=False)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    emoji: Mapped[str] = mapped_column(String(16), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)

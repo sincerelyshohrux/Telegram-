@@ -7,6 +7,12 @@ from app.schemas.user import UserBrief
 MAX_TEXT_LENGTH = 4096
 
 
+class ReactionOut(BaseModel):
+    emoji: str
+    count: int
+    user_ids: list[int]
+
+
 class MessageBrief(BaseModel):
     """Short version of a message used for reply previews."""
 
@@ -32,6 +38,10 @@ class MessageOut(BaseModel):
     file_name: str | None
     file_size: int | None
     sticker_id: int | None = None
+    duration: int | None = None
+    forward_from_user_id: int | None = None
+    forward_from_name: str | None = None
+    reactions: list[ReactionOut] = []
     created_at: datetime
     edited_at: datetime | None
     deleted: bool
@@ -60,6 +70,26 @@ class MessageCreate(BaseModel):
         if self.sticker_id is not None:
             self.text = ""
         return self
+
+
+class ReactionSet(BaseModel):
+    emoji: str | None = Field(default=None, max_length=16)  # null removes your reaction
+
+    @field_validator("emoji")
+    @classmethod
+    def not_blank(cls, v: str | None) -> str | None:
+        if v is not None and not v.strip():
+            return None
+        return v.strip() if v else v
+
+
+class ForwardRequest(BaseModel):
+    message_ids: list[int] = Field(min_length=1, max_length=100)
+    to_chat_id: int
+
+
+class PinRequest(BaseModel):
+    message_id: int | None = None  # null unpins
 
 
 class MessageUpdate(BaseModel):

@@ -16,6 +16,7 @@ import type {
   PrivacySettings,
   Session,
   StickerSet,
+  Reaction,
 } from '../types'
 
 export const authApi = {
@@ -86,6 +87,8 @@ export const chatsApi = {
   list: () => api.get<Chat[]>('/api/chats').then((r) => r.data),
   get: (id: number) => api.get<Chat>(`/api/chats/${id}`).then((r) => r.data),
   openPrivate: (user_id: number) => api.post<Chat>('/api/chats/private', { user_id }).then((r) => r.data),
+  openSaved: () => api.post<Chat>('/api/chats/saved').then((r) => r.data),
+  pin: (id: number, message_id: number | null) => api.post(`/api/chats/${id}/pin`, { message_id }),
   createGroup: (title: string, member_ids: number[]) =>
     api.post<Chat>('/api/chats/group', { title, member_ids }).then((r) => r.data),
   rename: (id: number, title: string) => api.patch<Chat>(`/api/chats/${id}`, { title }).then((r) => r.data),
@@ -129,11 +132,16 @@ export const messagesApi = {
     text: string,
     reply_to_id: number | null,
     onProgress?: (percent: number) => void,
+    voiceDuration?: number,
   ) => {
     const form = new FormData()
     form.append('file', file)
     form.append('text', text)
     if (reply_to_id) form.append('reply_to_id', String(reply_to_id))
+    if (voiceDuration !== undefined) {
+      form.append('voice', 'true')
+      form.append('duration', String(Math.round(voiceDuration)))
+    }
     return api
       .post<Message>(`/api/chats/${chatId}/files`, form, {
         onUploadProgress: (e: AxiosProgressEvent) => {
@@ -143,6 +151,10 @@ export const messagesApi = {
       .then((r) => r.data)
   },
   edit: (id: number, text: string) => api.patch<Message>(`/api/messages/${id}`, { text }).then((r) => r.data),
+  react: (id: number, emoji: string | null) =>
+    api.put<Message & { reactions: Reaction[] }>(`/api/messages/${id}/reaction`, { emoji }).then((r) => r.data),
+  forward: (message_ids: number[], to_chat_id: number) =>
+    api.post<Message[]>('/api/messages/forward', { message_ids, to_chat_id }).then((r) => r.data),
   remove: (id: number) => api.delete(`/api/messages/${id}`),
   download: async (id: number, filename: string) => {
     const r = await api.get<Blob>(`/api/messages/${id}/download`, { responseType: 'blob' })

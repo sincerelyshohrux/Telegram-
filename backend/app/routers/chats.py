@@ -42,6 +42,12 @@ async def open_private_chat(
     return await chat_service.build_chat_out(db, chat.id, user.id)
 
 
+@router.post("/saved", response_model=ChatOut)
+async def open_saved_messages(db: DbSession, user: CurrentUser) -> ChatOut:
+    chat = await chat_service.get_or_create_saved_chat(db, user)
+    return await chat_service.build_chat_out(db, chat.id, user.id)
+
+
 @router.post("/group", response_model=ChatOut, status_code=status.HTTP_201_CREATED)
 async def create_group(data: GroupCreate, db: DbSession, user: CurrentUser) -> ChatOut:
     wanted = sorted({uid for uid in data.member_ids if uid != user.id})

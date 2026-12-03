@@ -3,7 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-from app.schemas.message import MessageOut
+from app.schemas.message import MessageBrief, MessageOut
 from app.schemas.user import UserOut
 
 
@@ -27,6 +27,8 @@ class ChatOut(BaseModel):
     unread_count: int
     last_read_message_id: int | None  # my own read position
     others_read_up_to: int | None  # highest message id read by another member
+    pinned_message: MessageBrief | None = None
+    is_saved: bool = False  # "Saved Messages": a chat with yourself
 
 
 class PrivateChatCreate(BaseModel):

@@ -14,6 +14,8 @@ React + Vite + TypeScript + Tailwind on the frontend, PostgreSQL in Docker (SQLi
 - Realtime over WebSocket: new / edited / deleted messages, typing indicator, online status and "last seen"
 - Read receipts (✓ sent, ✓✓ read) and unread counters in the chat list
 - Infinite scroll for history (cursor pagination), search inside a chat
+- Reactions (menu or double-click for ❤️), forward to any chat, pinned messages, Saved Messages
+- Voice messages (record in the browser), inline video and audio players
 - Emoji picker and stickers: built-in "Chatty" set, create your own sets from images, add sets from stickers others send
 - Telegram Desktop-style layout: folder rail, chat list with Contacts / Chats / Settings tabs, floating chat header
 - Chat folders (custom + recommended "Unread", "Personal", "Groups"), synced across devices

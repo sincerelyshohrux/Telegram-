@@ -50,6 +50,11 @@ export function formatLastSeen(iso: string | null): string {
   return `last seen ${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`
 }
 
+export function formatDuration(seconds: number | null | undefined): string {
+  const s = Math.max(0, Math.round(seconds || 0))
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
+
 export function formatFileSize(bytes: number | null | undefined): string {
   if (!bytes && bytes !== 0) return ''
   if (bytes < 1024) return `${bytes} B`
@@ -79,12 +84,15 @@ export function avatarColor(id: number): string {
 
 export function messagePreview(m: {
   text: string
-  file_type: 'image' | 'file' | 'sticker' | null
+  file_type: 'image' | 'video' | 'audio' | 'voice' | 'file' | 'sticker' | null
   file_name?: string | null
   deleted?: boolean
 }): string {
   if (m.deleted) return 'Deleted message'
   if (m.file_type === 'sticker') return `${m.file_name || ''} Sticker`.trim()
+  if (m.file_type === 'voice') return '🎤 Voice message'
+  if (m.file_type === 'video') return m.text ? `🎬 ${m.text}` : '🎬 Video'
+  if (m.file_type === 'audio') return `🎵 ${m.file_name || 'Audio'}`
   if (m.file_type === 'image') return m.text ? `🖼 ${m.text}` : '🖼 Photo'
   if (m.file_type === 'file') return m.text ? `📎 ${m.text}` : `📎 ${m.file_name || 'File'}`
   return m.text

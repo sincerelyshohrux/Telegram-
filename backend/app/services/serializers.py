@@ -1,5 +1,5 @@
 from app.models import Message, User
-from app.schemas import MessageBrief, MessageOut, UserBrief, UserOut
+from app.schemas import MessageBrief, MessageOut, ReactionOut, UserBrief, UserOut
 from app.schemas.user import PrivacySettings
 from app.websocket.manager import manager
 
@@ -52,8 +52,15 @@ def message_brief(msg: Message | None) -> MessageBrief | None:
     )
 
 
+def reactions_out(msg: Message) -> list[ReactionOut]:
+    grouped: dict[str, list[int]] = {}
+    for r in msg.reactions:  # ordered by id = first reaction first
+        grouped.setdefault(r.emoji, []).append(r.user_id)
+    return [ReactionOut(emoji=e, count=len(ids), user_ids=ids) for e, ids in grouped.items()]
+
+
 def message_out(msg: Message) -> MessageOut:
-    """Requires `sender` and `reply_to.sender` to be eagerly loaded."""
+    """Requires `sender`, `reactions` and `reply_to.sender` to be eagerly loaded."""
     return MessageOut(
         id=msg.id,
         chat_id=msg.chat_id,
@@ -67,6 +74,10 @@ def message_out(msg: Message) -> MessageOut:
         file_name=None if msg.deleted else msg.file_name,
         file_size=None if msg.deleted else msg.file_size,
         sticker_id=None if msg.deleted else msg.sticker_id,
+        duration=None if msg.deleted else msg.duration,
+        forward_from_user_id=msg.forward_from_user_id,
+        forward_from_name=msg.forward_from_name,
+        reactions=[] if msg.deleted else reactions_out(msg),
         created_at=msg.created_at,
         edited_at=msg.edited_at,
         deleted=msg.deleted,

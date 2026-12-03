@@ -20,8 +20,12 @@ from app.schemas.chat import (
     ReadRequest,
 )
 from app.schemas.message import (
+    ForwardRequest,
     MessageBrief,
     MessageCreate,
+    PinRequest,
+    ReactionOut,
+    ReactionSet,
     MessageOut,
     MessagePage,
     MessageUpdate,
@@ -48,6 +52,10 @@ __all__ = [
     "MembersAdd",
     "PrivateChatCreate",
     "ReadRequest",
+    "ForwardRequest",
+    "PinRequest",
+    "ReactionOut",
+    "ReactionSet",
     "MessageBrief",
     "MessageCreate",
     "MessageOut",

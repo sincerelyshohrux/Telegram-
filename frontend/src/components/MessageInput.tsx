@@ -9,7 +9,8 @@ import { useSettings } from '../store/settings'
 import type { Message } from '../types'
 import { formatFileSize, messagePreview } from '../utils/format'
 import EmojiPanel from './EmojiPanel'
-import { CloseIcon, EditIcon, FileIcon, PaperclipIcon, ReplyIcon, SendIcon, SmileIcon } from './Icons'
+import { CloseIcon, EditIcon, FileIcon, MicIcon, PaperclipIcon, ReplyIcon, SendIcon, SmileIcon, TrashIcon } from './Icons'
+import { formatDuration } from '../utils/format'
 import { useStickersStore } from '../store/stickers'
 import type { StickerItem } from '../types'
 import Spinner from './Spinner'
@@ -38,6 +39,13 @@ export default function MessageInput(props: Props) {
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
   const [panelOpen, setPanelOpen] = useState(false)
+  const [recording, setRecording] = useState(false)
+  const [recSeconds, setRecSeconds] = useState(0)
+  const recorderRef = useRef<MediaRecorder | null>(null)
+  const chunksRef = useRef<Blob[]>([])
+  const recStartRef = useRef(0)
+  const recTimerRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined)
+  const discardRef = useRef(false)
   const textRef = useRef<HTMLTextAreaElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const lastTypingRef = useRef(0)
@@ -217,6 +225,80 @@ export default function MessageInput(props: Props) {
     }
   }
 
+  // --- voice messages -----------------------------------------------------
+  const MAX_VOICE_SECONDS = 5 * 60
+
+  const stopTracks = () => recorderRef.current?.stream.getTracks().forEach((t) => t.stop())
+
+  useEffect(
+    () => () => {
+      // leaving the chat while recording throws the recording away
+      discardRef.current = true
+      clearInterval(recTimerRef.current)
+      if (recorderRef.current?.state === 'recording') recorderRef.current.stop()
+      stopTracks()
+    },
+    [],
+  )
+
+  const startRecording = async () => {
+    setError('')
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      setError('Voice messages are not supported in this browser')
+      return
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'].find((t) =>
+        MediaRecorder.isTypeSupported(t),
+      )
+      const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined)
+      chunksRef.current = []
+      discardRef.current = false
+      rec.ondataavailable = (e) => e.data.size && chunksRef.current.push(e.data)
+      rec.onstop = () => void finishRecording(rec.mimeType || mime || 'audio/webm')
+      recorderRef.current = rec
+      rec.start(250)
+      recStartRef.current = Date.now()
+      setRecSeconds(0)
+      setRecording(true)
+      recTimerRef.current = setInterval(() => {
+        const secs = (Date.now() - recStartRef.current) / 1000
+        setRecSeconds(secs)
+        if (secs >= MAX_VOICE_SECONDS) stopRecording(false)
+      }, 200)
+    } catch {
+      setError('Microphone access was denied. Allow it in your browser to record voice messages.')
+    }
+  }
+
+  const stopRecording = (discard: boolean) => {
+    discardRef.current = discard
+    clearInterval(recTimerRef.current)
+    setRecording(false)
+    if (recorderRef.current?.state === 'recording') recorderRef.current.stop()
+    stopTracks()
+  }
+
+  const finishRecording = async (mimeType: string) => {
+    const duration = (Date.now() - recStartRef.current) / 1000
+    if (discardRef.current || duration < 0.7 || chunksRef.current.length === 0) return
+    const type = mimeType.split(';')[0]
+    const ext = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm'
+    const file = new File(chunksRef.current, `voice.${ext}`, { type })
+    setSending(true)
+    try {
+      const msg = await messagesApi.sendFile(chatId, file, '', replyTo?.id ?? null, undefined, duration)
+      applyNewMessage(msg)
+      props.onClearReply()
+      props.onSent()
+    } catch (e) {
+      setError(errorMessage(e, 'Voice message was not sent'))
+    } finally {
+      setSending(false)
+    }
+  }
+
   const onPaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
     const item = Array.from(e.clipboardData.files)[0]
     if (item) {
@@ -279,6 +361,20 @@ export default function MessageInput(props: Props) {
           </div>
         )}
 
+        {recording ? (
+          <div className="flex items-center gap-2 p-1.5">
+            <button className="icon-btn text-red-500" onClick={() => stopRecording(true)} aria-label="Cancel recording">
+              <TrashIcon width={22} height={22} />
+            </button>
+            <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-red-500" />
+            <span className="font-mono text-[15px] tabular-nums">{formatDuration(recSeconds)}</span>
+            <span className="flex-1 truncate text-sm text-slate-500 dark:text-slate-400">Recording… press send when done</span>
+            <button className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-500 text-white hover:bg-brand-600"
+              onClick={() => stopRecording(false)} aria-label="Send voice message">
+              <SendIcon width={22} height={22} />
+            </button>
+          </div>
+        ) : (
         <div className="flex items-end gap-1 p-1.5">
           <button className="icon-btn" data-emoji-toggle onClick={() => setPanelOpen((v) => !v)} aria-label="Emoji and stickers"
             aria-expanded={panelOpen}>
@@ -299,17 +395,29 @@ export default function MessageInput(props: Props) {
             placeholder={file ? 'Add a caption…' : 'Message'}
             className="scroll-thin max-h-[180px] flex-1 resize-none bg-transparent px-1 py-2 text-[15px] outline-none placeholder:text-slate-400"
           />
-          <button
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition ${
-              canSend ? 'bg-brand-500 text-white hover:bg-brand-600' : 'text-slate-400'
-            }`}
-            onClick={() => void send()}
-            disabled={!canSend || sending}
-            aria-label={editing ? 'Save' : 'Send'}
-          >
-            {sending ? <Spinner className="h-5 w-5" /> : editing ? <EditIcon width={20} height={20} /> : <SendIcon width={22} height={22} />}
-          </button>
+          {!canSend && !editing && !sending ? (
+            <button
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-brand-500 dark:text-slate-400 dark:hover:bg-night-700"
+              onClick={() => void startRecording()}
+              aria-label="Record voice message"
+              title="Record voice message"
+            >
+              <MicIcon width={22} height={22} />
+            </button>
+          ) : (
+            <button
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition ${
+                canSend ? 'bg-brand-500 text-white hover:bg-brand-600' : 'text-slate-400'
+              }`}
+              onClick={() => void send()}
+              disabled={!canSend || sending}
+              aria-label={editing ? 'Save' : 'Send'}
+            >
+              {sending ? <Spinner className="h-5 w-5" /> : editing ? <EditIcon width={20} height={20} /> : <SendIcon width={22} height={22} />}
+            </button>
+          )}
         </div>
+        )}
       </div>
       </div>
     </div>

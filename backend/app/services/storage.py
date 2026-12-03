@@ -19,6 +19,8 @@ from app.config import settings
 
 CHUNK_SIZE = 1024 * 1024
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".webp"}
+VIDEO_EXTENSIONS = {".mp4", ".webm", ".mov", ".m4v"}
+AUDIO_EXTENSIONS = {".mp3", ".m4a", ".ogg", ".oga", ".opus", ".wav", ".aac", ".webm", ".mp4"}
 IMAGE_MIME_PREFIX = "image/"
 
 # Magic numbers for the image types we render inline
@@ -39,6 +41,7 @@ class StoredFile:
     original_name: str
     content_type: str
     is_image: bool
+    kind: str = "file"  # image | video | audio | file
 
 
 class Storage(Protocol):
@@ -121,6 +124,14 @@ class LocalStorage:
             and ext in IMAGE_EXTENSIONS
             and _looks_like_image(head)
         )
+        if is_image:
+            kind = "image"
+        elif content_type.startswith("audio/") and ext in AUDIO_EXTENSIONS:
+            kind = "audio"
+        elif content_type.startswith("video/") and ext in VIDEO_EXTENSIONS:
+            kind = "video"
+        else:
+            kind = "file"
         return StoredFile(
             key=key,
             url=self.url_for(key),
@@ -128,6 +139,7 @@ class LocalStorage:
             original_name=original,
             content_type=content_type,
             is_image=is_image,
+            kind=kind,
         )
 
     async def delete(self, key: str) -> None:

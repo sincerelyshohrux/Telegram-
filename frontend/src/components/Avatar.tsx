@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { avatarColor, initials } from '../utils/format'
+import { BookmarkIcon } from './Icons'
 
 interface Props {
   id: number
@@ -8,10 +9,18 @@ interface Props {
   size?: number
   online?: boolean
   group?: boolean
+  saved?: boolean
 }
 
-export default function Avatar({ id, name, url, size = 48, online = false, group = false }: Props) {
+export default function Avatar({ id, name, url, size = 48, online = false, group = false, saved = false }: Props) {
   const [broken, setBroken] = useState(false)
+  if (saved) {
+    return (
+      <div className="flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-400 to-brand-600 text-white" style={{ width: size, height: size }}>
+        <BookmarkIcon width={size * 0.45} height={size * 0.45} />
+      </div>
+    )
+  }
   const showImage = url && !broken
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>

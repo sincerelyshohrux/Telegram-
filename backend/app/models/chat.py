@@ -32,6 +32,10 @@ class Chat(Base):
         ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)
+    pinned_message_id: Mapped[int | None] = mapped_column(
+        ForeignKey("messages.id", ondelete="SET NULL", use_alter=True, name="fk_chats_pinned_message_id"),
+        nullable=True,
+    )
 
     members: Mapped[list["ChatMember"]] = relationship(
         back_populates="chat", cascade="all, delete-orphan", passive_deletes=True

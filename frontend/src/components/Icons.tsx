@@ -169,3 +169,21 @@ export const SmileIcon = (p: P) => (
 export const StickerIcon = (p: P) => (
   <svg {...base(p)}><path d="M14 3H7a4 4 0 0 0-4 4v10a4 4 0 0 0 4 4h6l8-8V7a4 4 0 0 0-4-4z" /><path d="M13 21v-4a4 4 0 0 1 4-4h4" /></svg>
 )
+export const BookmarkIcon = (p: P) => (
+  <svg {...base({ ...p, fill: 'currentColor', stroke: 'none' })}><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z" /></svg>
+)
+export const ForwardIcon = (p: P) => (
+  <svg {...base(p)}><path d="m15 17 5-5-5-5" /><path d="M4 18v-2a4 4 0 0 1 4-4h12" /></svg>
+)
+export const PinIcon = (p: P) => (
+  <svg {...base(p)}><path d="M12 17v5" /><path d="M9 10.8V4h6v6.8l3 3.2v2H6v-2z" /></svg>
+)
+export const MicIcon = (p: P) => (
+  <svg {...base(p)}><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8" /></svg>
+)
+export const PlayIcon = (p: P) => (
+  <svg {...base({ ...p, fill: 'currentColor', stroke: 'none' })}><path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.5-6.5a1 1 0 0 0 0-1.8L9.5 4.6A1 1 0 0 0 8 5.5z" /></svg>
+)
+export const PauseIcon = (p: P) => (
+  <svg {...base({ ...p, fill: 'currentColor', stroke: 'none' })}><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>
+)

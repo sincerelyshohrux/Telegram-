@@ -8,13 +8,14 @@ from sqlalchemy.orm import selectinload
 
 from app.models import Chat, ChatMember, ChatType, MemberRole, Message, User
 from app.schemas import ChatMemberOut, ChatOut
-from app.services.serializers import message_out, user_out
+from app.services.serializers import message_brief, message_out, user_out
 from app.websocket.manager import manager
 
 
 def message_load_options():
     return (
         selectinload(Message.sender),
+        selectinload(Message.reactions),
         selectinload(Message.reply_to).selectinload(Message.sender),
     )
 
@@ -101,6 +102,14 @@ async def build_chats_out(db: AsyncSession, chats: list[Chat], me_id: int) -> li
         for msg in msgs.scalars().all():
             last_by_chat[msg.chat_id] = msg
 
+    pinned_ids = [c.pinned_message_id for c in chats if c.pinned_message_id]
+    pinned_by_id: dict[int, Message] = {}
+    if pinned_ids:
+        pres = await db.execute(
+            select(Message).options(selectinload(Message.sender)).where(Message.id.in_(pinned_ids))
+        )
+        pinned_by_id = {m.id: m for m in pres.scalars().all()}
+
     unread_res = await db.execute(
         select(Message.chat_id, func.count(Message.id))
         .join(
@@ -127,7 +136,11 @@ async def build_chats_out(db: AsyncSession, chats: list[Chat], me_id: int) -> li
         peer = None
         title = chat.title or ""
         avatar = chat.avatar_url
-        if chat.type == ChatType.PRIVATE:
+        is_saved = chat.type == ChatType.PRIVATE and chat.private_key == _private_key(me_id, me_id)
+        if is_saved:
+            title = "Saved Messages"
+            avatar = None
+        elif chat.type == ChatType.PRIVATE:
             peer_member = others[0] if others else None
             if peer_member is not None:
                 peer = user_out(peer_member.user)
@@ -135,6 +148,7 @@ async def build_chats_out(db: AsyncSession, chats: list[Chat], me_id: int) -> li
                 avatar = peer.avatar_url
             else:
                 title = "Deleted account"
+        pinned = pinned_by_id.get(chat.pinned_message_id) if chat.pinned_message_id else None
         read_positions = [m.last_read_message_id for m in others if m.last_read_message_id]
         last = last_by_chat.get(chat.id)
         result.append(
@@ -155,6 +169,8 @@ async def build_chats_out(db: AsyncSession, chats: list[Chat], me_id: int) -> li
                 unread_count=unread_by_chat.get(chat.id, 0),
                 last_read_message_id=me.last_read_message_id,
                 others_read_up_to=max(read_positions) if read_positions else None,
+                pinned_message=message_brief(pinned) if pinned and not pinned.deleted else None,
+                is_saved=is_saved,
             )
         )
 
@@ -200,6 +216,23 @@ async def broadcast_chat(
 def _private_key(a: int, b: int) -> str:
     lo, hi = sorted((a, b))
     return f"{lo}:{hi}"
+
+
+async def get_or_create_saved_chat(db: AsyncSession, me: User) -> Chat:
+    """"Saved Messages": a private chat whose only member is you."""
+    key = _private_key(me.id, me.id)
+    existing = (await db.execute(select(Chat).where(Chat.private_key == key))).scalar_one_or_none()
+    if existing is not None:
+        return existing
+    chat = Chat(type=ChatType.PRIVATE.value, private_key=key, created_by_id=me.id)
+    chat.members = [ChatMember(user_id=me.id, role=MemberRole.MEMBER.value)]
+    db.add(chat)
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        return (await db.execute(select(Chat).where(Chat.private_key == key))).scalar_one()
+    return chat
 
 
 async def get_or_create_private_chat(db: AsyncSession, me: User, other_id: int) -> tuple[Chat, bool]:

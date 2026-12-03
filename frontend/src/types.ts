@@ -54,7 +54,13 @@ export interface MessageBrief {
   deleted: boolean
 }
 
-export type FileType = 'image' | 'file' | 'sticker'
+export type FileType = 'image' | 'video' | 'audio' | 'voice' | 'file' | 'sticker'
+
+export interface Reaction {
+  emoji: string
+  count: number
+  user_ids: number[]
+}
 
 export interface StickerItem {
   id: number
@@ -85,6 +91,10 @@ export interface Message {
   file_name: string | null
   file_size: number | null
   sticker_id: number | null
+  duration: number | null
+  forward_from_user_id: number | null
+  forward_from_name: string | null
+  reactions: Reaction[]
   created_at: string
   edited_at: string | null
   deleted: boolean
@@ -118,6 +128,8 @@ export interface Chat {
   unread_count: number
   last_read_message_id: number | null
   others_read_up_to: number | null
+  pinned_message: MessageBrief | null
+  is_saved: boolean
 }
 
 export interface TokenResponse {
@@ -169,6 +181,7 @@ export type ServerEvent =
   | { type: 'message_new'; data: { message: Message } }
   | { type: 'message_edited'; data: { message: Message } }
   | { type: 'message_deleted'; data: { chat_id: number; message_id: number } }
+  | { type: 'message_reactions'; data: { chat_id: number; message_id: number; reactions: Reaction[] } }
   | { type: 'messages_read'; data: ReadReceipt }
   | { type: 'typing'; data: { chat_id: number; user_id: number; display_name: string } }
   | { type: 'user_online'; data: Presence }

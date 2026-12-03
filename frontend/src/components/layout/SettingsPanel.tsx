@@ -4,7 +4,10 @@ import { useAuthStore } from '../../store/auth'
 import { useUiStore, type SettingsPage } from '../../store/ui'
 import { prettyPhone } from '../../utils/countries'
 import Avatar from '../Avatar'
-import { BellIcon, BrushIcon, FolderIcon, GearIcon, LaptopIcon, LockIcon, LogoutIcon, PersonCircleIcon, StickerIcon } from '../Icons'
+import { BellIcon, BookmarkIcon, BrushIcon, FolderIcon, GearIcon, LaptopIcon, LockIcon, LogoutIcon, PersonCircleIcon, StickerIcon } from '../Icons'
+import { useNavigate } from 'react-router-dom'
+import { chatsApi } from '../../api'
+import { useChatsStore } from '../../store/chats'
 import { IconTile, Row } from '../settings/ui'
 
 /** Left-panel Settings list; pages open on the right. */
@@ -13,6 +16,13 @@ export default function SettingsPanel() {
   const logout = useAuthStore((s) => s.logout)
   const { settingsPage, openSettings } = useUiStore()
   const [sessions, setSessions] = useState<number | null>(null)
+  const navigate = useNavigate()
+  const openSaved = async () => {
+    const chat = await chatsApi.openSaved()
+    useChatsStore.getState().upsert(chat)
+    useUiStore.getState().setLeftTab('chats')
+    navigate(`/c/${chat.id}`)
+  }
 
   useEffect(() => {
     sessionsApi.list().then((s) => setSessions(s.length)).catch(() => setSessions(null))
@@ -54,6 +64,7 @@ export default function SettingsPanel() {
 
         <div className="card mt-3 !bg-transparent [&>*]:rounded-xl">
           {item('profile', 'My Profile', 'bg-rose-500', <PersonCircleIcon width={20} height={20} />)}
+          <Row icon={<IconTile bg="bg-brand-500"><BookmarkIcon width={18} height={18} /></IconTile>} label="Saved Messages" onClick={() => void openSaved()} />
         </div>
         <div className="card mt-3 !bg-transparent [&>*]:rounded-xl">
           {item('general', 'General', 'bg-slate-500', <GearIcon width={18} height={18} />)}

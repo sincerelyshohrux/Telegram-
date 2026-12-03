@@ -33,13 +33,13 @@ function ChatItem({ chat, myId, active, onClick }: Props) {
         active ? 'bg-brand-500 text-white' : 'text-slate-900 hover:bg-slate-100 dark:text-slate-100 dark:hover:bg-night-700'
       }`}
     >
-      <Avatar id={chat.id} name={chat.title} url={chat.avatar_url} size={54} online={!!peerOnline} group={chat.type === 'group'} />
+      <Avatar id={chat.id} name={chat.title} url={chat.avatar_url} size={54} online={!!peerOnline} group={chat.type === 'group'} saved={chat.is_saved} />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           {chat.type === 'group' && <UsersIcon width={15} height={15} className={`shrink-0 ${sub}`} />}
           <span className="truncate font-semibold">{chat.title}</span>
           <span className={`ml-auto flex shrink-0 items-center gap-1 text-xs ${sub}`}>
-            {mine && <Ticks read={read} className={active ? 'text-white' : 'text-brand-500'} />}
+            {mine && !chat.is_saved && <Ticks read={read} className={active ? 'text-white' : 'text-brand-500'} />}
             {last ? formatChatListTime(last.created_at) : ''}
           </span>
         </div>

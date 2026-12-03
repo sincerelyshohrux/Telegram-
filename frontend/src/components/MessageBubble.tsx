@@ -4,7 +4,8 @@ import { useSettings } from '../store/settings'
 import type { Message } from '../types'
 import { formatFileSize, formatTime, messagePreview } from '../utils/format'
 import Avatar from './Avatar'
-import { ChevronDownIcon, CopyIcon, DownloadIcon, EditIcon, FileIcon, ReplyIcon, Ticks, TrashIcon } from './Icons'
+import { ChevronDownIcon, CopyIcon, DownloadIcon, EditIcon, FileIcon, ForwardIcon, PinIcon, ReplyIcon, Ticks, TrashIcon } from './Icons'
+import { AudioPlayer, VoicePlayer } from './MediaPlayers'
 
 interface Props {
   message: Message
@@ -20,8 +21,16 @@ interface Props {
   onJump: (messageId: number) => void
   onOpenImage: (url: string) => void
   onOpenSticker: (stickerId: number) => void
+  myId: number
+  canPin: boolean
+  isPinned: boolean
+  onReact: (m: Message, emoji: string | null) => void
+  onForward: (m: Message) => void
+  onPin: (m: Message, pin: boolean) => void
   onOpenUser: (userId: number) => void
 }
+
+export const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🔥', '🎉', '👎']
 
 const URL_RE = /(https?:\/\/[^\s<]+[^\s<.,:;"')\]!?])/g
 
@@ -100,6 +109,8 @@ function MessageBubble(props: Props) {
   const isImage = m.file_type === 'image' && m.file_url
   const imageOnly = isImage && !m.text && !m.reply_to
   const isSticker = m.file_type === 'sticker' && !!m.file_url
+  const isVideo = m.file_type === 'video' && !!m.file_url
+  const myReaction = m.reactions.find((r) => r.user_ids.includes(props.myId))?.emoji ?? null
   // Stickers and emoji-only messages are drawn without a bubble, like Telegram
   const bare = isSticker || big
   const onDark = imageOnly || bare
@@ -139,11 +150,23 @@ function MessageBubble(props: Props) {
             e.preventDefault()
             setMenuOpen(true)
           }}
+          onDoubleClick={(e) => {
+            // Double-click = quick reaction, like Telegram Desktop
+            if ((e.target as HTMLElement).closest('button, a, audio, video')) return
+            window.getSelection()?.removeAllRanges()
+            props.onReact(m, myReaction === '❤️' ? null : '❤️')
+          }}
         >
           {showName && isGroup && !mine && m.sender && (
             <button className={`mb-0.5 block text-sm font-semibold text-brand-500 ${bare ? 'rounded-full bg-white/90 px-2 dark:bg-night-800/90' : ''}`} onClick={() => props.onOpenUser(m.sender!.id)}>
               {m.sender.display_name}
             </button>
+          )}
+
+          {m.forward_from_name && (
+            <p className={`mb-0.5 text-[13px] text-brand-600 dark:text-brand-400 ${bare ? 'rounded-full bg-white/90 px-2 dark:bg-night-800/90' : ''} ${imageOnly ? 'px-3 pt-1.5' : ''}`}>
+              Forwarded from <span className="font-semibold">{m.forward_from_name}</span>
+            </p>
           )}
 
           {m.reply_to && (
@@ -184,6 +207,16 @@ function MessageBubble(props: Props) {
             </div>
           )}
 
+          {isVideo && (
+            <div className="-mx-3 mb-1 mt-0.5">
+              <video src={m.file_url!} controls preload="metadata" playsInline className="max-h-[360px] w-full min-w-[220px] max-w-[420px] bg-black" />
+            </div>
+          )}
+          {m.file_type === 'voice' && m.file_url && (
+            <VoicePlayer url={m.file_url} duration={m.duration} seed={m.id} mine={mine} />
+          )}
+          {m.file_type === 'audio' && m.file_url && <AudioPlayer url={m.file_url} name={m.file_name} />}
+
           {m.file_type === 'file' && (
             <button onClick={download} className="my-1 flex max-w-full items-center gap-3 text-left" disabled={downloading}>
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-500 text-white">
@@ -206,6 +239,28 @@ function MessageBubble(props: Props) {
           )}
         </div>
 
+        {m.reactions.length > 0 && (
+          <div className={`mt-1 flex flex-wrap gap-1 ${mine ? 'justify-end' : ''}`}>
+            {m.reactions.map((r) => {
+              const mineR = r.user_ids.includes(props.myId)
+              return (
+                <button
+                  key={r.emoji}
+                  onClick={() => props.onReact(m, mineR ? null : r.emoji)}
+                  className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-sm shadow-sm transition ${
+                    mineR ? 'bg-brand-500 text-white' : 'bg-white/90 text-slate-700 hover:bg-white dark:bg-night-700/90 dark:text-slate-200'
+                  }`}
+                  aria-label={`${r.emoji} ${r.count}`}
+                  aria-pressed={mineR}
+                >
+                  <span>{r.emoji}</span>
+                  <span className="text-xs font-semibold">{r.count}</span>
+                </button>
+              )
+            })}
+          </div>
+        )}
+
         <button
           className={`absolute top-1 ${mine ? '-left-8' : '-right-8'} flex h-7 w-7 items-center justify-center rounded-full bg-black/20 text-white opacity-0 transition group-hover:opacity-100 max-sm:opacity-60`}
           onClick={() => setMenuOpen((v) => !v)}
@@ -215,16 +270,33 @@ function MessageBubble(props: Props) {
         </button>
 
         {menuOpen && (
-          <div className={`absolute z-20 mt-1 w-44 overflow-hidden rounded-xl bg-white py-1 text-slate-800 shadow-xl ring-1 ring-black/5 dark:bg-night-700 dark:text-slate-100 ${mine ? 'right-0' : 'left-0'}`}>
+          <div className={`absolute z-20 mt-1 w-56 overflow-hidden rounded-xl bg-white py-1 text-slate-800 shadow-xl ring-1 ring-black/5 dark:bg-night-700 dark:text-slate-100 ${mine ? 'right-0' : 'left-0'}`}>
+            <div className="flex justify-between border-b border-slate-100 px-2 pb-1.5 pt-0.5 dark:border-night-600">
+              {QUICK_REACTIONS.map((e) => (
+                <button key={e} onClick={() => { setMenuOpen(false); props.onReact(m, myReaction === e ? null : e) }}
+                  className={`flex h-8 w-6 items-center justify-center rounded-full text-lg transition hover:scale-125 ${myReaction === e ? 'bg-brand-500/20' : ''}`}
+                  aria-label={`React ${e}`}>
+                  {e}
+                </button>
+              ))}
+            </div>
             <button className="menu-item text-sm" onClick={() => { setMenuOpen(false); props.onReply(m) }}>
               <ReplyIcon width={18} height={18} /> Reply
             </button>
+            <button className="menu-item text-sm" onClick={() => { setMenuOpen(false); props.onForward(m) }}>
+              <ForwardIcon width={18} height={18} /> Forward
+            </button>
+            {props.canPin && (
+              <button className="menu-item text-sm" onClick={() => { setMenuOpen(false); props.onPin(m, !props.isPinned) }}>
+                <PinIcon width={18} height={18} /> {props.isPinned ? 'Unpin' : 'Pin'}
+              </button>
+            )}
             {m.text && (
               <button className="menu-item text-sm" onClick={copy}>
                 <CopyIcon width={18} height={18} /> Copy text
               </button>
             )}
-            {(m.file_type === 'image' || m.file_type === 'file') && (
+            {(m.file_type === 'image' || m.file_type === 'file' || m.file_type === 'video' || m.file_type === 'audio' || m.file_type === 'voice') && (
               <button className="menu-item text-sm" onClick={() => { setMenuOpen(false); void download() }}>
                 <DownloadIcon width={18} height={18} /> Download
               </button>

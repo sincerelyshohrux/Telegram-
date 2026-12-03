@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException, Query, status
 
 from app.core.deps import CurrentUser, DbSession
 from app.models import Sticker
-from app.schemas import MessageCreate, MessageOut, MessagePage, MessageUpdate
+from app.schemas import ForwardRequest, MessageCreate, MessageOut, MessagePage, MessageUpdate, PinRequest, ReactionSet
 from app.services import chat_service, message_service
 
 router = APIRouter(prefix="/api", tags=["messages"])
@@ -53,6 +53,25 @@ async def send_message(chat_id: int, data: MessageCreate, db: DbSession, user: C
         reply_to_id=data.reply_to_id,
         sticker=sticker,
     )
+
+
+@router.put("/messages/{message_id}/reaction", response_model=MessageOut)
+async def react(message_id: int, data: ReactionSet, db: DbSession, user: CurrentUser) -> MessageOut:
+    """Set your reaction (sending the same emoji again, or null, removes it)."""
+    return await message_service.set_reaction(db, message_id, user, data.emoji)
+
+
+@router.post("/messages/forward", response_model=list[MessageOut], status_code=status.HTTP_201_CREATED)
+async def forward(data: ForwardRequest, db: DbSession, user: CurrentUser) -> list[MessageOut]:
+    _, target = await chat_service.require_member(db, data.to_chat_id, user.id)
+    return await message_service.forward_messages(db, user, data.message_ids, target)
+
+
+@router.post("/chats/{chat_id}/pin", status_code=status.HTTP_204_NO_CONTENT)
+async def pin(chat_id: int, data: PinRequest, db: DbSession, user: CurrentUser) -> None:
+    chat, membership = await chat_service.require_member(db, chat_id, user.id)
+    await message_service.set_pinned(db, chat, membership, data.message_id)
+    await chat_service.broadcast_chat(db, chat_id, "chat_updated")
 
 
 @router.patch("/messages/{message_id}", response_model=MessageOut)
