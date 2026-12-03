@@ -1,10 +1,18 @@
 from app.models import Message, User
 from app.schemas import MessageBrief, MessageOut, UserBrief, UserOut
+from app.schemas.user import PrivacySettings
 from app.websocket.manager import manager
 
 
 def user_out(user: User, *, include_phone: bool = False) -> UserOut:
-    """Public profile; the phone number is only shown to its owner."""
+    """Profile as others see it, honouring privacy settings.
+
+    `include_phone=True` means the viewer is the user themself: everything is shown,
+    including their privacy settings.
+    """
+    is_self = include_phone
+    hide_last_seen = user.last_seen_privacy == "nobody" and not is_self
+    show_phone = is_self or user.phone_privacy == "everybody"
     return UserOut(
         id=user.id,
         username=user.username,
@@ -13,9 +21,10 @@ def user_out(user: User, *, include_phone: bool = False) -> UserOut:
         display_name=user.display_name,
         avatar_url=user.avatar_url,
         bio=user.bio or "",
-        last_seen_at=user.last_seen_at,
-        is_online=manager.is_online(user.id),
-        phone=user.phone if include_phone else None,
+        last_seen_at=None if hide_last_seen else user.last_seen_at,
+        is_online=False if hide_last_seen else manager.is_online(user.id),
+        phone=user.phone if show_phone else None,
+        privacy=PrivacySettings(last_seen=user.last_seen_privacy, phone=user.phone_privacy) if is_self else None,
     )
 
 

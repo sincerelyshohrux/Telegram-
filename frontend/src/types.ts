@@ -11,7 +11,37 @@ export interface User extends UserBrief {
   bio: string
   last_seen_at: string | null
   is_online: boolean
-  phone: string | null // only present for yourself
+  phone: string | null // yourself, or when the owner shares it
+  privacy: PrivacySettings | null // only for yourself
+}
+
+export type PrivacyValue = 'everybody' | 'nobody'
+
+export interface PrivacySettings {
+  last_seen: PrivacyValue
+  phone: PrivacyValue
+}
+
+export interface ChatFolder {
+  id: number
+  name: string
+  position: number
+  include_private: boolean
+  include_groups: boolean
+  exclude_read: boolean
+  chat_ids: number[]
+}
+
+export type FolderInput = Omit<ChatFolder, 'id' | 'position'>
+
+export interface Session {
+  id: string
+  device: string
+  ip: string
+  started_at: string
+  last_active_at: string
+  is_current: boolean
+  is_online: boolean
 }
 
 export interface MessageBrief {
@@ -129,3 +159,5 @@ export type ServerEvent =
   | { type: 'chat_updated'; data: Chat }
   | { type: 'chat_removed'; data: { chat_id: number } }
   | { type: 'login_code'; data: { code: string; phone: string } }
+  | { type: 'folders_updated'; data: ChatFolder[] }
+  | { type: 'session_terminated'; data: Record<string, never> }

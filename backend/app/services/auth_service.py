@@ -1,4 +1,5 @@
-from datetime import timedelta
+import uuid
+from datetime import datetime, timedelta
 
 from fastapi import HTTPException, status
 from sqlalchemy import func, select, update
@@ -26,12 +27,32 @@ from app.services.sms import get_sms_provider
 from app.websocket.manager import manager
 
 
-async def issue_tokens(db: AsyncSession, user: User) -> TokenResponse:
+async def issue_tokens(
+    db: AsyncSession,
+    user: User,
+    *,
+    device: str = "",
+    ip: str = "",
+    session_id: str | None = None,
+    session_started_at: datetime | None = None,
+) -> TokenResponse:
+    """Create a refresh token (new session unless session_id is given) and an access token."""
     raw = generate_refresh_token()
-    db.add(RefreshToken(user_id=user.id, token_hash=hash_token(raw), expires_at=refresh_token_expiry()))
+    sid = session_id or str(uuid.uuid4())
+    db.add(
+        RefreshToken(
+            user_id=user.id,
+            token_hash=hash_token(raw),
+            session_id=sid,
+            device=device,
+            ip=ip,
+            expires_at=refresh_token_expiry(),
+            session_started_at=session_started_at or utcnow(),
+        )
+    )
     await db.commit()
     return TokenResponse(
-        access_token=create_access_token(user.id),
+        access_token=create_access_token(user.id, sid),
         refresh_token=raw,
         user=user_out(user, include_phone=True),
     )
@@ -130,15 +151,17 @@ async def verify_login_code(db: AsyncSession, phone: str, code: str) -> None:
     await db.commit()
 
 
-async def sign_in(db: AsyncSession, phone: str, code: str) -> SignInResponse:
+async def sign_in(db: AsyncSession, phone: str, code: str, device: str = "", ip: str = "") -> SignInResponse:
     await verify_login_code(db, phone, code)
     user = await get_user_by_phone(db, phone)
     if user is None:
         return SignInResponse(status="signup_required", signup_token=create_signup_token(phone))
-    return SignInResponse(status="ok", auth=await issue_tokens(db, user))
+    return SignInResponse(status="ok", auth=await issue_tokens(db, user, device=device, ip=ip))
 
 
-async def sign_up(db: AsyncSession, signup_token: str, first_name: str, last_name: str) -> TokenResponse:
+async def sign_up(
+    db: AsyncSession, signup_token: str, first_name: str, last_name: str, device: str = "", ip: str = ""
+) -> TokenResponse:
     try:
         phone = decode_signup_token(signup_token)
     except TokenError as e:
@@ -157,10 +180,10 @@ async def sign_up(db: AsyncSession, signup_token: str, first_name: str, last_nam
         await db.rollback()
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This number is already registered") from e
     await db.refresh(user)
-    return await issue_tokens(db, user)
+    return await issue_tokens(db, user, device=device, ip=ip)
 
 
-async def rotate_refresh_token(db: AsyncSession, raw_token: str) -> TokenResponse:
+async def rotate_refresh_token(db: AsyncSession, raw_token: str, device: str = "", ip: str = "") -> TokenResponse:
     res = await db.execute(select(RefreshToken).where(RefreshToken.token_hash == hash_token(raw_token)))
     token = res.scalar_one_or_none()
     invalid = HTTPException(
@@ -169,11 +192,9 @@ async def rotate_refresh_token(db: AsyncSession, raw_token: str) -> TokenRespons
     if token is None:
         raise invalid
     if token.revoked:
-        # Reuse of a rotated token: possible theft — revoke every session of this user
-        await db.execute(
-            update(RefreshToken).where(RefreshToken.user_id == token.user_id).values(revoked=True)
-        )
-        await db.commit()
+        # An old token of this login was used again (possible theft, or a terminated
+        # device retrying): end that whole session, but leave the user's other devices alone
+        await revoke_session(db, token.user_id, token.session_id)
         raise invalid
     if token.expires_at <= utcnow():
         raise invalid
@@ -181,12 +202,27 @@ async def rotate_refresh_token(db: AsyncSession, raw_token: str) -> TokenRespons
     if user is None:
         raise invalid
     token.revoked = True
-    return await issue_tokens(db, user)  # commits both changes
+    return await issue_tokens(  # commits both changes
+        db,
+        user,
+        device=device or token.device,
+        ip=ip or token.ip,
+        session_id=token.session_id,
+        session_started_at=token.session_started_at,
+    )
 
 
-async def revoke_refresh_token(db: AsyncSession, raw_token: str, user_id: int | None = None) -> None:
-    stmt = update(RefreshToken).where(RefreshToken.token_hash == hash_token(raw_token))
-    if user_id is not None:
-        stmt = stmt.where(RefreshToken.user_id == user_id)
-    await db.execute(stmt.values(revoked=True))
+async def revoke_session(db: AsyncSession, user_id: int, session_id: str) -> bool:
+    """Revoke every token of a session. Returns False if nothing was active."""
+    res = await db.execute(
+        update(RefreshToken)
+        .where(
+            RefreshToken.user_id == user_id,
+            RefreshToken.session_id == session_id,
+            RefreshToken.revoked.is_(False),
+        )
+        .values(revoked=True)
+    )
     await db.commit()
+    await manager.close_session(user_id, session_id)
+    return (res.rowcount or 0) > 0

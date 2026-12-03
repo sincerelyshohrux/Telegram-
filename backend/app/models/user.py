@@ -20,6 +20,11 @@ class User(Base):
     display_name: Mapped[str] = mapped_column(String(129), nullable=False)
     bio: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
     avatar_url: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    # Privacy: "everybody" or "nobody"
+    last_seen_privacy: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="everybody", server_default="everybody"
+    )
+    phone_privacy: Mapped[str] = mapped_column(String(16), nullable=False, default="nobody", server_default="nobody")
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)
     last_seen_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
 

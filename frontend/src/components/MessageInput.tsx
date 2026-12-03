@@ -5,6 +5,7 @@ import { wsSend } from '../hooks/useWebSocket'
 import { useAuthStore } from '../store/auth'
 import { useChatsStore } from '../store/chats'
 import { useMessagesStore } from '../store/messages'
+import { useSettings } from '../store/settings'
 import type { Message } from '../types'
 import { formatFileSize, messagePreview } from '../utils/format'
 import { CloseIcon, EditIcon, FileIcon, PaperclipIcon, ReplyIcon, SendIcon } from './Icons'
@@ -165,7 +166,9 @@ export default function MessageInput(props: Props) {
   }
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+    const sendWithEnter = useSettings.getState().sendWithEnter
+    const wantsSend = sendWithEnter ? !e.shiftKey : e.ctrlKey || e.metaKey
+    if (e.key === 'Enter' && wantsSend && !e.nativeEvent.isComposing) {
       e.preventDefault()
       void send()
     } else if (e.key === 'Escape') {

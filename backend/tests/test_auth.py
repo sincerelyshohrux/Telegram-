@@ -82,8 +82,18 @@ def test_refresh_rotates_and_detects_reuse(client, make_user):
     assert r1.status_code == 200
     new_refresh = r1.json()["refresh_token"]
     assert new_refresh != u["refresh"]
+    # reusing the rotated token ends this session (both tokens stop working)...
     assert client.post("/api/auth/refresh", json={"refresh_token": u["refresh"]}).status_code == 401
     assert client.post("/api/auth/refresh", json={"refresh_token": new_refresh}).status_code == 401
+
+
+def test_token_reuse_does_not_kill_other_devices(client, make_user):
+    u = make_user("cora")
+    other = login_with_phone(client, u["phone"])["auth"]
+    client.post("/api/auth/refresh", json={"refresh_token": u["refresh"]})
+    assert client.post("/api/auth/refresh", json={"refresh_token": u["refresh"]}).status_code == 401
+    me = client.get("/api/auth/me", headers={"Authorization": f"Bearer {other['access_token']}"})
+    assert me.status_code == 200
 
 
 def test_logout_revokes_refresh_token(client, make_user):

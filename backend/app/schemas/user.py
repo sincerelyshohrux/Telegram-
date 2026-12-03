@@ -1,5 +1,6 @@
 import re
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -36,13 +37,22 @@ class UserBrief(BaseModel):
     avatar_url: str | None = None
 
 
+PrivacyValue = Literal["everybody", "nobody"]
+
+
+class PrivacySettings(BaseModel):
+    last_seen: PrivacyValue = "everybody"
+    phone: PrivacyValue = "nobody"
+
+
 class UserOut(UserBrief):
     first_name: str
     last_name: str = ""
     bio: str = ""
     last_seen_at: datetime | None = None
     is_online: bool = False
-    phone: str | None = None  # only included for yourself
+    phone: str | None = None  # yourself, or when the owner shares it with everybody
+    privacy: PrivacySettings | None = None  # only for yourself
 
 
 class UserUpdate(BaseModel):
@@ -80,6 +90,11 @@ class UserUpdate(BaseModel):
         if not v.strip().lstrip("@"):
             return ""
         return normalize_username(v)
+
+
+class PrivacyUpdate(BaseModel):
+    last_seen: PrivacyValue | None = None
+    phone: PrivacyValue | None = None
 
 
 class UsernameCheck(BaseModel):

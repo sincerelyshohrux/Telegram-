@@ -2,11 +2,14 @@ import { useEffect } from 'react'
 import { refreshAccessToken, tokens } from '../api/client'
 import { useAuthStore } from '../store/auth'
 import { useChatsStore } from '../store/chats'
+import { useFoldersStore } from '../store/folders'
 import { useMessagesStore } from '../store/messages'
+import { notifyMessage } from '../utils/notify'
 import { useUiStore } from '../store/ui'
 import type { ServerEvent } from '../types'
 
 const WS_UNAUTHORIZED = 4401
+const WS_SESSION_TERMINATED = 4403
 const PING_INTERVAL = 25_000
 const MAX_BACKOFF = 15_000
 
@@ -42,11 +45,21 @@ function handleEvent(ev: ServerEvent) {
       const msg = ev.data.message
       messages.add(msg)
       if (msg.sender_id) chats.clearTyping(msg.chat_id, msg.sender_id)
+      const viewingIt = isViewingChat(msg.chat_id)
       if (chats.chats.some((c) => c.id === msg.chat_id)) {
-        chats.onMessage(msg, myId, isViewingChat(msg.chat_id))
+        chats.onMessage(msg, myId, viewingIt)
       } else {
         // First message of a chat we don't know yet (someone wrote to us)
         void chats.ensureChat(msg.chat_id)
+      }
+      if (msg.sender_id !== myId && !viewingIt) {
+        void chats.ensureChat(msg.chat_id).then((chat) =>
+          notifyMessage(msg, chat ?? undefined, () => {
+            useUiStore.getState().setLeftTab('chats')
+            window.history.pushState({}, '', `/c/${msg.chat_id}`)
+            window.dispatchEvent(new PopStateEvent('popstate'))
+          }),
+        )
       }
       break
     }
@@ -83,6 +96,12 @@ function handleEvent(ev: ServerEvent) {
           'Login code',
           `${ev.data.code} — someone is signing in to your account. If it wasn't you, don't share this code.`,
         )
+      break
+    case 'folders_updated':
+      useFoldersStore.getState().setAll(ev.data)
+      break
+    case 'session_terminated':
+      useAuthStore.getState().reset()
       break
     case 'chat_removed':
       chats.remove(ev.data.chat_id)
@@ -144,6 +163,10 @@ export function useWebSocket(enabled: boolean) {
         if (socket === ws) socket = null
         if (stopped) return
         setConnection('offline')
+        if (e.code === WS_SESSION_TERMINATED) {
+          useAuthStore.getState().reset()
+          return
+        }
         if (e.code === WS_UNAUTHORIZED) {
           refreshAccessToken()
             .then(() => connect())

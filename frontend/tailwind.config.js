@@ -5,25 +5,28 @@ export default {
   theme: {
     extend: {
       colors: {
+        // Accent colour comes from CSS variables so it can be changed in Appearance settings
         brand: {
-          50: '#eef7fe',
-          100: '#d8ecfc',
-          400: '#4fa9ec',
-          500: '#3390ec',
-          600: '#2b7fd4',
-          700: '#2368ae',
+          50: 'rgb(var(--brand-50) / <alpha-value>)',
+          100: 'rgb(var(--brand-100) / <alpha-value>)',
+          400: 'rgb(var(--brand-400) / <alpha-value>)',
+          500: 'rgb(var(--brand-500) / <alpha-value>)',
+          600: 'rgb(var(--brand-600) / <alpha-value>)',
+          700: 'rgb(var(--brand-700) / <alpha-value>)',
         },
         bubble: {
           out: '#effdde',
-          outdark: '#2b5278',
+          outdark: 'rgb(var(--bubble-out-dark) / <alpha-value>)',
           in: '#ffffff',
           indark: '#182533',
         },
         night: {
-          900: '#0e1621',
+          950: '#0b1118',
+          900: '#10171f',
           800: '#17212b',
-          700: '#202b36',
-          600: '#2b3a4a',
+          700: '#1f2a36',
+          600: '#2a3846',
+          500: '#3a4a5b',
         },
       },
       fontFamily: {

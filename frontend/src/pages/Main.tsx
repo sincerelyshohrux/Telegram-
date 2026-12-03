@@ -2,27 +2,34 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { errorMessage } from '../api/client'
 import ChatWindow from '../components/ChatWindow'
-import Sidebar from '../components/Sidebar'
+import { CloseIcon } from '../components/Icons'
+import BottomTabs from '../components/layout/BottomTabs'
+import ChatsPanel from '../components/layout/ChatsPanel'
+import ContactsPanel from '../components/layout/ContactsPanel'
+import FolderRail from '../components/layout/FolderRail'
+import SettingsPanel from '../components/layout/SettingsPanel'
+import SettingsRouter from '../components/settings/SettingsRouter'
 import { useWebSocket } from '../hooks/useWebSocket'
 import { useAuthStore } from '../store/auth'
 import { useChatsStore } from '../store/chats'
+import { useFoldersStore } from '../store/folders'
 import { useMessagesStore } from '../store/messages'
 import { useUiStore } from '../store/ui'
-import { CloseIcon } from '../components/Icons'
 
 export default function Main() {
   const { chatId } = useParams()
   const activeChatId = chatId && /^\d+$/.test(chatId) ? Number(chatId) : null
   const fetchChats = useChatsStore((s) => s.fetch)
+  const fetchFolders = useFoldersStore((s) => s.fetch)
+  const { leftTab, settingsPage, toasts, dismissToast } = useUiStore()
   const [error, setError] = useState('')
-  const toasts = useUiStore((s) => s.toasts)
-  const dismissToast = useUiStore((s) => s.dismissToast)
 
   useWebSocket(true)
 
   useEffect(() => {
     fetchChats().catch((e) => setError(errorMessage(e, 'Could not load chats')))
-  }, [fetchChats])
+    fetchFolders().catch(() => undefined)
+  }, [fetchChats, fetchFolders])
 
   // Clear cached data when the user logs out
   useEffect(
@@ -31,29 +38,48 @@ export default function Main() {
         if (prev.status === 'authenticated' && s.status !== 'authenticated') {
           useChatsStore.getState().reset()
           useMessagesStore.getState().reset()
+          useFoldersStore.getState().reset()
+          useUiStore.setState({ leftTab: 'chats', settingsPage: null, activeFolder: null })
         }
       }),
     [],
   )
 
+  const settingsOpen = leftTab === 'settings' && settingsPage !== null
+  const showChat = !settingsOpen && activeChatId !== null && leftTab !== 'settings'
+  const rightVisible = settingsOpen || showChat
+
   return (
-    <div className="flex h-full overflow-hidden">
+    <div className="flex h-full gap-2 overflow-hidden md:p-2">
+      <FolderRail />
+
       <aside
-        className={`${activeChatId ? 'hidden md:flex' : 'flex'} h-full w-full flex-col border-r border-slate-200 bg-white dark:border-night-900 dark:bg-night-800 md:w-[340px] lg:w-[380px]`}
+        className={`${rightVisible ? 'hidden md:flex' : 'flex'} panel relative h-full w-full flex-col overflow-hidden md:w-[360px] md:rounded-2xl lg:w-[400px]`}
       >
-        <Sidebar activeChatId={activeChatId} loadError={error} />
+        {leftTab === 'chats' && <ChatsPanel activeChatId={activeChatId} loadError={error} />}
+        {leftTab === 'contacts' && <ContactsPanel />}
+        {leftTab === 'settings' && <SettingsPanel />}
+        <BottomTabs />
       </aside>
-      <main className={`${activeChatId ? 'flex' : 'hidden md:flex'} chat-bg h-full min-w-0 flex-1 flex-col`}>
-        {activeChatId ? (
-          <ChatWindow key={activeChatId} chatId={activeChatId} />
+
+      <main
+        className={`${rightVisible ? 'flex' : 'hidden md:flex'} h-full min-w-0 flex-1 flex-col overflow-hidden md:rounded-2xl ${
+          settingsOpen ? '' : 'chat-bg'
+        }`}
+      >
+        {settingsOpen ? (
+          <SettingsRouter />
+        ) : showChat ? (
+          <ChatWindow key={activeChatId} chatId={activeChatId!} />
         ) : (
           <div className="flex flex-1 items-center justify-center">
             <span className="rounded-full bg-black/25 px-4 py-1.5 text-sm font-medium text-white">
-              Select a chat to start messaging
+              {leftTab === 'settings' ? 'Choose a setting on the left' : 'Select a chat to start messaging'}
             </span>
           </div>
         )}
       </main>
+
       <div className="pointer-events-none fixed bottom-4 left-1/2 z-50 flex w-[min(92vw,380px)] -translate-x-1/2 flex-col gap-2">
         {toasts.map((t) => (
           <div key={t.id} role="status"

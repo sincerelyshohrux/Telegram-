@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, useState, type ReactNode } from 'react'
 import { messagesApi } from '../api'
+import { useSettings } from '../store/settings'
 import type { Message } from '../types'
 import { formatFileSize, formatTime, messagePreview } from '../utils/format'
 import Avatar from './Avatar'
@@ -41,8 +42,18 @@ function Linkified({ text }: { text: string }) {
   return <>{parts}</>
 }
 
+const EMOJI_ONLY = /^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\u200d|\ufe0f|\s){1,12}$/u
+
+function isBigEmoji(text: string): boolean {
+  if (!text || !EMOJI_ONLY.test(text)) return false
+  const count = [...text.replace(/\s|\u200d|\ufe0f|\p{Emoji_Modifier}/gu, '')].length
+  return count >= 1 && count <= 3
+}
+
 function MessageBubble(props: Props) {
   const { message: m, mine, isGroup, showName, showAvatar, read, highlighted } = props
+  const largeEmoji = useSettings((s) => s.largeEmoji)
+  const big = largeEmoji && !m.file_type && !m.reply_to && isBigEmoji(m.text)
   const [menuOpen, setMenuOpen] = useState(false)
   const [downloading, setDownloading] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -163,7 +174,7 @@ function MessageBubble(props: Props) {
           )}
 
           {!imageOnly && (
-            <div className="whitespace-pre-wrap break-words text-[15px] leading-snug">
+            <div className={`whitespace-pre-wrap break-words leading-snug ${big ? 'text-5xl leading-tight' : 'text-msg'}`}>
               {m.text && <Linkified text={m.text} />}
               <span className="float-right">{meta}</span>
             </div>

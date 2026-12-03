@@ -14,6 +14,12 @@ React + Vite + TypeScript + Tailwind on the frontend, PostgreSQL in Docker (SQLi
 - Realtime over WebSocket: new / edited / deleted messages, typing indicator, online status and "last seen"
 - Read receipts (✓ sent, ✓✓ read) and unread counters in the chat list
 - Infinite scroll for history (cursor pagination), search inside a chat
+- Telegram Desktop-style layout: folder rail, chat list with Contacts / Chats / Settings tabs, floating chat header
+- Chat folders (custom + recommended "Unread", "Personal", "Groups"), synced across devices
+- Settings: My Profile, General (send with Enter / Ctrl+Enter, large emoji), Notifications and Sounds
+  (browser notifications, sound), Privacy and Security (who sees your phone number and last seen),
+  Active Sessions (see and terminate logged-in devices), Appearance (dark mode, accent colour,
+  wallpaper, text size), Chat Folders
 - Light / dark theme, responsive layout (one panel at a time on phones)
 
 ## Project layout

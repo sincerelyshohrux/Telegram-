@@ -19,6 +19,19 @@ function applyTheme(theme: Theme) {
   document.documentElement.classList.toggle('dark', theme === 'dark')
 }
 
+export type LeftTab = 'contacts' | 'chats' | 'settings'
+export type SettingsPage =
+  | 'profile'
+  | 'profile-edit'
+  | 'general'
+  | 'notifications'
+  | 'privacy'
+  | 'sessions'
+  | 'appearance'
+  | 'folders'
+  | 'folder-new'
+  | `folder-${number}`
+
 export interface Toast {
   id: number
   title: string
@@ -29,6 +42,14 @@ interface UiState {
   theme: Theme
   connection: ConnectionStatus
   toasts: Toast[]
+  leftTab: LeftTab
+  settingsPage: SettingsPage | null
+  /** null = All Chats, -1 = Unread, otherwise a folder id */
+  activeFolder: number | null
+  setLeftTab: (tab: LeftTab) => void
+  openSettings: (page: SettingsPage | null) => void
+  setActiveFolder: (id: number | null) => void
+  setTheme: (theme: Theme) => void
   toggleTheme: () => void
   setConnection: (s: ConnectionStatus) => void
   pushToast: (title: string, text: string, ttlMs?: number) => void
@@ -44,16 +65,22 @@ export const useUiStore = create<UiState>((set, get) => {
     theme,
     connection: 'connecting',
     toasts: [],
-    toggleTheme: () => {
-      const next: Theme = get().theme === 'dark' ? 'light' : 'dark'
-      applyTheme(next)
+    leftTab: 'chats',
+    settingsPage: null,
+    activeFolder: null,
+    setLeftTab: (leftTab) => set({ leftTab, settingsPage: leftTab === 'settings' ? get().settingsPage : null }),
+    openSettings: (settingsPage) => set({ leftTab: 'settings', settingsPage }),
+    setActiveFolder: (activeFolder) => set({ activeFolder }),
+    setTheme: (theme) => {
+      applyTheme(theme)
       try {
-        localStorage.setItem(THEME_KEY, next)
+        localStorage.setItem(THEME_KEY, theme)
       } catch {
         /* ignore */
       }
-      set({ theme: next })
+      set({ theme })
     },
+    toggleTheme: () => get().setTheme(get().theme === 'dark' ? 'light' : 'dark'),
     setConnection: (connection) => set({ connection }),
     pushToast: (title, text, ttlMs = 60_000) => {
       const id = ++toastSeq

@@ -101,3 +101,65 @@ export function Ticks({ read, className = '' }: { read: boolean; className?: str
     </svg>
   )
 }
+
+export const ChevronRightIcon = (p: P) => (
+  <svg {...base(p)}><path d="m9 6 6 6-6 6" /></svg>
+)
+export const GearIcon = (p: P) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="12" r="3" />
+    <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+  </svg>
+)
+export const BellIcon = (p: P) => (
+  <svg {...base(p)}><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /></svg>
+)
+export const LockIcon = (p: P) => (
+  <svg {...base(p)}><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+)
+export const LaptopIcon = (p: P) => (
+  <svg {...base(p)}><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M2 20h20" /></svg>
+)
+export const BrushIcon = (p: P) => (
+  <svg {...base(p)}><path d="M18.4 2.6a2 2 0 0 1 2.9 2.9L11 15.8l-3-3z" /><path d="M8 12.8c-2 0-3.5 1.5-3.5 3.5 0 1.3-.8 2.4-2 2.7 1 1.2 2.5 2 4.2 2 2.6 0 4.8-2.1 4.8-4.7" /></svg>
+)
+export const FolderIcon = (p: P) => (
+  <svg {...base(p)}><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg>
+)
+export const FolderFilledIcon = (p: P) => (
+  <svg {...base({ ...p, fill: 'currentColor', stroke: 'none' })}>
+    <path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h3.6c.6 0 1.2.3 1.6.7L12.2 6H18.5A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z" />
+  </svg>
+)
+export const ChatsIcon = (p: P) => (
+  <svg {...base({ ...p, fill: 'currentColor', stroke: 'none' })}>
+    <path d="M10 3C5.6 3 2 6 2 9.7c0 2 1 3.8 2.7 5L4 18l3.6-1.8c.8.2 1.6.3 2.4.3 4.4 0 8-3 8-6.8S14.4 3 10 3z" />
+    <path d="M20 9.5c.1.4.1.8.1 1.2 0 4.4-4.2 7.9-9.4 8 1.3 1.3 3.3 2.1 5.4 2.1.7 0 1.3-.1 2-.2L21 22l-.6-2.7c1.5-1.1 2.4-2.6 2.4-4.3 0-2.2-1.1-4.2-2.8-5.5z" opacity=".75" />
+  </svg>
+)
+export const PersonCircleIcon = (p: P) => (
+  <svg {...base({ ...p, fill: 'currentColor', stroke: 'none' })}>
+    <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zm0 14a8 8 0 0 1-6.2-3c1.2-1.6 3.6-2.6 6.2-2.6s5 1 6.2 2.6A8 8 0 0 1 12 20z" />
+  </svg>
+)
+export const SlidersIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" />
+    <circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" />
+  </svg>
+)
+export const PlusIcon = (p: P) => (
+  <svg {...base(p)}><path d="M12 5v14M5 12h14" /></svg>
+)
+export const ComposeIcon = (p: P) => (
+  <svg {...base(p)}><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6" /><path d="M18.5 2.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z" /></svg>
+)
+export const ChatBubbleIcon = (p: P) => (
+  <svg {...base(p)}><path d="M21 12a8 8 0 0 1-11.7 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /></svg>
+)
+export const ArrowUpIcon = (p: P) => (
+  <svg {...base(p)}><path d="m6 15 6-6 6 6" /></svg>
+)
+export const ArrowDownIcon = (p: P) => (
+  <svg {...base(p)}><path d="m6 9 6 6 6-6" /></svg>
+)

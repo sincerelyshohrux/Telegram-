@@ -30,19 +30,19 @@ def _decode(token: str, expected_type: str) -> dict:
     return payload
 
 
-def create_access_token(user_id: int) -> str:
+def create_access_token(user_id: int, session_id: str) -> str:
     return _encode(
-        {"sub": str(user_id), "type": "access"},
+        {"sub": str(user_id), "sid": session_id, "type": "access"},
         timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
     )
 
 
-def decode_access_token(token: str) -> int:
-    """Return the user id stored in a valid access token or raise TokenError."""
+def decode_access_token(token: str) -> tuple[int, str]:
+    """Return (user_id, session_id) from a valid access token or raise TokenError."""
     payload = _decode(token, "access")
     try:
-        return int(payload["sub"])
-    except (TypeError, ValueError) as e:
+        return int(payload["sub"]), str(payload["sid"])
+    except (KeyError, TypeError, ValueError) as e:
         raise TokenError("Invalid token") from e
 
 

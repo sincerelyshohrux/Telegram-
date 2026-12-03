@@ -8,6 +8,7 @@ from app.config import settings
 from app.core.deps import CurrentUser, DbSession
 from app.models import User
 from app.schemas import UsernameCheck, UserOut, UserUpdate
+from app.schemas.user import PrivacyUpdate
 from app.schemas.auth import normalize_phone
 from app.schemas.user import normalize_username
 from app.services import chat_service
@@ -122,6 +123,26 @@ async def update_me(data: UserUpdate, db: DbSession, user: CurrentUser) -> UserO
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This username is already taken") from e
     await db.refresh(user)
     await _broadcast_profile(db, user)
+    return user_out(user, include_phone=True)
+
+
+@router.put("/me/privacy", response_model=UserOut)
+async def update_privacy(data: PrivacyUpdate, db: DbSession, user: CurrentUser) -> UserOut:
+    if data.last_seen is not None:
+        user.last_seen_privacy = data.last_seen
+    if data.phone is not None:
+        user.phone_privacy = data.phone
+    await db.commit()
+    await db.refresh(user)
+    await _broadcast_profile(db, user)
+    # Others should immediately see you as offline/online according to the new setting
+    contacts = await chat_service.contact_ids(db, user.id)
+    public = user_out(user)
+    await manager.send_to_users(
+        contacts,
+        "user_online" if public.is_online else "user_offline",
+        {"user_id": user.id, "is_online": public.is_online, "last_seen_at": public.last_seen_at},
+    )
     return user_out(user, include_phone=True)
 
 

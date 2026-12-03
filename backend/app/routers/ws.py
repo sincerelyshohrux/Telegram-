@@ -9,6 +9,7 @@ try:  # newer Starlette raises this when using a socket the client already close
 except ImportError:  # pragma: no cover - older Starlette
     _Disconnected = WebSocketDisconnect
 
+from app.core.deps import session_is_active
 from app.core.security import TokenError, decode_access_token
 from app.database import SessionLocal, utcnow
 from app.models import User
@@ -31,7 +32,9 @@ async def _broadcast_presence(user_id: int, online: bool) -> None:
         if not online:
             user.last_seen_at = utcnow()
             await db.commit()
-        contacts = await chat_service.contact_ids(db, user_id)
+        # Hidden "last seen & online": only your own devices get the event
+        hidden = user.last_seen_privacy == "nobody"
+        contacts = set() if hidden else await chat_service.contact_ids(db, user_id)
         data = {
             "user_id": user_id,
             "is_online": online,
@@ -66,12 +69,12 @@ async def _handle_typing(user_id: int, data: dict, last_typing: dict[int, float]
 @router.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket, token: str = Query(default="")) -> None:
     try:
-        user_id = decode_access_token(token)
+        user_id, session_id = decode_access_token(token)
     except TokenError:
         await websocket.close(code=WS_UNAUTHORIZED, reason="Unauthorized")
         return
     async with SessionLocal() as db:
-        if await db.get(User, user_id) is None:
+        if await db.get(User, user_id) is None or not await session_is_active(db, session_id):
             await websocket.close(code=WS_UNAUTHORIZED, reason="Unauthorized")
             return
 
@@ -80,7 +83,7 @@ async def websocket_endpoint(websocket: WebSocket, token: str = Query(default=""
         await websocket.send_json({"type": "connected", "data": {"user_id": user_id}})
     except (WebSocketDisconnect, _Disconnected, RuntimeError):
         return
-    first = await manager.connect(user_id, websocket)
+    first = await manager.connect(user_id, websocket, session_id)
     if first:
         await _broadcast_presence(user_id, True)
 

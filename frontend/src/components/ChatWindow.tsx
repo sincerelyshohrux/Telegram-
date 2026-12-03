@@ -287,37 +287,42 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
       onDragLeave={(e) => e.currentTarget === e.target && setDragOver(false)}
       onDrop={onDrop}
     >
-      {/* Header */}
-      <header className="z-10 flex items-center gap-2 border-b border-slate-200 bg-white px-2 py-1.5 dark:border-night-900 dark:bg-night-800 sm:px-3">
-        <button className="icon-btn md:hidden" onClick={() => navigate('/')} aria-label="Back">
-          <BackIcon />
-        </button>
-        {searchOpen ? (
-          <div className="relative flex-1">
-            <SearchIcon width={18} height={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input autoFocus value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search messages"
-              onKeyDown={(e) => e.key === 'Escape' && closeSearch()}
-              className="w-full rounded-full bg-slate-100 py-2 pl-10 pr-3 outline-none ring-brand-500 focus:ring-2 dark:bg-night-900" />
-          </div>
-        ) : (
-          <button className="flex min-w-0 flex-1 items-center gap-3 rounded-lg py-0.5 text-left"
-            onClick={() => (isGroup ? setModal({ kind: 'group' }) : chat.peer && setModal({ kind: 'user', id: chat.peer.id }))}>
-            <Avatar id={chat.id} name={chat.title} url={chat.avatar_url} size={42} group={isGroup} />
-            <div className="min-w-0">
-              <p className="truncate font-semibold leading-tight">{chat.title}</p>
-              <p className={`truncate text-sm ${statusAccent ? 'text-brand-500' : 'text-slate-500 dark:text-slate-400'}`}>{status}</p>
-            </div>
+      {/* Header: floating pills over the wallpaper, like Telegram Desktop */}
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center gap-2 p-2 sm:p-3">
+        <div className="pointer-events-auto flex min-w-0 flex-1 items-center gap-1 rounded-full border border-slate-200/80 bg-white/90 py-1 pl-1 pr-3 shadow-sm backdrop-blur dark:border-night-600 dark:bg-night-800/90 sm:max-w-md sm:flex-none">
+          <button className="icon-btn h-9 w-9 md:hidden" onClick={() => navigate('/')} aria-label="Back">
+            <BackIcon width={20} height={20} />
           </button>
-        )}
-        <button className="icon-btn" onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
-          aria-label={searchOpen ? 'Close search' : 'Search in chat'}>
-          {searchOpen ? <CloseIcon /> : <SearchIcon />}
-        </button>
+          {searchOpen ? (
+            <div className="relative flex-1 sm:w-80">
+              <SearchIcon width={18} height={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input autoFocus value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search messages"
+                onKeyDown={(e) => e.key === 'Escape' && closeSearch()}
+                className="w-full rounded-full bg-transparent py-2 pl-10 pr-3 outline-none" />
+            </div>
+          ) : (
+            <button className="flex min-w-0 flex-1 items-center gap-2.5 rounded-full text-left"
+              onClick={() => (isGroup ? setModal({ kind: 'group' }) : chat.peer && setModal({ kind: 'user', id: chat.peer.id }))}>
+              <Avatar id={chat.id} name={chat.title} url={chat.avatar_url} size={40} group={isGroup} />
+              <div className="min-w-0">
+                <p className="truncate font-semibold leading-tight">{chat.title}</p>
+                <p className={`truncate text-[13px] ${statusAccent ? 'text-brand-500' : 'text-slate-500 dark:text-slate-400'}`}>{status}</p>
+              </div>
+            </button>
+          )}
+        </div>
+        <div className="flex-1 max-sm:hidden" />
+        <div className="pointer-events-auto flex items-center rounded-full border border-slate-200/80 bg-white/90 p-1 shadow-sm backdrop-blur dark:border-night-600 dark:bg-night-800/90">
+          <button className="icon-btn h-10 w-10" onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
+            aria-label={searchOpen ? 'Close search' : 'Search in chat'}>
+            {searchOpen ? <CloseIcon width={20} height={20} /> : <SearchIcon width={20} height={20} />}
+          </button>
+        </div>
       </header>
 
       {/* Search results */}
       {searchOpen && searchQuery.trim() && (
-        <div className="scroll-thin absolute inset-x-0 top-[57px] z-20 max-h-[50%] overflow-y-auto border-b border-slate-200 bg-white shadow-lg dark:border-night-900 dark:bg-night-800">
+        <div className="scroll-thin absolute left-2 right-2 top-[68px] z-20 max-h-[50%] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-night-600 dark:bg-night-800 sm:left-3 sm:right-auto sm:w-[28rem]">
           {searching && <div className="flex justify-center py-4"><Spinner className="h-5 w-5 text-brand-500" /></div>}
           {!searching && searchResults?.length === 0 && <p className="px-4 py-4 text-sm text-slate-500">No messages found</p>}
           {!searching &&
@@ -340,7 +345,7 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
       )}
 
       {/* Messages */}
-      <div ref={scrollRef} onScroll={onScroll} className="scroll-thin flex-1 overflow-y-auto overflow-x-hidden py-2">
+      <div ref={scrollRef} onScroll={onScroll} className="scroll-thin flex-1 overflow-y-auto overflow-x-hidden pb-2 pt-[72px]">
         <div className="mx-auto flex max-w-3xl flex-col gap-0.5">
           {state.loading && state.loaded && (
             <div className="flex justify-center py-2"><Spinner className="h-5 w-5 text-white" /></div>
@@ -373,7 +378,7 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
             return (
               <Fragment key={m.id}>
                 {newDay && (
-                  <div className="sticky top-1 z-[5] my-2 flex justify-center">
+                  <div className="pointer-events-none sticky top-0 z-[5] my-2 flex justify-center">
                     <span className="rounded-full bg-black/25 px-3 py-1 text-xs font-medium text-white backdrop-blur">
                       {formatDateSeparator(m.created_at)}
                     </span>

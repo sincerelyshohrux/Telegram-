@@ -11,6 +11,10 @@ import type {
   TokenResponse,
   User,
   UsernameCheck,
+  ChatFolder,
+  FolderInput,
+  PrivacySettings,
+  Session,
 } from '../types'
 
 export const authApi = {
@@ -36,6 +40,21 @@ export const usersApi = {
     return api.post<User>('/api/users/me/avatar', form).then((r) => r.data)
   },
   deleteAvatar: () => api.delete<User>('/api/users/me/avatar').then((r) => r.data),
+  updatePrivacy: (data: Partial<PrivacySettings>) => api.put<User>('/api/users/me/privacy', data).then((r) => r.data),
+}
+
+export const foldersApi = {
+  list: () => api.get<ChatFolder[]>('/api/folders').then((r) => r.data),
+  create: (data: FolderInput) => api.post<ChatFolder>('/api/folders', data).then((r) => r.data),
+  update: (id: number, data: FolderInput) => api.put<ChatFolder>(`/api/folders/${id}`, data).then((r) => r.data),
+  remove: (id: number) => api.delete(`/api/folders/${id}`),
+  reorder: (folder_ids: number[]) => api.put<ChatFolder[]>('/api/folders/order', { folder_ids }).then((r) => r.data),
+}
+
+export const sessionsApi = {
+  list: () => api.get<Session[]>('/api/sessions').then((r) => r.data),
+  terminate: (id: string) => api.delete(`/api/sessions/${id}`),
+  terminateOthers: () => api.delete('/api/sessions'),
 }
 
 export const chatsApi = {

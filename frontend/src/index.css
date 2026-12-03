@@ -9,11 +9,11 @@ body,
 }
 
 body {
-  @apply bg-white text-slate-900 antialiased dark:bg-night-900 dark:text-slate-100;
+  @apply bg-slate-200 text-slate-900 antialiased dark:bg-night-950 dark:text-slate-100;
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Telegram-like chat background */
+/* Chat wallpapers (Appearance → Chat Wallpaper) */
 .chat-bg {
   background-color: #c8d9a8;
   background-image: radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.25) 0, transparent 40%),
@@ -22,8 +22,32 @@ body {
 }
 .dark .chat-bg {
   background-color: #0e1621;
-  background-image: radial-gradient(circle at 30% 20%, rgba(43, 82, 120, 0.25) 0, transparent 45%),
+  background-image: radial-gradient(circle at 30% 20%, rgb(var(--bubble-out-dark) / 0.25) 0, transparent 45%),
     radial-gradient(circle at 70% 80%, rgba(23, 33, 43, 0.6) 0, transparent 50%);
+}
+[data-wallpaper='ocean'] .chat-bg {
+  background-image: linear-gradient(160deg, #a7d3f2 0%, #7fb6e6 45%, #6d8fd9 100%);
+}
+.dark[data-wallpaper='ocean'] .chat-bg {
+  background-image: linear-gradient(160deg, #0f2236 0%, #13304b 50%, #1b2a4f 100%);
+}
+[data-wallpaper='sunset'] .chat-bg {
+  background-image: linear-gradient(160deg, #fbd3a5 0%, #f5a3a0 50%, #c79bd8 100%);
+}
+.dark[data-wallpaper='sunset'] .chat-bg {
+  background-image: linear-gradient(160deg, #2b1a26 0%, #3a1f30 50%, #22203f 100%);
+}
+[data-wallpaper='plain'] .chat-bg {
+  background-image: none;
+  background-color: #e6ebee;
+}
+.dark[data-wallpaper='plain'] .chat-bg {
+  background-image: none;
+  background-color: #0e1621;
+}
+
+.text-msg {
+  font-size: var(--msg-font, 15px);
 }
 
 .scroll-thin {
@@ -56,6 +80,15 @@ body {
     @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-500 transition
       hover:bg-slate-100 disabled:opacity-50 dark:text-slate-400 dark:hover:bg-night-700;
   }
+  .panel {
+    @apply bg-white dark:bg-night-800;
+  }
+  .card {
+    @apply overflow-hidden rounded-2xl bg-white dark:bg-night-700/60;
+  }
+  .section-title {
+    @apply px-4 pb-2 pt-6 text-[13px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400;
+  }
   .menu-item {
     @apply flex w-full items-center gap-3 px-4 py-2.5 text-left text-[15px] transition hover:bg-slate-100 dark:hover:bg-night-600;
   }
@@ -77,4 +110,30 @@ body {
 }
 .msg-highlight {
   animation: highlight 1.8s ease-out;
+}
+
+/* Wallpaper thumbnails in Appearance settings */
+.wallpaper-preview[data-preview='default'] {
+  background: linear-gradient(135deg, #d5e6b2 0%, #a9c98f 50%, #8fbf9a 100%);
+}
+.dark .wallpaper-preview[data-preview='default'] {
+  background: radial-gradient(circle at 30% 20%, rgb(var(--bubble-out-dark) / 0.5) 0, transparent 60%), #0e1621;
+}
+.wallpaper-preview[data-preview='ocean'] {
+  background: linear-gradient(160deg, #a7d3f2 0%, #7fb6e6 45%, #6d8fd9 100%);
+}
+.dark .wallpaper-preview[data-preview='ocean'] {
+  background: linear-gradient(160deg, #0f2236 0%, #13304b 50%, #1b2a4f 100%);
+}
+.wallpaper-preview[data-preview='sunset'] {
+  background: linear-gradient(160deg, #fbd3a5 0%, #f5a3a0 50%, #c79bd8 100%);
+}
+.dark .wallpaper-preview[data-preview='sunset'] {
+  background: linear-gradient(160deg, #2b1a26 0%, #3a1f30 50%, #22203f 100%);
+}
+.wallpaper-preview[data-preview='plain'] {
+  background: #e6ebee;
+}
+.dark .wallpaper-preview[data-preview='plain'] {
+  background: #0e1621;
 }
