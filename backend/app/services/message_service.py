@@ -121,6 +121,7 @@ async def create_message(
     stored: StoredFile | None = None,
     sticker: Sticker | None = None,
     voice_duration: int | None = None,
+    video_note: bool = False,
     silent: bool = False,
     file_type: str | None = None,
     poll: Poll | None = None,
@@ -136,7 +137,10 @@ async def create_message(
         msg.file_name = stored.original_name
         msg.file_size = stored.size
         msg.file_type = stored.kind
-        if voice_duration is not None and stored.kind in ("audio", "video"):
+        if video_note and stored.kind == "video":
+            msg.file_type = FileType.VIDEO_NOTE.value
+            msg.duration = max(0, min(voice_duration or 0, 60))
+        elif voice_duration is not None and stored.kind in ("audio", "video"):
             msg.file_type = FileType.VOICE.value
             msg.duration = max(0, min(voice_duration, 60 * 60))
     if sticker is not None:

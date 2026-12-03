@@ -242,13 +242,14 @@ export const messagesApi = {
     reply_to_id: number | null,
     onProgress?: (percent: number) => void,
     voiceDuration?: number,
+    videoNote = false,
   ) => {
     const form = new FormData()
     form.append('file', file)
     form.append('text', text)
     if (reply_to_id) form.append('reply_to_id', String(reply_to_id))
     if (voiceDuration !== undefined) {
-      form.append('voice', 'true')
+      form.append(videoNote ? 'video_note' : 'voice', 'true')
       form.append('duration', String(Math.round(voiceDuration)))
     }
     return api

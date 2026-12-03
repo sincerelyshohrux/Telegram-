@@ -26,12 +26,16 @@ async def send_file(
     text: str = Form(default="", max_length=MAX_TEXT_LENGTH),
     reply_to_id: int | None = Form(default=None),
     voice: bool = Form(default=False, description="Recorded voice message"),
-    duration: int = Form(default=0, ge=0, le=3600, description="Voice message length in seconds"),
+    duration: int = Form(default=0, ge=0, le=3600, description="Voice/video message length in seconds"),
+    video_note: bool = Form(default=False, description="Round video message (up to 60 s)"),
 ) -> MessageOut:
     """Upload an image/file and send it as a message (with an optional caption)."""
     _, membership = await chat_service.require_member(db, chat_id, user.id)
     storage = get_storage()
     stored = await storage.save(file, "files", settings.max_upload_bytes)
+    if video_note and stored.kind != "video":
+        await storage.delete(stored.key)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="A video message must be a video")
     try:
         return await message_service.create_message(
             db,
@@ -41,7 +45,8 @@ async def send_file(
             text=text.strip("\n\r "),
             reply_to_id=reply_to_id,
             stored=stored,
-            voice_duration=duration if voice else None,
+            voice_duration=duration if (voice or video_note) else None,
+            video_note=video_note,
         )
     except BaseException:
         await storage.delete(stored.key)

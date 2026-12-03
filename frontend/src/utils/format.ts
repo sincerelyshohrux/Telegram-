@@ -85,7 +85,7 @@ export function avatarColor(id: number): string {
 
 export function messagePreview(m: {
   text: string
-  file_type: 'image' | 'video' | 'audio' | 'voice' | 'file' | 'sticker' | 'poll' | null
+  file_type: 'image' | 'video' | 'audio' | 'voice' | 'file' | 'sticker' | 'poll' | 'video_note' | null
   file_name?: string | null
   deleted?: boolean
 }): string {
@@ -93,6 +93,7 @@ export function messagePreview(m: {
   if (m.file_type === 'sticker') return `${m.file_name || ''} Sticker`.trim()
   if (m.file_type === 'voice') return '🎤 Voice message'
   if (m.file_type === 'poll') return `📊 ${m.text}`
+  if (m.file_type === 'video_note') return '📹 Video message'
   if (m.file_type === 'video') return m.text ? `🎬 ${m.text}` : '🎬 Video'
   if (m.file_type === 'audio') return `🎵 ${m.file_name || 'Audio'}`
   if (m.file_type === 'image') return m.text ? `🖼 ${m.text}` : '🖼 Photo'

@@ -97,3 +97,25 @@ def test_saved_messages(client, make_user):
     send(client, a, r["id"], "note to self")
     chats = client.get("/api/chats", headers=a["headers"]).json()
     assert chats[0]["is_saved"] and chats[0]["unread_count"] == 0
+
+
+def test_video_note(client, make_user):
+    import io
+
+    a, b = make_user("alice"), make_user("bob")
+    cid = client.post("/api/chats/private", json={"user_id": b["id"]}, headers=a["headers"]).json()["id"]
+    r = client.post(
+        f"/api/chats/{cid}/files",
+        files={"file": ("note.webm", io.BytesIO(b"\x1aE\xdf\xa3fake"), "video/webm")},
+        data={"video_note": "true", "duration": "12"},
+        headers=a["headers"],
+    )
+    assert r.status_code == 201, r.text
+    assert r.json()["file_type"] == "video_note" and r.json()["duration"] == 12
+    bad = client.post(
+        f"/api/chats/{cid}/files",
+        files={"file": ("a.txt", io.BytesIO(b"hi"), "text/plain")},
+        data={"video_note": "true"},
+        headers=a["headers"],
+    )
+    assert bad.status_code == 400

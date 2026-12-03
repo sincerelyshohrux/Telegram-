@@ -60,7 +60,7 @@ export interface MessageBrief {
   deleted: boolean
 }
 
-export type FileType = 'image' | 'video' | 'audio' | 'voice' | 'file' | 'sticker' | 'poll'
+export type FileType = 'image' | 'video' | 'audio' | 'voice' | 'file' | 'sticker' | 'poll' | 'video_note'
 
 export interface Reaction {
   emoji: string

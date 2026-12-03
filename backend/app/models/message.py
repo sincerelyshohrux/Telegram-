@@ -15,6 +15,7 @@ class FileType(StrEnum):
     VOICE = "voice"
     FILE = "file"
     STICKER = "sticker"
+    VIDEO_NOTE = "video_note"  # round video message
 
 
 class Message(Base):

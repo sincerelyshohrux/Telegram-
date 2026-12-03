@@ -10,13 +10,14 @@ import { useUiStore } from '../store/ui'
 import type { Message } from '../types'
 import { formatFileSize, messagePreview } from '../utils/format'
 import EmojiPanel from './EmojiPanel'
-import { BellOffIcon, ClockIcon, CloseIcon, EditIcon, BoldIcon, CodeIcon, FileIcon, ItalicIcon, LinkIcon, MicIcon, PaperclipIcon, PollIcon, SpoilerIcon, StrikeIcon, ReplyIcon, SendIcon, SmileIcon, TrashIcon } from './Icons'
+import { BellOffIcon, ClockIcon, CloseIcon, EditIcon, BoldIcon, CodeIcon, FileIcon, ItalicIcon, LinkIcon, MicIcon, PaperclipIcon, PollIcon, SpoilerIcon, StrikeIcon, VideoNoteIcon, ReplyIcon, SendIcon, SmileIcon, TrashIcon } from './Icons'
 import { formatDuration } from '../utils/format'
 import { useStickersStore } from '../store/stickers'
 import type { StickerItem } from '../types'
 import Spinner from './Spinner'
 import { ScheduleTimeModal } from './ScheduledModal'
 import CreatePollModal from './CreatePollModal'
+import { VideoNoteRecorder } from './VideoNote'
 import { wrapSelection } from '../utils/markup'
 
 export const MAX_FILE_BYTES = 20 * 1024 * 1024
@@ -45,6 +46,7 @@ export default function MessageInput(props: Props) {
   const [formatBar, setFormatBar] = useState<{ left: number; bottom: number } | null>(null)
   const [attachMenu, setAttachMenu] = useState<false | { left: number; bottom: number }>(false)
   const [pollOpen, setPollOpen] = useState(false)
+  const [videoNoteOpen, setVideoNoteOpen] = useState(false)
   const isChannel = useChatsStore((s) => s.chats.find((c) => c.id === chatId)?.type === 'channel')
   const [schedulePick, setSchedulePick] = useState(false)
   const [error, setError] = useState('')
@@ -463,6 +465,16 @@ export default function MessageInput(props: Props) {
             placeholder={file ? 'Add a caption…' : 'Message'}
             className="scroll-thin max-h-[180px] flex-1 resize-none bg-transparent px-1 py-2 text-[15px] outline-none placeholder:text-slate-400"
           />
+          {!canSend && !editing && !sending && (
+            <button
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-brand-500 dark:text-slate-400 dark:hover:bg-night-700"
+              onClick={() => setVideoNoteOpen(true)}
+              aria-label="Record video message"
+              title="Record video message"
+            >
+              <VideoNoteIcon width={22} height={22} />
+            </button>
+          )}
           {!canSend && !editing && !sending ? (
             <button
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-brand-500 dark:text-slate-400 dark:hover:bg-night-700"
@@ -521,6 +533,10 @@ export default function MessageInput(props: Props) {
             </button>
           ))}
         </div>
+      )}
+      {videoNoteOpen && (
+        <VideoNoteRecorder chatId={chatId} replyToId={replyTo?.id ?? null} onClose={() => setVideoNoteOpen(false)}
+          onSent={(m) => { applyNewMessage(m); props.onClearReply(); props.onSent() }} />
       )}
       {pollOpen && (
         <CreatePollModal chatId={chatId} isChannel={isChannel} onClose={() => setPollOpen(false)}

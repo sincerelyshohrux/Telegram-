@@ -5,6 +5,7 @@ import type { Message } from '../types'
 import { formatFileSize, formatTime, messagePreview } from '../utils/format'
 import { nameColor } from '../utils/theme'
 import PollView from './PollView'
+import { VideoNotePlayer } from './VideoNote'
 import LinkPreviewCard from './LinkPreviewCard'
 import { FormattedText, firstUrl, stripMarkup } from '../utils/markup'
 import { defaultTranslateTarget, translateText } from '../utils/translate'
@@ -116,7 +117,8 @@ function MessageBubble(props: Props) {
   const isVideo = m.file_type === 'video' && !!m.file_url
   const myReaction = m.reactions.find((r) => r.user_ids.includes(props.myId))?.emoji ?? null
   // Stickers and emoji-only messages are drawn without a bubble, like Telegram
-  const bare = isSticker || big
+  const isVideoNote = m.file_type === 'video_note' && !!m.file_url
+  const bare = isSticker || big || isVideoNote
   const onDark = imageOnly || bare
 
   const meta = (
@@ -208,6 +210,7 @@ function MessageBubble(props: Props) {
           )}
           {imageOnly && <div className="absolute bottom-1.5 right-2 rounded-full bg-black/40 px-1.5 py-0.5">{meta}</div>}
 
+          {isVideoNote && <VideoNotePlayer url={m.file_url!} duration={m.duration} />}
           {isSticker && (
             <button className="block" onClick={() => m.sticker_id && props.onOpenSticker(m.sticker_id)} title={m.file_name ?? 'Sticker'}>
               <img src={m.file_url!} alt={m.file_name || 'Sticker'} loading="lazy" className="h-40 w-40 object-contain sm:h-44 sm:w-44" draggable={false} />
