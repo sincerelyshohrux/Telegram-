@@ -2,9 +2,9 @@ import { useAuthStore } from '../../store/auth'
 import { useChatsStore } from '../../store/chats'
 import { useUiStore, type LeftTab } from '../../store/ui'
 import Avatar from '../Avatar'
-import { ChatsIcon, PersonCircleIcon } from '../Icons'
+import { ChatsIcon, PersonCircleIcon, PhoneIcon } from '../Icons'
 
-/** Floating tab bar at the bottom of the left panel: Contacts · Chats · Settings */
+/** Floating tab bar at the bottom of the left panel: Contacts · Calls · Chats · Settings */
 export default function BottomTabs() {
   const user = useAuthStore((s) => s.user)
   const unread = useChatsStore((s) => s.chats.filter((c) => c.unread_count > 0).length)
@@ -26,8 +26,9 @@ export default function BottomTabs() {
 
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center px-4">
-      <div className="pointer-events-auto flex w-full max-w-[300px] items-center gap-1 rounded-full border border-slate-200 bg-white/90 p-1 shadow-lg backdrop-blur dark:border-night-600 dark:bg-night-700/90">
+      <div className="pointer-events-auto flex w-full max-w-[340px] items-center gap-1 rounded-full border border-slate-200 bg-white/90 p-1 shadow-lg backdrop-blur dark:border-night-600 dark:bg-night-700/90">
         {tab('contacts', 'Contacts', <PersonCircleIcon width={28} height={28} />)}
+        {tab('calls', 'Calls', <PhoneIcon width={25} height={25} />)}
         {tab(
           'chats',
           'Chats',

@@ -174,6 +174,36 @@ export interface Presence {
   last_seen_at: string | null
 }
 
+export type CallStatus = 'ringing' | 'active' | 'ended' | 'missed' | 'declined' | 'busy'
+
+export interface CallInfo {
+  id: number
+  chat_id: number | null
+  caller_id: number
+  callee_id: number
+  is_video: boolean
+  status: CallStatus
+  started_at: string
+  answered_at: string | null
+  ended_at: string | null
+  duration: number | null
+}
+
+export interface CallHistoryItem {
+  id: number
+  chat_id: number | null
+  peer: User | null
+  direction: 'incoming' | 'outgoing'
+  is_video: boolean
+  status: CallStatus
+  started_at: string
+  duration: number | null
+}
+
+export type CallSignal =
+  | { type: 'offer' | 'answer'; sdp: string }
+  | { type: 'candidate'; candidate: RTCIceCandidateInit }
+
 export type ServerEvent =
   | { type: 'connected'; data: { user_id: number } }
   | { type: 'pong'; data: Record<string, never> }
@@ -193,3 +223,9 @@ export type ServerEvent =
   | { type: 'login_code'; data: { code: string; phone: string } }
   | { type: 'folders_updated'; data: ChatFolder[] }
   | { type: 'session_terminated'; data: Record<string, never> }
+  | { type: 'call_ringing'; data: { call: CallInfo; peer: User } }
+  | { type: 'call_incoming'; data: { call: CallInfo; peer: User } }
+  | { type: 'call_accepted'; data: { call: CallInfo } }
+  | { type: 'call_signal'; data: { call_id: number; data: CallSignal } }
+  | { type: 'call_ended'; data: { call: Partial<CallInfo> & { id?: number }; reason: string; peer?: User } }
+  | { type: 'call_error'; data: { detail: string } }

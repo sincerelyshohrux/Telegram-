@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { refreshAccessToken, tokens } from '../api/client'
 import { useAuthStore } from '../store/auth'
+import { useCallStore } from '../store/call'
 import { useChatsStore } from '../store/chats'
 import { useFoldersStore } from '../store/folders'
 import { useMessagesStore } from '../store/messages'
@@ -110,6 +111,24 @@ function handleEvent(ev: ServerEvent) {
       chats.remove(ev.data.chat_id)
       messages.dropChat(ev.data.chat_id)
       break
+    case 'call_ringing':
+      useCallStore.getState().onRinging(ev.data.call, ev.data.peer)
+      break
+    case 'call_incoming':
+      useCallStore.getState().onIncoming(ev.data.call, ev.data.peer)
+      break
+    case 'call_accepted':
+      void useCallStore.getState().onAccepted(ev.data.call)
+      break
+    case 'call_signal':
+      void useCallStore.getState().onSignal(ev.data.call_id, ev.data.data)
+      break
+    case 'call_ended':
+      useCallStore.getState().onEnded(ev.data.call?.id, ev.data.reason)
+      break
+    case 'call_error':
+      useCallStore.getState().onError(ev.data.detail)
+      break
     default:
       break
   }
@@ -164,6 +183,7 @@ export function useWebSocket(enabled: boolean) {
       ws.onclose = (e) => {
         clearInterval(pingTimer)
         if (socket === ws) socket = null
+        useCallStore.getState().onSocketLost()
         if (stopped) return
         setConnection('offline')
         if (e.code === WS_SESSION_TERMINATED) {

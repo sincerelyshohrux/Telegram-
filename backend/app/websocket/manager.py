@@ -54,6 +54,9 @@ class ConnectionManager:
     def session_online(self, user_id: int, session_id: str) -> bool:
         return session_id in self._connections.get(user_id, {}).values()
 
+    def sockets_of(self, user_id: int) -> list[WebSocket]:
+        return list(self._connections.get(user_id, {}).keys())
+
     def online_user_ids(self) -> set[int]:
         return {uid for uid, s in self._connections.items() if s}
 

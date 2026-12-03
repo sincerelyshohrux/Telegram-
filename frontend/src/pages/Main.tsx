@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { errorMessage } from '../api/client'
+import CallOverlay from '../components/CallOverlay'
 import ChatWindow from '../components/ChatWindow'
 import { CloseIcon } from '../components/Icons'
 import BottomTabs from '../components/layout/BottomTabs'
+import CallsPanel from '../components/layout/CallsPanel'
 import ChatsPanel from '../components/layout/ChatsPanel'
 import ContactsPanel from '../components/layout/ContactsPanel'
 import FolderRail from '../components/layout/FolderRail'
@@ -58,6 +60,7 @@ export default function Main() {
       >
         {leftTab === 'chats' && <ChatsPanel activeChatId={activeChatId} loadError={error} />}
         {leftTab === 'contacts' && <ContactsPanel />}
+        {leftTab === 'calls' && <CallsPanel />}
         {leftTab === 'settings' && <SettingsPanel />}
         <BottomTabs />
       </aside>
@@ -79,6 +82,8 @@ export default function Main() {
           </div>
         )}
       </main>
+
+      <CallOverlay />
 
       <div className="pointer-events-none fixed bottom-4 left-1/2 z-50 flex w-[min(92vw,380px)] -translate-x-1/2 flex-col gap-2">
         {toasts.map((t) => (

@@ -19,7 +19,7 @@ function applyTheme(theme: Theme) {
   document.documentElement.classList.toggle('dark', theme === 'dark')
 }
 
-export type LeftTab = 'contacts' | 'chats' | 'settings'
+export type LeftTab = 'contacts' | 'calls' | 'chats' | 'settings'
 export type SettingsPage =
   | 'profile'
   | 'profile-edit'

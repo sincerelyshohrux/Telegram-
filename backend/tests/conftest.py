@@ -31,6 +31,9 @@ def client():
 
     asyncio.run(reset())
     manager.reset()
+    from app.services.calls import calls
+
+    calls.reset()
     with TestClient(fastapi_app) as c:
         yield c
 

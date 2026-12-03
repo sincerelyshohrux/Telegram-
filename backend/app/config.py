@@ -40,6 +40,11 @@ class Settings(BaseSettings):
     # Return the login code in the API response (local/personal use only!)
     DEV_SHOW_CODE: bool = False
 
+    # WebRTC ICE servers for calls (JSON list). Add a TURN server for calls across strict NATs, e.g.
+    # [{"urls": "stun:stun.l.google.com:19302"}, {"urls": "turn:turn.example.com:3478", "username": "u", "credential": "p"}]
+    ICE_SERVERS: str = '[{"urls": ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"]}]'
+    CALL_RING_TIMEOUT_SECONDS: int = 45
+
     # Create tables on startup without Alembic (handy for quick local runs)
     AUTO_CREATE_TABLES: bool = False
 

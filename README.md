@@ -16,8 +16,9 @@ React + Vite + TypeScript + Tailwind on the frontend, PostgreSQL in Docker (SQLi
 - Infinite scroll for history (cursor pagination), search inside a chat
 - Reactions (menu or double-click for ❤️), forward to any chat, pinned messages, Saved Messages
 - Voice messages (record in the browser), inline video and audio players
+- Voice and video calls (WebRTC, peer-to-peer) with mute / camera toggle, ringtones and a Calls tab with history
 - Emoji picker and stickers: built-in "Chatty" set, create your own sets from images, add sets from stickers others send
-- Telegram Desktop-style layout: folder rail, chat list with Contacts / Chats / Settings tabs, floating chat header
+- Telegram Desktop-style layout: folder rail, chat list with Contacts / Calls / Chats / Settings tabs, floating chat header
 - Chat folders (custom + recommended "Unread", "Personal", "Groups"), synced across devices
 - Settings: My Profile, General (send with Enter / Ctrl+Enter, large emoji), Notifications and Sounds
   (browser notifications, sound), Privacy and Security (who sees your phone number and last seen),
@@ -98,6 +99,25 @@ Chatgram on the computer by its **network address** (e.g. `http://192.168.1.10:3
 For real SMS implement `SmsProvider.send` in `backend/app/services/sms.py` for your gateway
 (Eskiz.uz, Twilio, …), set `SMS_PROVIDER` and turn `DEV_SHOW_CODE` off.
 
+## Calls
+
+Calls are peer-to-peer WebRTC; the server only relays the offer / answer / ICE candidates over
+the WebSocket and stores the call history. Two things to know:
+
+- Browsers only allow the microphone and camera on **HTTPS or `localhost`**. On the computer
+  running Docker, `http://localhost:3000` works. A phone opening `http://192.168.x.x:3000` cannot
+  use calls or voice messages; put the app behind HTTPS (for example a Caddy / nginx reverse proxy
+  with a certificate, or a tunnel such as Cloudflare Tunnel / ngrok).
+- Calls on the same network, or between most home connections, work with the default public STUN
+  server. Behind strict NATs (some mobile networks, corporate Wi-Fi) you need a **TURN** server
+  (e.g. coturn). Set it in `.env`:
+
+  ```
+  ICE_SERVERS=[{"urls":"stun:stun.l.google.com:19302"},{"urls":"turn:turn.example.com:3478","username":"user","credential":"pass"}]
+  ```
+
+An unanswered call stops ringing after `CALL_RING_TIMEOUT_SECONDS` (default 45) and shows as missed.
+
 ## Tests
 
 ```bash
@@ -125,13 +145,20 @@ Connect to `/ws?token=<access_token>`. Every message is JSON `{"type": "...", "d
 | server → client | `user_updated` | user object |
 | server → client | `chat_created`, `chat_updated` | chat object |
 | server → client | `chat_removed` | `{chat_id}` |
+| client → server | `call_start` | `{chat_id, video}` |
+| client → server | `call_accept`, `call_decline`, `call_hangup` | `{call_id}` |
+| client → server | `call_signal` | `{call_id, signal}` (SDP offer/answer or ICE candidate) |
+| server → client | `call_ringing` (caller), `call_incoming` (callee) | `{call, peer}` |
+| server → client | `call_accepted` | `{call}` |
+| server → client | `call_signal` | `{call_id, data}` |
+| server → client | `call_ended` | `{call, reason}` — `hangup`, `declined`, `busy`, `no_answer`, `missed`, `disconnected`, … |
 
 An invalid or expired token closes the socket with code `4401`; the client refreshes its token
 and reconnects automatically (with exponential backoff for network errors).
 
 ## Notes
 
-- The WebSocket registry is in memory, so run the backend with **one worker**. To scale out,
+- The WebSocket and call registries are in memory, so run the backend with **one worker**. To scale out,
   publish events through Redis pub/sub.
 - Uploaded files are served from `/uploads` with random names. To move to S3, implement the
   `Storage` protocol in `backend/app/services/storage.py` and return it from `get_storage()`.

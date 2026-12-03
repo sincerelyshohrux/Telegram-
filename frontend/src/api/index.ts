@@ -1,6 +1,7 @@
 import type { AxiosProgressEvent } from 'axios'
 import { api } from './client'
 import type {
+  CallHistoryItem,
   Chat,
   Message,
   MessagePage,
@@ -75,6 +76,11 @@ export const stickersApi = {
   deleteSticker: (stickerId: number) => api.delete<StickerSet>(`/api/stickers/stickers/${stickerId}`).then((r) => r.data),
   install: (setId: number) => api.post<StickerSet>(`/api/stickers/sets/${setId}/install`).then((r) => r.data),
   remove: (setId: number) => api.delete(`/api/stickers/sets/${setId}`),
+}
+
+export const callsApi = {
+  config: () => api.get<{ ice_servers: RTCIceServer[] }>('/api/calls/config').then((r) => r.data),
+  history: () => api.get<CallHistoryItem[]>('/api/calls').then((r) => r.data),
 }
 
 export const sessionsApi = {

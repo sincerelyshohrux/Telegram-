@@ -14,6 +14,7 @@ from app.core.security import TokenError, decode_access_token
 from app.database import SessionLocal, utcnow
 from app.models import User
 from app.services import chat_service
+from app.services.calls import calls
 from app.websocket.manager import manager
 
 logger = logging.getLogger("chatgram.ws")
@@ -105,6 +106,16 @@ async def websocket_endpoint(websocket: WebSocket, token: str = Query(default=""
                 await websocket.send_json({"type": "pong", "data": {}})
             elif etype == "typing":
                 await _handle_typing(user_id, data, last_typing)
+            elif etype == "call_start":
+                await calls.start(user_id, websocket, data.get("chat_id"), bool(data.get("video")))
+            elif etype == "call_accept":
+                await calls.accept(user_id, websocket, data.get("call_id"))
+            elif etype == "call_decline":
+                await calls.decline(user_id, data.get("call_id"))
+            elif etype == "call_hangup":
+                await calls.hangup(user_id, data.get("call_id"))
+            elif etype == "call_signal":
+                await calls.signal(user_id, websocket, data.get("call_id"), data.get("signal"))
             else:
                 await websocket.send_json(
                     {"type": "error", "data": {"detail": f"Unknown event type: {etype}"}}
@@ -118,6 +129,10 @@ async def websocket_endpoint(websocket: WebSocket, token: str = Query(default=""
         except Exception:
             pass
     finally:
+        try:
+            await calls.socket_closed(user_id, websocket)
+        except Exception:  # pragma: no cover
+            logger.exception("Failed to end calls of closed socket")
         last = await manager.disconnect(user_id, websocket)
         if last:
             await _broadcast_presence(user_id, False)

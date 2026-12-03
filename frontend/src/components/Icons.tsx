@@ -187,3 +187,24 @@ export const PlayIcon = (p: P) => (
 export const PauseIcon = (p: P) => (
   <svg {...base({ ...p, fill: 'currentColor', stroke: 'none' })}><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>
 )
+export const PhoneIcon = (p: P) => (
+  <svg {...base(p)}><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" /></svg>
+)
+export const PhoneOffIcon = (p: P) => (
+  <svg {...base(p)}><path d="M10.7 13.3a16 16 0 0 0 3.3 2.5l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-3.3-2.6M5.2 13.4A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8" /><path d="M22 2 2 22" /></svg>
+)
+export const VideoIcon = (p: P) => (
+  <svg {...base(p)}><path d="m22 8-6 4 6 4V8z" /><rect x="2" y="6" width="14" height="12" rx="2" /></svg>
+)
+export const VideoOffIcon = (p: P) => (
+  <svg {...base(p)}><path d="M16 16v1a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2m5.7 0H14a2 2 0 0 1 2 2v3.3l1 1L22 8v8" /><path d="M2 2l20 20" /></svg>
+)
+export const MicOffIcon = (p: P) => (
+  <svg {...base(p)}><path d="M2 2l20 20M18.9 13.4A7 7 0 0 0 19 12v-2M5 10v2a7 7 0 0 0 12 5M15 9.3V5a3 3 0 0 0-5.7-1.3M9 9v3a3 3 0 0 0 5.1 2.1M12 19v3" /></svg>
+)
+export const CallInIcon = (p: P) => (
+  <svg {...base(p)}><path d="M17 7 7 17M16 17H7V8" /></svg>
+)
+export const CallOutIcon = (p: P) => (
+  <svg {...base(p)}><path d="M7 17 17 7M8 7h9v9" /></svg>
+)

@@ -12,7 +12,8 @@ import type { Message } from '../types'
 import { formatDateSeparator, formatLastSeen, formatTime, isSameDay, messagePreview } from '../utils/format'
 import Avatar from './Avatar'
 import GroupInfoModal from './GroupInfoModal'
-import { BackIcon, ChevronDownIcon, CloseIcon, PinIcon, SearchIcon } from './Icons'
+import { BackIcon, ChevronDownIcon, CloseIcon, PhoneIcon, PinIcon, SearchIcon, VideoIcon } from './Icons'
+import { useCallStore } from '../store/call'
 import MessageBubble from './MessageBubble'
 import MessageInput from './MessageInput'
 import ProfileModal from './ProfileModal'
@@ -30,6 +31,7 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
   const chatsLoaded = useChatsStore((s) => s.loaded)
   const typing = useChatsStore(useShallow((s) => typingNames(s.typing, chatId)))
   const peerPresence = useChatsStore((s) => (chat?.peer ? s.presence[chat.peer.id] : undefined))
+  const startCall = useCallStore((s) => s.start)
   const onlineCount = useChatsStore(
     (s) => chat?.members.filter((m) => m.user.id !== myId && s.presence[m.user.id]?.is_online).length ?? 0,
   )
@@ -302,6 +304,7 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
 
   const items = state.items
   const canPin = chat.type !== 'group' || chat.my_role === 'admin'
+  const canCall = chat.type === 'private' && !chat.is_saved && !!chat.peer
   const pinned = chat.pinned_message
   const others = chat.others_read_up_to ?? 0
 
@@ -343,6 +346,18 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
         </div>
         <div className="flex-1 max-sm:hidden" />
         <div className="pointer-events-auto flex items-center rounded-full border border-slate-200/80 bg-white/90 p-1 shadow-sm backdrop-blur dark:border-night-600 dark:bg-night-800/90">
+          {canCall && !searchOpen && (
+            <>
+              <button className="icon-btn h-10 w-10" aria-label="Voice call" title="Call"
+                onClick={() => void startCall(chat.id, chat.peer!, false)}>
+                <PhoneIcon width={20} height={20} />
+              </button>
+              <button className="icon-btn h-10 w-10" aria-label="Video call" title="Video call"
+                onClick={() => void startCall(chat.id, chat.peer!, true)}>
+                <VideoIcon width={21} height={21} />
+              </button>
+            </>
+          )}
           <button className="icon-btn h-10 w-10" onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
             aria-label={searchOpen ? 'Close search' : 'Search in chat'}>
             {searchOpen ? <CloseIcon width={20} height={20} /> : <SearchIcon width={20} height={20} />}
