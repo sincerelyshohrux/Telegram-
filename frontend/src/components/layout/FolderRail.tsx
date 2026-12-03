@@ -19,12 +19,12 @@ export default function FolderRail() {
   const { activeFolder, setActiveFolder, setLeftTab, openSettings } = useUiStore()
 
   const items = [
-    { id: null as number | null, name: 'All Chats', icon: <ChatsIcon width={30} height={30} />, unread: chats.filter((c) => c.unread_count > 0).length },
+    { id: null as number | null, name: 'All Chats', icon: <ChatsIcon width={30} height={30} />, unread: chats.filter((c) => c.unread_count > 0 && !c.archived).length },
     ...folders.map((f) => ({
       id: f.id as number | null,
       name: f.name,
-      icon: <FolderFilledIcon width={30} height={30} />,
-      unread: chats.filter((c) => c.unread_count > 0 && chatInFolder(c, f)).length,
+      icon: f.emoji ? <span className="text-[26px] leading-[30px]">{f.emoji}</span> : <FolderFilledIcon width={30} height={30} />,
+      unread: chats.filter((c) => c.unread_count > 0 && !c.archived && chatInFolder(c, f)).length,
     })),
   ]
 

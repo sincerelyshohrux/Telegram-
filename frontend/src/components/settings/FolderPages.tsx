@@ -4,10 +4,10 @@ import { errorMessage } from '../../api/client'
 import { useChatsStore } from '../../store/chats'
 import { chatInFolder, useFoldersStore } from '../../store/folders'
 import { useUiStore } from '../../store/ui'
-import type { ChatFolder, FolderInput } from '../../types'
+import type { Chat, ChatFolder, FolderInput } from '../../types'
+import { NAME_COLORS } from '../../utils/theme'
 import Avatar from '../Avatar'
-import FloatInput from '../FloatInput'
-import { ArrowDownIcon, ArrowUpIcon, CheckIcon, CloseIcon, FolderFilledIcon, PersonCircleIcon, PlusIcon, SearchIcon, UsersIcon } from '../Icons'
+import { ArrowDownIcon, ArrowUpIcon, CheckIcon, CloseIcon, FolderFilledIcon, MegaphoneIcon, PersonCircleIcon, PlusIcon, SearchIcon, SmileIcon, UsersIcon } from '../Icons'
 import Spinner from '../Spinner'
 import { IconTile, Row, Section, SettingsPage, ToggleRow } from './ui'
 
@@ -15,17 +15,17 @@ const RECOMMENDED: { name: string; description: string; input: FolderInput }[] =
   {
     name: 'Unread',
     description: 'New messages from all chats.',
-    input: { name: 'Unread', include_private: true, include_groups: true, exclude_read: true, chat_ids: [] },
+    input: { name: 'Unread', include_private: true, include_groups: true, exclude_read: true, chat_ids: [], include_channels: false, emoji: '', color: null, excluded_chat_ids: [] },
   },
   {
     name: 'Personal',
     description: 'Only messages from personal chats.',
-    input: { name: 'Personal', include_private: true, include_groups: false, exclude_read: false, chat_ids: [] },
+    input: { name: 'Personal', include_private: true, include_groups: false, exclude_read: false, chat_ids: [], include_channels: false, emoji: '', color: null, excluded_chat_ids: [] },
   },
   {
     name: 'Groups',
     description: 'Only messages from group chats.',
-    input: { name: 'Groups', include_private: false, include_groups: true, exclude_read: false, chat_ids: [] },
+    input: { name: 'Groups', include_private: false, include_groups: true, exclude_read: false, chat_ids: [], include_channels: false, emoji: '', color: null, excluded_chat_ids: [] },
   },
 ]
 
@@ -74,8 +74,8 @@ export function FoldersPage({ onBack }: { onBack: () => void }) {
           <div key={f.id} className="flex items-center">
             <div className="min-w-0 flex-1">
               <Row
-                icon={<FolderFilledIcon width={26} height={26} className="text-slate-400" />}
-                label={f.name}
+                icon={f.emoji ? <span className="w-[26px] text-center text-xl">{f.emoji}</span> : <FolderFilledIcon width={26} height={26} className="text-slate-400" />}
+                label={f.color !== null && f.color !== undefined ? <span className="flex items-center gap-2">{f.name}<span className="h-2.5 w-2.5 rounded-full" style={{ background: NAME_COLORS[f.color].hex }} /></span> : f.name}
                 value={count(f)}
                 onClick={() => openSettings(`folder-${f.id}`)}
               />
@@ -135,8 +135,11 @@ export function FolderEditPage({ folderId, onBack }: { folderId: number | null; 
   const [includeGroups, setIncludeGroups] = useState(existing?.include_groups ?? false)
   const [excludeRead, setExcludeRead] = useState(existing?.exclude_read ?? false)
   const [chatIds, setChatIds] = useState<number[]>(existing?.chat_ids ?? [])
-  const [picking, setPicking] = useState(false)
-  const [pickQuery, setPickQuery] = useState('')
+  const [excludedIds, setExcludedIds] = useState<number[]>(existing?.excluded_chat_ids ?? [])
+  const [includeChannels, setIncludeChannels] = useState(existing?.include_channels ?? false)
+  const [emoji, setEmoji] = useState(existing?.emoji ?? '')
+  const [color, setColor] = useState<number | null>(existing?.color ?? null)
+  const [emojiOpen, setEmojiOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -148,11 +151,10 @@ export function FolderEditPage({ folderId, onBack }: { folderId: number | null; 
     )
   }
 
-  const toggleChat = (id: number) => setChatIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]))
 
   const save = async () => {
     if (!name.trim()) return setError('Enter a folder name')
-    if (!includePrivate && !includeGroups && chatIds.length === 0) return setError('Add at least one chat or chat type')
+    if (!includePrivate && !includeGroups && !includeChannels && chatIds.length === 0) return setError('Add at least one chat or chat type')
     setBusy(true)
     setError('')
     const input: FolderInput = {
@@ -161,6 +163,10 @@ export function FolderEditPage({ folderId, onBack }: { folderId: number | null; 
       include_groups: includeGroups,
       exclude_read: excludeRead,
       chat_ids: chatIds,
+      include_channels: includeChannels,
+      emoji,
+      color,
+      excluded_chat_ids: excludedIds.filter((id) => !chatIds.includes(id)),
     }
     try {
       const saved = existing ? await foldersApi.update(existing.id, input) : await foldersApi.create(input)
@@ -185,10 +191,6 @@ export function FolderEditPage({ folderId, onBack }: { folderId: number | null; 
     }
   }
 
-  const picked = chats.filter((c) => chatIds.includes(c.id))
-  const q = pickQuery.trim().toLowerCase()
-  const pickable = chats.filter((c) => !q || c.title.toLowerCase().includes(q))
-
   return (
     <SettingsPage
       title={existing ? 'Edit Folder' : 'New Folder'}
@@ -199,44 +201,51 @@ export function FolderEditPage({ folderId, onBack }: { folderId: number | null; 
         </button>
       }
     >
-      <div className="card mt-4 p-4">
-        <FloatInput label="Folder name" value={name} maxLength={24} autoFocus={!existing} onChange={(e) => setName(e.target.value)} />
+      <div className="flex justify-center pt-4">
+        <span className="flex h-24 w-24 items-center justify-center rounded-3xl bg-white text-5xl shadow-sm dark:bg-night-700"
+          style={color !== null ? { color: NAME_COLORS[color].hex } : undefined}>
+          {emoji || <FolderFilledIcon width={56} height={56} className="text-brand-500" style={color !== null ? { color: NAME_COLORS[color].hex } : undefined} />}
+        </span>
       </div>
-
-      <Section title="Included chats" footer="Choose chat types and/or individual chats that will appear in this folder.">
-        <ToggleRow icon={<IconTile bg="bg-blue-500"><PersonCircleIcon width={20} height={20} /></IconTile>} label="Private chats" checked={includePrivate} onChange={setIncludePrivate} />
-        <ToggleRow icon={<IconTile bg="bg-emerald-500"><UsersIcon width={18} height={18} /></IconTile>} label="Groups" checked={includeGroups} onChange={setIncludeGroups} />
-        {picked.map((c) => (
-          <div key={c.id} className="flex items-center gap-3 px-4 py-2">
-            <Avatar id={c.id} name={c.title} url={c.avatar_url} size={36} group={c.type === 'group'} />
-            <span className="min-w-0 flex-1 truncate">{c.title}</span>
-            <button className="icon-btn h-8 w-8" onClick={() => toggleChat(c.id)} aria-label={`Remove ${c.title}`}>
-              <CloseIcon width={16} height={16} />
+      <h3 className="section-title">Folder name</h3>
+      <div className="card relative flex items-center gap-2 p-3">
+        <input value={name} maxLength={24} autoFocus={!existing} onChange={(e) => setName(e.target.value)} placeholder="Folder Name"
+          aria-label="Folder name" className="min-w-0 flex-1 bg-transparent px-1 text-[16px] outline-none" />
+        <button className="icon-btn h-9 w-9 text-xl" aria-label="Folder icon" onClick={() => setEmojiOpen((v) => !v)}>
+          {emoji || <SmileIcon width={22} height={22} />}
+        </button>
+        {emojiOpen && (
+          <div className="absolute right-2 top-14 z-20 grid w-64 grid-cols-8 gap-1 rounded-xl bg-white p-2 shadow-xl ring-1 ring-black/5 dark:bg-night-700">
+            {FOLDER_EMOJI.map((e) => (
+              <button key={e} className="rounded-lg p-1 text-xl hover:bg-slate-100 dark:hover:bg-night-600" onClick={() => { setEmoji(e); setEmojiOpen(false) }}>{e}</button>
+            ))}
+            <button className="col-span-8 mt-1 rounded-lg py-1 text-sm text-slate-500 hover:bg-slate-100 dark:hover:bg-night-600" onClick={() => { setEmoji(''); setEmojiOpen(false) }}>
+              Default icon
             </button>
           </div>
-        ))}
-        <Row icon={<PlusIcon width={22} height={22} className="text-brand-500" />} label={<span className="text-brand-500">Add Chats</span>} onClick={() => setPicking((v) => !v)} chevron={false} />
-        {picking && (
-          <div className="px-2 pb-2">
-            <div className="relative px-2 py-2">
-              <SearchIcon width={16} height={16} className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input value={pickQuery} onChange={(e) => setPickQuery(e.target.value)} placeholder="Search chats"
-                className="w-full rounded-lg bg-slate-100 py-2 pl-9 pr-3 outline-none dark:bg-night-900" />
-            </div>
-            <div className="scroll-thin max-h-72 overflow-y-auto">
-              {pickable.map((c) => (
-                <button key={c.id} onClick={() => toggleChat(c.id)} className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-slate-100 dark:hover:bg-night-600">
-                  <Avatar id={c.id} name={c.title} url={c.avatar_url} size={36} group={c.type === 'group'} />
-                  <span className="min-w-0 flex-1 truncate">{c.title}</span>
-                  <span className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${chatIds.includes(c.id) ? 'border-brand-500 bg-brand-500 text-white' : 'border-slate-300 dark:border-night-500'}`}>
-                    {chatIds.includes(c.id) && <CheckIcon width={14} height={14} />}
-                  </span>
-                </button>
-              ))}
-              {pickable.length === 0 && <p className="px-3 py-3 text-sm text-slate-500">No chats found</p>}
-            </div>
-          </div>
         )}
+      </div>
+
+      <Section title="Included chats" footer="Choose chats or types of chats that will appear in this folder.">
+        <ToggleRow icon={<IconTile bg="bg-blue-500"><PersonCircleIcon width={20} height={20} /></IconTile>} label="Private chats" checked={includePrivate} onChange={setIncludePrivate} />
+        <ToggleRow icon={<IconTile bg="bg-emerald-500"><UsersIcon width={18} height={18} /></IconTile>} label="Groups" checked={includeGroups} onChange={setIncludeGroups} />
+        <ToggleRow icon={<IconTile bg="bg-orange-500"><MegaphoneIcon width={18} height={18} /></IconTile>} label="Channels" checked={includeChannels} onChange={setIncludeChannels} />
+        <ChatPicker chats={chats} selected={chatIds} onChange={setChatIds} label="Add Chats" />
+      </Section>
+
+      <Section title="Excluded chats" footer="Choose chats that will not appear in this folder.">
+        <ChatPicker chats={chats} selected={excludedIds} onChange={setExcludedIds} label="Add Chats" />
+      </Section>
+
+      <Section title="Folder color" footer="This color will be used for the folder's tag in the chat list.">
+        <div className="flex flex-wrap items-center gap-3 px-4 py-3">
+          {NAME_COLORS.map((c, i) => (
+            <button key={c.name} aria-label={`Folder color ${c.name}`} onClick={() => setColor(color === i ? null : i)}
+              className={`h-10 w-10 rounded-full transition ${color === i ? 'ring-2 ring-offset-2 ring-offset-white dark:ring-offset-night-700' : ''}`}
+              style={{ background: c.hex, ['--tw-ring-color' as string]: c.hex }} />
+          ))}
+          {color !== null && <button className="text-sm text-slate-500 hover:underline" onClick={() => setColor(null)}>No tag</button>}
+        </div>
       </Section>
 
       <Section footer="Hide chats without unread messages from this folder.">
@@ -250,5 +259,52 @@ export function FolderEditPage({ folderId, onBack }: { folderId: number | null; 
       )}
       {error && <p className="px-4 pt-3 text-sm text-red-500">{error}</p>}
     </SettingsPage>
+  )
+}
+
+const FOLDER_EMOJI = ['💬', '👥', '👤', '📢', '🤖', '⭐', '❤️', '💼', '🎓', '🏠', '🎮', '🎵', '✈️', '💰', '📚', '🛒', '⚽', '🍔', '🐱', '🔥', '✅', '📌', '🎉', '💡']
+
+/** Selected chats with remove buttons + an expandable search list to add more. */
+function ChatPicker({ chats, selected, onChange, label }: { chats: Chat[]; selected: number[]; onChange: (ids: number[]) => void; label: string }) {
+  const [open, setOpen] = useState(false)
+  const [q, setQ] = useState('')
+  const toggle = (id: number) => onChange(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id])
+  const picked = chats.filter((c) => selected.includes(c.id))
+  const query = q.trim().toLowerCase()
+  const pickable = chats.filter((c) => !query || c.title.toLowerCase().includes(query))
+  return (
+    <>
+      {picked.map((c) => (
+        <div key={c.id} className="flex items-center gap-3 px-4 py-2">
+          <Avatar id={c.id} name={c.title} url={c.avatar_url} size={36} group={c.type === 'group'} saved={c.is_saved} />
+          <span className="min-w-0 flex-1 truncate">{c.title}</span>
+          <button className="icon-btn h-8 w-8" onClick={() => toggle(c.id)} aria-label={`Remove ${c.title}`}>
+            <CloseIcon width={16} height={16} />
+          </button>
+        </div>
+      ))}
+      <Row icon={<PlusIcon width={22} height={22} className="text-brand-500" />} label={<span className="text-brand-500">{label}</span>} onClick={() => setOpen((v) => !v)} chevron={false} />
+      {open && (
+        <div className="px-2 pb-2">
+          <div className="relative px-2 py-2">
+            <SearchIcon width={16} height={16} className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search chats"
+              className="w-full rounded-lg bg-slate-100 py-2 pl-9 pr-3 outline-none dark:bg-night-900" />
+          </div>
+          <div className="scroll-thin max-h-72 overflow-y-auto">
+            {pickable.map((c) => (
+              <button key={c.id} onClick={() => toggle(c.id)} className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-slate-100 dark:hover:bg-night-600">
+                <Avatar id={c.id} name={c.title} url={c.avatar_url} size={36} group={c.type === 'group'} saved={c.is_saved} />
+                <span className="min-w-0 flex-1 truncate">{c.title}</span>
+                <span className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${selected.includes(c.id) ? 'border-brand-500 bg-brand-500 text-white' : 'border-slate-300 dark:border-night-500'}`}>
+                  {selected.includes(c.id) && <CheckIcon width={14} height={14} />}
+                </span>
+              </button>
+            ))}
+            {pickable.length === 0 && <p className="px-3 py-3 text-sm text-slate-500">No chats found</p>}
+          </div>
+        </div>
+      )}
+    </>
   )
 }

@@ -115,6 +115,10 @@ async def update_me(data: UserUpdate, db: DbSession, user: CurrentUser) -> UserO
         )
     if data.bio is not None:
         user.bio = data.bio
+    if "birthday" in data.model_fields_set:
+        user.birthday = data.birthday
+    if "name_color" in data.model_fields_set:
+        user.name_color = data.name_color
     if data.username is not None:
         new_username = data.username or None
         if new_username and await _username_taken(db, new_username, user.id):

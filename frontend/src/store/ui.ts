@@ -1,22 +1,11 @@
 import { create } from 'zustand'
+import { onDarkChange, useSettings } from './settings'
 
 type Theme = 'light' | 'dark'
 export type ConnectionStatus = 'connecting' | 'online' | 'offline'
 
-const THEME_KEY = 'chatgram-theme'
-
 function initialTheme(): Theme {
-  try {
-    const saved = localStorage.getItem(THEME_KEY)
-    if (saved === 'light' || saved === 'dark') return saved
-  } catch {
-    /* ignore */
-  }
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-}
-
-function applyTheme(theme: Theme) {
-  document.documentElement.classList.toggle('dark', theme === 'dark')
+  return document.documentElement.classList.contains('dark') ? 'dark' : 'light'
 }
 
 export type LeftTab = 'contacts' | 'calls' | 'chats' | 'settings'
@@ -63,7 +52,7 @@ let toastSeq = 0
 
 export const useUiStore = create<UiState>((set, get) => {
   const theme = initialTheme()
-  applyTheme(theme)
+  onDarkChange((dark) => set({ theme: dark ? 'dark' : 'light' }))
   return {
     theme,
     connection: 'connecting',
@@ -77,13 +66,10 @@ export const useUiStore = create<UiState>((set, get) => {
     openSettings: (settingsPage) => set({ leftTab: 'settings', settingsPage }),
     setActiveFolder: (activeFolder) => set({ activeFolder }),
     setTheme: (theme) => {
-      applyTheme(theme)
-      try {
-        localStorage.setItem(THEME_KEY, theme)
-      } catch {
-        /* ignore */
-      }
-      set({ theme })
+      // A manual choice switches to a fixed theme and turns Auto-Night off
+      const st = useSettings.getState()
+      st.set('autoNight', 'off')
+      st.set('colorTheme', theme === 'dark' ? 'night' : st.colorTheme === 'day' ? 'day' : 'classic')
     },
     toggleTheme: () => get().setTheme(get().theme === 'dark' ? 'light' : 'dark'),
     setConnection: (connection) => set({ connection }),

@@ -1,5 +1,13 @@
 import { create } from 'zustand'
-import { applyAccent, type WallpaperId } from '../utils/theme'
+import {
+  applyAccent,
+  applyAppIcon,
+  isDarkNow,
+  type AutoNight,
+  type ColorTheme,
+  type FontChoice,
+  type WallpaperId,
+} from '../utils/theme'
 
 /** Per-device preferences (kept in localStorage, like Telegram's local settings). */
 export interface Settings {
@@ -13,6 +21,11 @@ export interface Settings {
   accent: string
   textSize: number
   wallpaper: WallpaperId
+  colorTheme: ColorTheme
+  autoNight: AutoNight
+  bubbleMode: boolean
+  font: FontChoice
+  appIcon: string
 }
 
 const KEY = 'chatgram-settings'
@@ -28,6 +41,29 @@ const DEFAULTS: Settings = {
   accent: 'blue',
   textSize: 15,
   wallpaper: 'default',
+  colorTheme: legacyTheme(),
+  autoNight: 'off',
+  bubbleMode: true,
+  font: 'default',
+  appIcon: 'default',
+}
+
+/** Earlier versions stored only light/dark. */
+function legacyTheme(): ColorTheme {
+  try {
+    const old = localStorage.getItem('chatgram-theme')
+    if (old === 'dark') return 'night'
+    if (old === 'light') return 'classic'
+  } catch {
+    /* ignore */
+  }
+  return 'system'
+}
+
+type DarkListener = (dark: boolean) => void
+const darkListeners: DarkListener[] = []
+export function onDarkChange(fn: DarkListener) {
+  darkListeners.push(fn)
 }
 
 function load(): Settings {
@@ -43,6 +79,15 @@ function apply(s: Settings) {
   const root = document.documentElement
   root.style.setProperty('--msg-font', `${s.textSize}px`)
   root.dataset.wallpaper = s.wallpaper
+  root.dataset.theme = s.colorTheme
+  root.dataset.font = s.font
+  root.dataset.bubbles = s.bubbleMode ? 'on' : 'off'
+  const dark = isDarkNow(s.colorTheme, s.autoNight)
+  if (root.classList.contains('dark') !== dark) {
+    root.classList.toggle('dark', dark)
+    darkListeners.forEach((fn) => fn(dark))
+  }
+  applyAppIcon(s.appIcon)
 }
 
 interface SettingsState extends Settings {
@@ -67,3 +112,12 @@ export const useSettings = create<SettingsState>((set, get) => {
     },
   }
 })
+
+// Follow the system theme and the Auto-Night schedule
+const recheck = () => {
+  const { set: _s, ...current } = useSettings.getState()
+  void _s
+  apply(current)
+}
+window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', recheck)
+setInterval(recheck, 60_000)

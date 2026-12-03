@@ -30,6 +30,10 @@ React + Vite + TypeScript + Tailwind on the frontend, PostgreSQL in Docker (SQLi
   (browser notifications, sound), Privacy and Security (who sees your phone number and last seen),
   Active Sessions (see and terminate logged-in devices), Appearance (dark mode, accent colour,
   wallpaper, text size), Chat Folders
+- Appearance: color themes (Day Classic, Day, Night Accent, System), Auto-Night (system or
+  22:00–07:00), bubble mode, your name colour (seen by others in groups), font, app icon
+- Profile: birthday (🎂 shown on the day), name colour
+- Folders: emoji icon, tag colour shown in the chat list, channels, excluded chats
 - Light / dark theme, responsive layout (one panel at a time on phones)
 
 ## Project layout

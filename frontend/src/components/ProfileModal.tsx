@@ -6,7 +6,7 @@ import { useChatsStore } from '../store/chats'
 import { useUiStore } from '../store/ui'
 import type { User } from '../types'
 import { prettyPhone } from '../utils/countries'
-import { formatLastSeen } from '../utils/format'
+import { formatBirthday, formatLastSeen } from '../utils/format'
 import Avatar from './Avatar'
 import Modal from './Modal'
 import Spinner from './Spinner'
@@ -76,6 +76,12 @@ export default function ProfileModal({ userId, onClose }: { userId: number; onCl
               <div className="px-4 py-3">
                 <p className="text-[13px] text-slate-500 dark:text-slate-400">notes (only you see this)</p>
                 <p className="whitespace-pre-wrap break-words text-[15px]">{contact.note}</p>
+              </div>
+            )}
+            {user.birthday && (
+              <div className="px-4 py-3">
+                <p className="text-[13px] text-slate-500 dark:text-slate-400">birthday</p>
+                <p className="text-[15px]">{formatBirthday(user.birthday)}</p>
               </div>
             )}
             {user.bio && (

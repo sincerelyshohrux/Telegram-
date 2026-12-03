@@ -3,6 +3,7 @@ import { messagesApi } from '../api'
 import { useSettings } from '../store/settings'
 import type { Message } from '../types'
 import { formatFileSize, formatTime, messagePreview } from '../utils/format'
+import { nameColor } from '../utils/theme'
 import Avatar from './Avatar'
 import { ChevronDownIcon, CopyIcon, DownloadIcon, EditIcon, EyeIcon, FileIcon, ForwardIcon, PinIcon, ReplyIcon, Ticks, TrashIcon } from './Icons'
 import { AudioPlayer, VoicePlayer } from './MediaPlayers'
@@ -67,6 +68,8 @@ function isBigEmoji(text: string): boolean {
 
 function MessageBubble(props: Props) {
   const { message: m, mine, isGroup, showName, showAvatar, read, highlighted } = props
+  const bubbleMode = useSettings((s) => s.bubbleMode)
+  const alignRight = mine && bubbleMode
   const largeEmoji = useSettings((s) => s.largeEmoji)
   const big = largeEmoji && !m.file_type && !m.reply_to && isBigEmoji(m.text)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -136,7 +139,7 @@ function MessageBubble(props: Props) {
   return (
     <div
       id={`msg-${m.id}`}
-      className={`group flex items-end gap-2 px-2 sm:px-4 ${mine ? 'justify-end' : 'justify-start'} ${highlighted ? 'msg-highlight rounded-lg' : ''}`}
+      className={`group flex items-end gap-2 px-2 sm:px-4 ${alignRight ? 'justify-end' : 'justify-start'} ${highlighted ? 'msg-highlight rounded-lg' : ''}`}
     >
       {isGroup && !mine && (
         <div className="w-9 shrink-0">
@@ -173,7 +176,8 @@ function MessageBubble(props: Props) {
             </p>
           )}
           {showName && isGroup && !mine && m.sender && (
-            <button className={`mb-0.5 block text-sm font-semibold text-brand-500 ${bare ? 'rounded-full bg-white/90 px-2 dark:bg-night-800/90' : ''}`} onClick={() => props.onOpenUser(m.sender!.id)}>
+            <button className={`mb-0.5 block text-sm font-semibold ${bare ? 'rounded-full bg-white/90 px-2 dark:bg-night-800/90' : ''}`}
+              style={{ color: nameColor(m.sender.id, m.sender.name_color) }} onClick={() => props.onOpenUser(m.sender!.id)}>
               {m.sender.display_name}
             </button>
           )}

@@ -25,6 +25,8 @@ def user_out(user: User, *, include_phone: bool = False) -> UserOut:
         is_online=False if hide_last_seen else manager.is_online(user.id),
         phone=user.phone if show_phone else None,
         privacy=PrivacySettings(last_seen=user.last_seen_privacy, phone=user.phone_privacy) if is_self else None,
+        birthday=user.birthday,
+        name_color=user.name_color,
     )
 
 

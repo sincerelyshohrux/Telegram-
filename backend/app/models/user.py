@@ -1,6 +1,8 @@
 from datetime import datetime
 
-from sqlalchemy import Integer, String, Text
+from datetime import date
+
+from sqlalchemy import Date, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base, UTCDateTime, utcnow
@@ -25,6 +27,9 @@ class User(Base):
         String(16), nullable=False, default="everybody", server_default="everybody"
     )
     phone_privacy: Mapped[str] = mapped_column(String(16), nullable=False, default="nobody", server_default="nobody")
+    birthday: Mapped[date | None] = mapped_column(Date, nullable=True)
+    # Index into the 7 Telegram name colours (red, orange, violet, green, cyan, blue, pink); None = automatic
+    name_color: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)
     last_seen_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
 

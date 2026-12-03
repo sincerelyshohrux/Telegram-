@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { useSettings } from '../../store/settings'
 import { useUiStore } from '../../store/ui'
-import { ACCENTS, WALLPAPERS } from '../../utils/theme'
+import { usersApi } from '../../api'
+import { useAuthStore } from '../../store/auth'
+import { ACCENTS, APP_ICONS, appIconSvg, COLOR_THEMES, FONTS, NAME_COLORS, nameColor, WALLPAPERS, type ColorTheme } from '../../utils/theme'
 import { notificationsSupported, playMessageSound } from '../../utils/notify'
 import { Ticks } from '../Icons'
 import { RadioRow, Row, Section, SettingsPage, ToggleRow } from './ui'
@@ -84,6 +86,78 @@ export function NotificationsPage({ onBack }: { onBack: () => void }) {
 export function AppearancePage({ onBack }: { onBack: () => void }) {
   const s = useSettings()
   const { theme, setTheme } = useUiStore()
+  const me = useAuthStore((st) => st.user)
+  const [sub, setSub] = useState<null | 'font' | 'autonight' | 'namecolor'>(null)
+  const [nameBusy, setNameBusy] = useState(false)
+
+  const setNameColor = async (c: number | null) => {
+    if (!me) return
+    setNameBusy(true)
+    try {
+      useAuthStore.getState().setUser(await usersApi.updateMe({ name_color: c }))
+    } finally {
+      setNameBusy(false)
+    }
+  }
+
+  if (sub === 'font') {
+    return (
+      <SettingsPage title="Font" onBack={() => setSub(null)}>
+        <Section>
+          {FONTS.map((f) => (
+            <RadioRow key={f.id} label={f.name} checked={s.font === f.id} onSelect={() => s.set('font', f.id)} />
+          ))}
+        </Section>
+      </SettingsPage>
+    )
+  }
+  if (sub === 'autonight') {
+    return (
+      <SettingsPage title="Auto-Night Mode" onBack={() => setSub(null)}>
+        <Section footer="Switch to the night theme automatically. Only used when the color theme is Day Classic or Day.">
+          <RadioRow label="Disabled" checked={s.autoNight === 'off'} onSelect={() => s.set('autoNight', 'off')} />
+          <RadioRow label="System" sub="Follow your device's dark mode" checked={s.autoNight === 'system'} onSelect={() => s.set('autoNight', 'system')} />
+          <RadioRow label="Scheduled" sub="From 22:00 to 07:00" checked={s.autoNight === 'scheduled'} onSelect={() => s.set('autoNight', 'scheduled')} />
+        </Section>
+      </SettingsPage>
+    )
+  }
+  if (sub === 'namecolor' && me) {
+    const current = me.name_color ?? null
+    return (
+      <SettingsPage title="Your Name Color" onBack={() => setSub(null)}>
+        <div className="card mt-4 p-4">
+          <div className="chat-bg rounded-xl p-4">
+            <span className="text-msg inline-block max-w-[80%] rounded-2xl rounded-bl-md bg-bubble-in px-3 py-1.5 shadow-sm dark:bg-bubble-indark">
+              <span className="block text-sm font-semibold" style={{ color: nameColor(me.id, current) }}>{me.display_name}</span>
+              Hi! This is how your name looks in groups.
+            </span>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-3">
+            {NAME_COLORS.map((c, i) => (
+              <button key={c.name} aria-label={`Name color ${c.name}`} title={c.name} disabled={nameBusy} onClick={() => void setNameColor(i)}
+                className={`h-10 w-10 rounded-full transition ${current === i ? 'ring-2 ring-offset-2 ring-offset-white dark:ring-offset-night-700' : ''}`}
+                style={{ background: c.hex, ['--tw-ring-color' as string]: c.hex }} />
+            ))}
+            <button className="rounded-full px-3 text-sm text-slate-500 hover:bg-slate-100 dark:hover:bg-night-600" disabled={nameBusy}
+              onClick={() => void setNameColor(null)}>Automatic</button>
+          </div>
+        </div>
+      </SettingsPage>
+    )
+  }
+
+  const themePreview = (id: ColorTheme) => {
+    const dark = id === 'night'
+    const bg = id === 'classic' ? '#c8d9a8' : id === 'day' ? '#e6ebee' : id === 'night' ? '#0e1621' : 'linear-gradient(135deg,#e6ebee 50%,#0e1621 50%)'
+    const out = id === 'classic' ? '#effdde' : id === 'day' ? 'rgb(var(--brand-100))' : 'rgb(var(--bubble-out-dark))'
+    return (
+      <span className="flex h-16 w-full flex-col justify-center gap-1.5 rounded-xl px-2" style={{ background: bg }}>
+        <span className="h-3 w-3/5 rounded-full" style={{ background: dark ? '#182533' : '#fff' }} />
+        <span className="ml-auto h-3 w-1/2 rounded-full" style={{ background: id === 'system' ? 'rgb(var(--brand-500))' : out }} />
+      </span>
+    )
+  }
 
   return (
     <SettingsPage title="Appearance" onBack={onBack}>
@@ -103,6 +177,22 @@ export function AppearancePage({ onBack }: { onBack: () => void }) {
               Do you know what time it is? <span className="ml-1 text-[11px] text-slate-400">09:20</span>
             </span>
           </div>
+          <div className="flex justify-end">
+            <span className="text-msg rounded-2xl rounded-br-md bg-bubble-out px-3 py-1.5 shadow-sm dark:bg-bubble-outdark">
+              It's morning in Tokyo 😎 <span className="ml-1 text-[11px] text-emerald-700/80 dark:text-sky-200/70">09:22</span>
+            </span>
+          </div>
+        </div>
+        <div className="scroll-thin flex gap-3 overflow-x-auto px-4 pt-4">
+          {COLOR_THEMES.map((t) => (
+            <button key={t.id} onClick={() => s.set('colorTheme', t.id)} aria-label={`Theme ${t.name}`}
+              className="flex w-24 shrink-0 flex-col items-center gap-1">
+              <span className={`block w-full rounded-2xl border-2 p-0.5 ${s.colorTheme === t.id ? 'border-brand-500' : 'border-transparent'}`}>
+                {themePreview(t.id)}
+              </span>
+              <span className={`text-xs ${s.colorTheme === t.id ? 'font-medium text-brand-500' : 'text-slate-500'}`}>{t.name}</span>
+            </button>
+          ))}
         </div>
         <div className="flex flex-wrap gap-3 px-4 py-4">
           {ACCENTS.map((a) => (
@@ -120,6 +210,11 @@ export function AppearancePage({ onBack }: { onBack: () => void }) {
 
       <Section>
         <ToggleRow label="Dark Mode" checked={theme === 'dark'} onChange={(v) => setTheme(v ? 'dark' : 'light')} />
+        <ToggleRow label="Bubble Mode" checked={s.bubbleMode} onChange={(v) => s.set('bubbleMode', v)} />
+        {me && (
+          <Row label="Your Name Color" onClick={() => setSub('namecolor')}
+            value={<span className="inline-block h-6 w-6 rounded-full" style={{ background: nameColor(me.id, me.name_color) }} />} />
+        )}
       </Section>
 
       <Section title="Chat wallpaper">
@@ -139,10 +234,30 @@ export function AppearancePage({ onBack }: { onBack: () => void }) {
       <Section title="Text size">
         <div className="flex items-center gap-4 px-4 py-4">
           <span className="text-sm">A</span>
-          <input type="range" min={13} max={20} step={1} value={s.textSize} onChange={(e) => s.set('textSize', Number(e.target.value))}
-            className="flex-1 accent-[rgb(var(--brand-500))]" aria-label="Message text size" />
+          <div className="relative flex-1">
+            <input type="range" min={13} max={20} step={1} value={s.textSize} onChange={(e) => s.set('textSize', Number(e.target.value))}
+              className="w-full accent-[rgb(var(--brand-500))]" aria-label="Message text size" list="text-size-ticks" />
+            <datalist id="text-size-ticks">{[13, 14, 15, 16, 17, 18, 19, 20].map((v) => <option key={v} value={v} />)}</datalist>
+          </div>
           <span className="text-xl">A</span>
           <span className="w-10 text-right text-sm text-slate-500">{s.textSize}px</span>
+        </div>
+        <Row label="Font" value={FONTS.find((f) => f.id === s.font)?.name} onClick={() => setSub('font')} />
+      </Section>
+
+      <Section title="Auto-Night Mode">
+        <Row label="Auto-Night Mode" onClick={() => setSub('autonight')}
+          value={s.autoNight === 'off' ? 'Disabled' : s.autoNight === 'system' ? 'System' : 'Scheduled'} />
+      </Section>
+
+      <Section title="App icon" footer="Changes the icon of the browser tab.">
+        <div className="grid grid-cols-6 gap-3 p-4">
+          {APP_ICONS.map((i) => (
+            <button key={i.id} title={i.name} aria-label={`App icon ${i.name}`} onClick={() => s.set('appIcon', i.id)}
+              className={`rounded-2xl p-1 ${s.appIcon === i.id ? 'ring-2 ring-brand-500' : ''}`}>
+              <img src={`data:image/svg+xml,${encodeURIComponent(appIconSvg(i.id))}`} alt={i.name} className="h-full w-full" />
+            </button>
+          ))}
         </div>
       </Section>
     </SettingsPage>

@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { CameraIcon } from './Icons'
 import { useNavigate } from 'react-router-dom'
 import { chatsApi } from '../api'
 import { errorMessage } from '../api/client'
@@ -13,6 +14,8 @@ export default function CreateGroupModal({ onClose }: { onClose: () => void }) {
   const [members, setMembers] = useState<User[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [photo, setPhoto] = useState<File | null>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
   const upsert = useChatsStore((s) => s.upsert)
   const navigate = useNavigate()
 
@@ -24,7 +27,8 @@ export default function CreateGroupModal({ onClose }: { onClose: () => void }) {
     setBusy(true)
     setError('')
     try {
-      const chat = await chatsApi.createGroup(title.trim(), members.map((m) => m.id))
+      let chat = await chatsApi.createGroup(title.trim(), members.map((m) => m.id))
+      if (photo) chat = await chatsApi.uploadAvatar(chat.id, photo).catch(() => chat)
       upsert(chat)
       onClose()
       navigate(`/c/${chat.id}`)
@@ -53,9 +57,15 @@ export default function CreateGroupModal({ onClose }: { onClose: () => void }) {
       }
     >
       <div className="px-4 pt-4">
-        <label className="mb-1.5 block text-sm font-medium text-slate-600 dark:text-slate-300">Group name</label>
-        <input className="input" value={title} maxLength={128} autoFocus onChange={(e) => setTitle(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && create()} />
+        <div className="flex items-center gap-3 rounded-2xl bg-slate-100 p-3 dark:bg-night-900">
+          <button aria-label="Group photo" onClick={() => fileRef.current?.click()}
+            className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-slate-300 text-slate-500 dark:border-night-500">
+            {photo ? <img src={URL.createObjectURL(photo)} alt="" className="h-full w-full object-cover" /> : <CameraIcon width={26} height={26} />}
+          </button>
+          <input className="min-w-0 flex-1 bg-transparent text-[16px] outline-none" placeholder="Group Name" aria-label="Group name"
+            value={title} maxLength={128} autoFocus onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && create()} />
+          <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { setPhoto(e.target.files?.[0] ?? null); e.target.value = '' }} />
+        </div>
         {error && <p className="mt-2 text-sm text-red-500">{error}</p>}
       </div>
       <p className="px-4 pt-4 text-sm font-medium text-slate-600 dark:text-slate-300">Add members</p>

@@ -6,6 +6,9 @@ import { formatChatListTime, messagePreview } from '../utils/format'
 import Avatar from './Avatar'
 import StoryAvatar from './stories/StoryAvatar'
 import { useStoriesStore } from '../store/stories'
+import { chatInFolder, useFoldersStore } from '../store/folders'
+import { useUiStore } from '../store/ui'
+import { NAME_COLORS } from '../utils/theme'
 import { MegaphoneIcon, Ticks, UsersIcon } from './Icons'
 
 interface Props {
@@ -21,6 +24,10 @@ function ChatItem({ chat, myId, active, onClick }: Props) {
   const storyGroup = useStoriesStore((s) =>
     chat.peer && !chat.is_saved ? s.groups.find((g) => g.user.id === chat.peer!.id) : undefined,
   )
+  const tags = useFoldersStore(useShallow((s) =>
+    s.folders.filter((f) => f.color !== null && f.color !== undefined && chatInFolder({ ...chat, unread_count: 1 }, f)),
+  ))
+  const showTags = useUiStore((s) => s.activeFolder === null) && tags.length > 0
   const last = chat.last_message
   const mine = last && last.sender_id === myId
   const read = !!(last && chat.others_read_up_to && chat.others_read_up_to >= last.id)
@@ -85,6 +92,16 @@ function ChatItem({ chat, myId, active, onClick }: Props) {
             </span>
           )}
         </div>
+        {showTags && (
+          <div className="mt-1 flex gap-1 overflow-hidden">
+            {tags.map((f) => (
+              <span key={f.id} className="shrink-0 rounded px-1.5 text-[11px] font-semibold"
+                style={{ color: active ? '#fff' : NAME_COLORS[f.color!].hex, background: active ? 'rgba(255,255,255,.2)' : `${NAME_COLORS[f.color!].hex}22` }}>
+                {f.name}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
     </button>
   )

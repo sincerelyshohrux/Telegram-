@@ -15,7 +15,7 @@ export default {
           700: 'rgb(var(--brand-700) / <alpha-value>)',
         },
         bubble: {
-          out: '#effdde',
+          out: 'rgb(var(--bubble-out, 239 253 222) / <alpha-value>)',
           outdark: 'rgb(var(--bubble-out-dark) / <alpha-value>)',
           in: '#ffffff',
           indark: '#182533',

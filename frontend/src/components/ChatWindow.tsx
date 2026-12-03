@@ -9,7 +9,7 @@ import { useUiStore } from '../store/ui'
 import { typingNames, useChatsStore } from '../store/chats'
 import { emptyChatMessages, useMessagesStore } from '../store/messages'
 import type { Message } from '../types'
-import { formatDateSeparator, formatLastSeen, formatTime, isSameDay, messagePreview } from '../utils/format'
+import { isBirthdayToday, formatDateSeparator, formatLastSeen, formatTime, isSameDay, messagePreview } from '../utils/format'
 import Avatar from './Avatar'
 import GroupInfoModal from './GroupInfoModal'
 import { BackIcon, ChevronDownIcon, CloseIcon, PhoneIcon, PinIcon, SearchIcon, VideoIcon } from './Icons'
@@ -342,7 +342,7 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
               onClick={() => (isGroup || isChannel ? setModal({ kind: 'group' }) : chat.peer && setModal({ kind: 'user', id: chat.peer.id }))}>
               <Avatar id={chat.id} name={chat.title} url={chat.avatar_url} size={40} group={isGroup} saved={chat.is_saved} />
               <div className="min-w-0">
-                <p className="truncate font-semibold leading-tight">{chat.title}</p>
+                <p className="truncate font-semibold leading-tight">{chat.title}{isBirthdayToday(chat.peer?.birthday) && ' 🎂'}</p>
                 <p className={`truncate text-[13px] ${statusAccent ? 'text-brand-500' : 'text-slate-500 dark:text-slate-400'}`}>{status}</p>
               </div>
             </button>

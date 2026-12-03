@@ -46,7 +46,7 @@ export const authApi = {
 export const usersApi = {
   search: (q: string) => api.get<User[]>('/api/users/search', { params: { q } }).then((r) => r.data),
   get: (id: number) => api.get<User>(`/api/users/${id}`).then((r) => r.data),
-  updateMe: (data: { first_name?: string; last_name?: string; bio?: string; username?: string }) =>
+  updateMe: (data: { first_name?: string; last_name?: string; bio?: string; username?: string; birthday?: string | null; name_color?: number | null }) =>
     api.patch<User>('/api/users/me', data).then((r) => r.data),
   checkUsername: (username: string) =>
     api.get<UsernameCheck>('/api/users/check-username', { params: { username } }).then((r) => r.data),

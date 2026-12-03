@@ -21,6 +21,7 @@ export function applyAccent(id: string) {
   const root = document.documentElement.style
   for (const [k, v] of Object.entries(accent.shades)) root.setProperty(`--brand-${k}`, v)
   root.setProperty('--bubble-out-dark', accent.bubbleOutDark)
+  root.setProperty('--accent-100', accent.shades[100])
 }
 
 export const WALLPAPERS = [
@@ -31,3 +32,75 @@ export const WALLPAPERS = [
 ] as const
 
 export type WallpaperId = (typeof WALLPAPERS)[number]['id']
+
+/** Telegram's 7 name colours (also used for folder tags). */
+export const NAME_COLORS = [
+  { name: 'Red', hex: '#e5484d' },
+  { name: 'Orange', hex: '#f27c28' },
+  { name: 'Violet', hex: '#8b5cf6' },
+  { name: 'Green', hex: '#34aa55' },
+  { name: 'Cyan', hex: '#1ca5cd' },
+  { name: 'Blue', hex: '#3390ec' },
+  { name: 'Pink', hex: '#e2509a' },
+]
+
+export function nameColor(userId: number, chosen?: number | null): string {
+  const i = chosen ?? userId % NAME_COLORS.length
+  return NAME_COLORS[i]?.hex ?? NAME_COLORS[5].hex
+}
+
+export type ColorTheme = 'classic' | 'day' | 'night' | 'system'
+export type AutoNight = 'off' | 'system' | 'scheduled'
+export type FontChoice = 'default' | 'system' | 'rounded' | 'serif'
+
+export const COLOR_THEMES: { id: ColorTheme; name: string }[] = [
+  { id: 'classic', name: 'Day Classic' },
+  { id: 'day', name: 'Day' },
+  { id: 'night', name: 'Night Accent' },
+  { id: 'system', name: 'System' },
+]
+
+export const FONTS: { id: FontChoice; name: string }[] = [
+  { id: 'default', name: 'Inter (default)' },
+  { id: 'system', name: 'System' },
+  { id: 'rounded', name: 'Rounded' },
+  { id: 'serif', name: 'Serif' },
+]
+
+export const APP_ICONS = [
+  { id: 'default', name: 'Default', from: '#4fa9ec', to: '#2b7fd4' },
+  { id: 'aqua', name: 'Aqua', from: '#5ee7c0', to: '#2aa1d4' },
+  { id: 'twilight', name: 'Twilight', from: '#b28cf5', to: '#e47fb5' },
+  { id: 'night', name: 'Night', from: '#3a4a5b', to: '#0e1621' },
+  { id: 'sunset', name: 'Sunset', from: '#ffb35c', to: '#f2525a' },
+  { id: 'forest', name: 'Forest', from: '#8bd46b', to: '#2f8f4e' },
+]
+
+export function appIconSvg(id: string): string {
+  const icon = APP_ICONS.find((i) => i.id === id) ?? APP_ICONS[0]
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${icon.from}"/><stop offset="1" stop-color="${icon.to}"/></linearGradient></defs><circle cx="32" cy="32" r="32" fill="url(#g)"/><path d="M32 16c-9.4 0-17 6.3-17 14.2 0 4.5 2.5 8.5 6.3 11.1L20 48l7.4-3.7c1.5.4 3 .6 4.6.6 9.4 0 17-6.3 17-14.2S41.4 16 32 16z" fill="#fff"/><circle cx="25" cy="30.5" r="2.4" fill="${icon.to}"/><circle cx="32" cy="30.5" r="2.4" fill="${icon.to}"/><circle cx="39" cy="30.5" r="2.4" fill="${icon.to}"/></svg>`
+}
+
+export function applyAppIcon(id: string) {
+  let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
+  if (!link) {
+    link = document.createElement('link')
+    link.rel = 'icon'
+    document.head.appendChild(link)
+  }
+  link.type = 'image/svg+xml'
+  link.href = id === 'default' ? '/favicon.svg' : `data:image/svg+xml,${encodeURIComponent(appIconSvg(id))}`
+}
+
+/** Whether the app should be dark right now. */
+export function isDarkNow(theme: ColorTheme, autoNight: AutoNight): boolean {
+  const systemDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false
+  if (theme === 'night') return true
+  if (theme === 'system') return systemDark
+  if (autoNight === 'system') return systemDark
+  if (autoNight === 'scheduled') {
+    const h = new Date().getHours()
+    return h >= 22 || h < 7
+  }
+  return false
+}

@@ -17,7 +17,16 @@ class FolderIn(BaseModel):
     include_private: bool = False
     include_groups: bool = False
     exclude_read: bool = False
+    include_channels: bool = False
+    emoji: str = Field(default="", max_length=16)
+    color: int | None = Field(default=None, ge=0, le=6)
     chat_ids: list[int] = Field(default_factory=list, max_length=MAX_FOLDER_CHATS)
+    excluded_chat_ids: list[int] = Field(default_factory=list, max_length=MAX_FOLDER_CHATS)
+
+    @field_validator("emoji")
+    @classmethod
+    def strip_emoji(cls, v: str) -> str:
+        return v.strip()
 
     @field_validator("name")
     @classmethod
@@ -35,7 +44,11 @@ class FolderOut(BaseModel):
     include_private: bool
     include_groups: bool
     exclude_read: bool
+    include_channels: bool = False
+    emoji: str = ""
+    color: int | None = None
     chat_ids: list[int]
+    excluded_chat_ids: list[int] = []
 
 
 class FolderOrder(BaseModel):
@@ -50,8 +63,26 @@ def _out(f: ChatFolder) -> FolderOut:
         include_private=f.include_private,
         include_groups=f.include_groups,
         exclude_read=f.exclude_read,
-        chat_ids=sorted(c.chat_id for c in f.chats),
+        include_channels=f.include_channels,
+        emoji=f.emoji or "",
+        color=f.color,
+        chat_ids=sorted(c.chat_id for c in f.chats if not c.excluded),
+        excluded_chat_ids=sorted(c.chat_id for c in f.chats if c.excluded),
     )
+
+
+def _apply(folder: ChatFolder, data: FolderIn, chat_ids: list[int], excluded: list[int]) -> None:
+    folder.name = data.name
+    folder.include_private = data.include_private
+    folder.include_groups = data.include_groups
+    folder.include_channels = data.include_channels
+    folder.exclude_read = data.exclude_read
+    folder.emoji = data.emoji
+    folder.color = data.color
+    excluded = [cid for cid in excluded if cid not in chat_ids]
+    folder.chats = [ChatFolderChat(chat_id=cid) for cid in chat_ids] + [
+        ChatFolderChat(chat_id=cid, excluded=True) for cid in excluded
+    ]
 
 
 async def _my_folders(db: DbSession, user_id: int) -> list[ChatFolder]:
@@ -79,7 +110,7 @@ async def _valid_chat_ids(db: DbSession, user_id: int, chat_ids: list[int]) -> l
 
 
 def _check_not_empty(data: FolderIn, chat_ids: list[int]) -> None:
-    if not (data.include_private or data.include_groups or chat_ids):
+    if not (data.include_private or data.include_groups or data.include_channels or chat_ids):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Add at least one chat or chat type to the folder",
@@ -103,15 +134,9 @@ async def create_folder(data: FolderIn, db: DbSession, user: CurrentUser) -> Fol
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"You can have up to {MAX_FOLDERS} folders")
     chat_ids = await _valid_chat_ids(db, user.id, data.chat_ids)
     _check_not_empty(data, chat_ids)
-    folder = ChatFolder(
-        user_id=user.id,
-        name=data.name,
-        position=count,
-        include_private=data.include_private,
-        include_groups=data.include_groups,
-        exclude_read=data.exclude_read,
-    )
-    folder.chats = [ChatFolderChat(chat_id=cid) for cid in chat_ids]
+    excluded = await _valid_chat_ids(db, user.id, data.excluded_chat_ids)
+    folder = ChatFolder(user_id=user.id, name=data.name, position=count)
+    _apply(folder, data, chat_ids, excluded)
     db.add(folder)
     await db.commit()
     await db.refresh(folder)
@@ -136,11 +161,10 @@ async def update_folder(folder_id: int, data: FolderIn, db: DbSession, user: Cur
     folder = await _get_folder(db, user.id, folder_id)
     chat_ids = await _valid_chat_ids(db, user.id, data.chat_ids)
     _check_not_empty(data, chat_ids)
-    folder.name = data.name
-    folder.include_private = data.include_private
-    folder.include_groups = data.include_groups
-    folder.exclude_read = data.exclude_read
-    folder.chats = [ChatFolderChat(chat_id=cid) for cid in chat_ids]
+    excluded = await _valid_chat_ids(db, user.id, data.excluded_chat_ids)
+    folder.chats = []  # delete the old rows first so (folder, chat) stays unique
+    await db.flush()
+    _apply(folder, data, chat_ids, excluded)
     await db.commit()
     await db.refresh(folder)
     await _notify(db, user.id)

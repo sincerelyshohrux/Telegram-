@@ -6,6 +6,8 @@ import { useChatsStore } from '../../store/chats'
 import { useUiStore } from '../../store/ui'
 import type { User, UsernameCheck } from '../../types'
 import { prettyPhone } from '../../utils/countries'
+import { formatBirthday } from '../../utils/format'
+import { nameColor } from '../../utils/theme'
 import Avatar from '../Avatar'
 import FloatInput from '../FloatInput'
 import { CameraIcon, CopyIcon } from '../Icons'
@@ -79,6 +81,7 @@ export function ProfilePage({ onBack }: { onBack: () => void }) {
           </button>
         )}
         {user.bio && <InfoRow label="bio" value={user.bio} />}
+        {user.birthday && <InfoRow label="birthday" value={formatBirthday(user.birthday)} />}
       </div>
     </SettingsPage>
   )
@@ -156,6 +159,7 @@ export function ProfileEditPage({ onBack }: { onBack: () => void }) {
   const [lastName, setLastName] = useState(me?.last_name ?? '')
   const [bio, setBio] = useState(me?.bio ?? '')
   const [username, setUsername] = useState(me?.username ?? '')
+  const [birthday, setBirthday] = useState(me?.birthday ?? '')
   const [usernameOk, setUsernameOk] = useState(true)
   const [busy, setBusy] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -177,6 +181,7 @@ export function ProfileEditPage({ onBack }: { onBack: () => void }) {
           last_name: lastName.trim(),
           bio: bio.trim(),
           username: username.trim().replace(/^@/, ''),
+          birthday: birthday || null,
         }),
       )
       setSaved(true)
@@ -259,6 +264,22 @@ export function ProfileEditPage({ onBack }: { onBack: () => void }) {
           </p>
         </div>
       </div>
+
+      <div className="card mt-4 divide-y divide-slate-100 dark:divide-night-600/70">
+        <label className="flex items-center gap-3 px-4 py-3">
+          <span className="text-xl">🎂</span>
+          <span className="flex-1 text-[15px]">Birthday</span>
+          <input type="date" value={birthday} max={new Date().toISOString().slice(0, 10)} min="1900-01-01" aria-label="Birthday"
+            onChange={(e) => setBirthday(e.target.value)} className="rounded-lg bg-transparent text-right text-brand-500 outline-none" />
+          {birthday && <button className="text-sm text-slate-500 hover:underline" onClick={() => setBirthday('')}>Remove</button>}
+        </label>
+        <button className="flex w-full items-center gap-3 px-4 py-3 text-left" onClick={() => useUiStore.getState().openSettings('appearance')}>
+          <span className="inline-block h-6 w-6 rounded-full" style={{ background: nameColor(me.id, me.name_color) }} />
+          <span className="flex-1 text-[15px]">Your Name Color</span>
+          <span className="text-sm text-slate-500">in Appearance</span>
+        </button>
+      </div>
+      <p className="px-4 pt-1 text-[13px] text-slate-500 dark:text-slate-400">Your birthday is shown on your profile; people see a 🎂 on that day.</p>
 
       <div className="card mt-4 p-4">
         <UsernameField value={username} original={me.username ?? ''} onChange={setUsername} onStatus={setUsernameOk} />

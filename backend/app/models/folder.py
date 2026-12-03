@@ -17,6 +17,9 @@ class ChatFolder(Base):
     include_private: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
     include_groups: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
     exclude_read: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
+    include_channels: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
+    emoji: Mapped[str] = mapped_column(String(16), nullable=False, default="", server_default="")
+    color: Mapped[int | None] = mapped_column(Integer, nullable=True)  # tag colour index, 0-6
 
     chats: Mapped[list["ChatFolderChat"]] = relationship(
         cascade="all, delete-orphan", passive_deletes=True, lazy="selectin"
@@ -30,3 +33,5 @@ class ChatFolderChat(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     folder_id: Mapped[int] = mapped_column(ForeignKey("chat_folders.id", ondelete="CASCADE"), nullable=False)
     chat_id: Mapped[int] = mapped_column(ForeignKey("chats.id", ondelete="CASCADE"), index=True, nullable=False)
+    # True = "Excluded chats": never shown in this folder
+    excluded: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())

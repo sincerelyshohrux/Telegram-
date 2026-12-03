@@ -3,6 +3,7 @@ export interface UserBrief {
   username: string | null
   display_name: string
   avatar_url: string | null
+  name_color?: number | null
 }
 
 export interface User extends UserBrief {
@@ -13,6 +14,7 @@ export interface User extends UserBrief {
   is_online: boolean
   phone: string | null // yourself, or when the owner shares it
   privacy: PrivacySettings | null // only for yourself
+  birthday?: string | null // YYYY-MM-DD
 }
 
 export type PrivacyValue = 'everybody' | 'nobody'
@@ -29,7 +31,11 @@ export interface ChatFolder {
   include_private: boolean
   include_groups: boolean
   exclude_read: boolean
+  include_channels: boolean
+  emoji: string
+  color: number | null
   chat_ids: number[]
+  excluded_chat_ids: number[]
 }
 
 export type FolderInput = Omit<ChatFolder, 'id' | 'position'>

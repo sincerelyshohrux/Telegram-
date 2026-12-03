@@ -1,5 +1,5 @@
 import re
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -35,6 +35,7 @@ class UserBrief(BaseModel):
     username: str | None = None
     display_name: str
     avatar_url: str | None = None
+    name_color: int | None = None
 
 
 PrivacyValue = Literal["everybody", "nobody"]
@@ -53,6 +54,7 @@ class UserOut(UserBrief):
     is_online: bool = False
     phone: str | None = None  # yourself, or when the owner shares it with everybody
     privacy: PrivacySettings | None = None  # only for yourself
+    birthday: date | None = None
 
 
 class UserUpdate(BaseModel):
@@ -61,6 +63,16 @@ class UserUpdate(BaseModel):
     bio: str | None = Field(default=None, max_length=70)
     # "" removes the username
     username: str | None = Field(default=None, max_length=33)
+    # Send null to clear (only fields present in the request are changed)
+    birthday: date | None = None
+    name_color: int | None = Field(default=None, ge=0, le=6)
+
+    @field_validator("birthday")
+    @classmethod
+    def sane_birthday(cls, v: date | None) -> date | None:
+        if v is not None and (v.year < 1900 or v > date.today()):
+            raise ValueError("Enter a real birthday")
+        return v
 
     @field_validator("first_name")
     @classmethod

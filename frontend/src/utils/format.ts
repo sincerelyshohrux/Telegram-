@@ -106,3 +106,18 @@ export function formatAgo(iso: string): string {
   if (s < 86400) return `${Math.floor(s / 3600)}h ago`
   return `${Math.floor(s / 86400)}d ago`
 }
+
+/** "17 May 1999" (+ 🎂 on the day). */
+export function formatBirthday(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number)
+  const date = new Date(y, m - 1, d)
+  const text = date.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
+  return isBirthdayToday(iso) ? `${text} 🎂 today!` : text
+}
+
+export function isBirthdayToday(iso: string | null | undefined): boolean {
+  if (!iso) return false
+  const [, m, d] = iso.split('-').map(Number)
+  const now = new Date()
+  return now.getMonth() + 1 === m && now.getDate() === d
+}

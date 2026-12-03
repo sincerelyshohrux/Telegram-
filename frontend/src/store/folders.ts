@@ -20,10 +20,12 @@ export const useFoldersStore = create<FoldersState>((set) => ({
 
 /** Does a chat belong to a folder? (rules + hand-picked chats) */
 export function chatInFolder(chat: Chat, folder: ChatFolder): boolean {
+  if (folder.chat_ids.includes(chat.id)) return !folder.exclude_read || chat.unread_count > 0
+  if (folder.excluded_chat_ids?.includes(chat.id)) return false
   const included =
-    folder.chat_ids.includes(chat.id) ||
     (folder.include_private && chat.type === 'private') ||
-    (folder.include_groups && chat.type === 'group')
+    (folder.include_groups && chat.type === 'group') ||
+    (folder.include_channels && chat.type === 'channel')
   if (!included) return false
   return !folder.exclude_read || chat.unread_count > 0
 }
