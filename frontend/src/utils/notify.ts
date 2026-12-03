@@ -38,6 +38,7 @@ export function notifyMessage(msg: Message, chat: Chat | undefined, onOpen: () =
   const s = useSettings.getState()
   if (!s.notifications) return
   if (chat?.type === 'group' ? !s.notifyGroups : !s.notifyPrivate) return
+  if (msg.silent || isMuted(chat)) return
 
   if (s.sound) playMessageSound()
 
@@ -59,4 +60,8 @@ export function notifyMessage(msg: Message, chat: Chat | undefined, onOpen: () =
   } catch {
     /* some browsers only allow notifications from a service worker */
   }
+}
+
+export function isMuted(chat: Chat | undefined | null): boolean {
+  return !!chat?.muted_until && new Date(chat.muted_until).getTime() > Date.now()
 }

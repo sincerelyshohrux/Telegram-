@@ -102,6 +102,7 @@ export interface Message {
   forward_from_name: string | null
   reactions: Reaction[]
   views?: number | null
+  silent?: boolean
   created_at: string
   edited_at: string | null
   deleted: boolean
@@ -138,9 +139,35 @@ export interface Chat {
   pinned_message: MessageBrief | null
   is_saved: boolean
   archived: boolean
+  muted_until: string | null
+  blocked: boolean
   description: string
   username: string | null
   members_count: number
+}
+
+export interface ScheduledMessage {
+  id: number
+  chat_id: number
+  text: string
+  send_at: string
+  silent: boolean
+}
+
+export interface InviteLink {
+  token: string
+  uses: number
+  created_at: string
+}
+
+export interface InvitePreview {
+  chat_id: number
+  type: 'group' | 'channel' | 'private'
+  title: string
+  avatar_url: string | null
+  description: string
+  members_count: number
+  joined: boolean
 }
 
 export interface MediaItem {
@@ -294,6 +321,7 @@ export type ServerEvent =
   | { type: 'call_signal'; data: { call_id: number; data: CallSignal } }
   | { type: 'call_ended'; data: { call: Partial<CallInfo> & { id?: number }; reason: string; peer?: User } }
   | { type: 'call_error'; data: { detail: string } }
+  | { type: 'scheduled_changed'; data: { chat_id: number } }
   | { type: 'story_new'; data: { user_id: number; story_id: number } }
   | { type: 'story_deleted'; data: { user_id: number; story_id: number } }
   | { type: 'story_views'; data: { story_id: number; views_count: number } }

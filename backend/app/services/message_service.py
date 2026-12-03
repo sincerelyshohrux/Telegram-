@@ -93,6 +93,19 @@ async def ensure_can_post(db: AsyncSession, chat_id: int, membership: ChatMember
     chat = await db.get(Chat, chat_id)
     if chat is not None and chat.type == ChatType.CHANNEL and membership.role != MemberRole.ADMIN:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only channel admins can post")
+    if chat is not None and chat.type == ChatType.PRIVATE:
+        from app.services.blocks import block_state
+
+        res = await db.execute(
+            select(ChatMember.user_id).where(ChatMember.chat_id == chat_id, ChatMember.user_id != membership.user_id)
+        )
+        peer = res.scalar_one_or_none()
+        if peer is not None:
+            i_blocked, they_blocked = await block_state(db, membership.user_id, peer)
+            if i_blocked:
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Unblock this user to send messages")
+            if they_blocked:
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You can't send messages to this user")
 
 
 async def create_message(
@@ -106,10 +119,11 @@ async def create_message(
     stored: StoredFile | None = None,
     sticker: Sticker | None = None,
     voice_duration: int | None = None,
+    silent: bool = False,
 ) -> MessageOut:
     await ensure_can_post(db, chat_id, membership)
     await _validate_reply(db, chat_id, reply_to_id)
-    msg = Message(chat_id=chat_id, sender_id=sender.id, text=text, reply_to_id=reply_to_id)
+    msg = Message(chat_id=chat_id, sender_id=sender.id, text=text, reply_to_id=reply_to_id, silent=silent)
     if stored is not None:
         msg.file_url = stored.url
         msg.file_key = stored.key
@@ -131,7 +145,12 @@ async def create_message(
     # A new message brings the chat back from the others' Archive (like Telegram for unmuted chats)
     await db.execute(
         update(ChatMember)
-        .where(ChatMember.chat_id == chat_id, ChatMember.user_id != sender.id, ChatMember.archived.is_(True))
+        .where(
+            ChatMember.chat_id == chat_id,
+            ChatMember.user_id != sender.id,
+            ChatMember.archived.is_(True),
+            or_(ChatMember.muted_until.is_(None), ChatMember.muted_until < utcnow()),  # muted chats stay archived
+        )
         .values(archived=False)
     )
     await db.commit()

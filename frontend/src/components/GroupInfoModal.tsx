@@ -1,11 +1,11 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { chatsApi } from '../api'
+import { chatsApi, invitesApi } from '../api'
 import { errorMessage } from '../api/client'
 import { useAuthStore } from '../store/auth'
 import { useChatsStore } from '../store/chats'
 import { useMessagesStore } from '../store/messages'
-import type { Chat, User } from '../types'
+import type { Chat, InviteLink, User } from '../types'
 import { formatLastSeen } from '../utils/format'
 import Avatar from './Avatar'
 import { CameraIcon, EditIcon, LinkIcon, LogoutIcon } from './Icons'
@@ -210,6 +210,8 @@ export default function GroupInfoModal({ chat, onClose }: { chat: Chat; onClose:
         )}
       </div>
 
+      {isAdmin && <InviteLinkSection chatId={chat.id} />}
+
       {(!isChannel || isAdmin) && (
       <div className="mt-4 border-t border-slate-100 px-2 py-2 dark:border-night-700">
         <div className="flex items-center justify-between px-3 py-1">
@@ -266,5 +268,51 @@ export default function GroupInfoModal({ chat, onClose }: { chat: Chat; onClose:
         </button>
       </div>
     </Modal>
+  )
+}
+
+/** Admins: the chat's invite link (created on demand), copy and revoke. */
+function InviteLinkSection({ chatId }: { chatId: number }) {
+  const [link, setLink] = useState<InviteLink | null | undefined>(undefined)
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    invitesApi.list(chatId).then((l) => setLink(l[0] ?? null)).catch(() => setLink(null))
+  }, [chatId])
+  const url = link ? `${window.location.origin}/invite/${link.token}` : ''
+  const create = async () => setLink(await invitesApi.create(chatId))
+  const revoke = async () => {
+    if (!link || !window.confirm('Revoke this link? It will stop working and a new one will be created.')) return
+    await invitesApi.revoke(chatId, link.token)
+    await create()
+  }
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1500)
+    } catch {
+      /* clipboard unavailable */
+    }
+  }
+  if (link === undefined) return null
+  return (
+    <div className="mt-4 border-t border-slate-100 px-5 pt-3 dark:border-night-700">
+      <p className="text-sm font-medium text-brand-500">Invite link</p>
+      {link ? (
+        <>
+          <button className="mt-1 flex w-full items-center gap-2 rounded-lg bg-slate-100 px-3 py-2 text-left dark:bg-night-900" onClick={() => void copy()}>
+            <LinkIcon width={16} height={16} className="shrink-0 text-slate-500" />
+            <span className="min-w-0 flex-1 truncate text-sm" data-testid="invite-link">{url}</span>
+            <span className="text-xs text-brand-500">{copied ? 'Copied!' : 'Copy'}</span>
+          </button>
+          <div className="mt-1 flex items-center justify-between text-xs text-slate-500">
+            <span>{link.uses} {link.uses === 1 ? 'person' : 'people'} joined</span>
+            <button className="text-red-500 hover:underline" onClick={() => void revoke()}>Revoke link</button>
+          </div>
+        </>
+      ) : (
+        <button className="mt-1 text-sm font-medium text-brand-500 hover:underline" onClick={() => void create()}>Create invite link</button>
+      )}
+    </div>
   )
 }

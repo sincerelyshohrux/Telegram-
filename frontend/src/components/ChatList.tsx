@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { chatsApi } from '../api'
-import { ArchiveIcon } from './Icons'
+import ChatActionsMenu from './ChatActionsMenu'
 import { useAuthStore } from '../store/auth'
 import { useChatsStore } from '../store/chats'
 import type { Chat } from '../types'
@@ -30,12 +29,6 @@ export default function ChatList({ chats, activeChatId, inFolder, archive = fals
       window.removeEventListener('scroll', close, true)
     }
   }, [menu])
-
-  const toggleArchive = async (chat: Chat) => {
-    setMenu(null)
-    const updated = await chatsApi.archive(chat.id, !chat.archived)
-    useChatsStore.getState().upsert(updated)
-  }
 
   if (!loaded) {
     return (
@@ -73,9 +66,7 @@ export default function ChatList({ chats, activeChatId, inFolder, archive = fals
         <div className="fixed z-50 w-48 overflow-hidden rounded-xl bg-white py-1 shadow-xl ring-1 ring-black/5 dark:bg-night-700"
           style={{ left: Math.min(menu.x, window.innerWidth - 200), top: Math.min(menu.y, window.innerHeight - 60) }}
           onClick={(e) => e.stopPropagation()}>
-          <button className="menu-item text-sm" onClick={() => void toggleArchive(menu.chat)}>
-            <ArchiveIcon width={18} height={18} /> {menu.chat.archived ? 'Unarchive' : 'Archive'}
-          </button>
+          <ChatActionsMenu chat={menu.chat} onClose={() => setMenu(null)} />
         </div>
       )}
     </div>

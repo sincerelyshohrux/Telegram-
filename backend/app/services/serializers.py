@@ -79,6 +79,7 @@ def message_out(msg: Message) -> MessageOut:
         duration=None if msg.deleted else msg.duration,
         forward_from_user_id=msg.forward_from_user_id,
         forward_from_name=msg.forward_from_name,
+        silent=bool(msg.silent),
         reactions=[] if msg.deleted else reactions_out(msg),
         created_at=msg.created_at,
         edited_at=msg.edited_at,

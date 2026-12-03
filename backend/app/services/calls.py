@@ -111,6 +111,12 @@ class CallRegistry:
                 await _send(ws, "call_error", {"detail": "Calls are available in private chats"})
                 return
             callee_id = others.pop()
+            from app.services.blocks import block_state
+
+            i_blocked, they_blocked = await block_state(db, user_id, callee_id)
+            if i_blocked or they_blocked:
+                await _send(ws, "call_error", {"detail": "Unblock this user to call" if i_blocked else "You can't call this user"})
+                return
             if user_id in self.busy:
                 await _send(ws, "call_error", {"detail": "You are already in a call"})
                 return

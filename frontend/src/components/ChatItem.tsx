@@ -9,7 +9,8 @@ import { useStoriesStore } from '../store/stories'
 import { chatInFolder, useFoldersStore } from '../store/folders'
 import { useUiStore } from '../store/ui'
 import { NAME_COLORS } from '../utils/theme'
-import { MegaphoneIcon, Ticks, UsersIcon } from './Icons'
+import { BellOffIcon, MegaphoneIcon, Ticks, UsersIcon } from './Icons'
+import { isMuted } from '../utils/notify'
 
 interface Props {
   chat: Chat
@@ -28,6 +29,7 @@ function ChatItem({ chat, myId, active, onClick }: Props) {
     s.folders.filter((f) => f.color !== null && f.color !== undefined && chatInFolder({ ...chat, unread_count: 1 }, f)),
   ))
   const showTags = useUiStore((s) => s.activeFolder === null) && tags.length > 0
+  const muted = isMuted(chat)
   const last = chat.last_message
   const mine = last && last.sender_id === myId
   const read = !!(last && chat.others_read_up_to && chat.others_read_up_to >= last.id)
@@ -62,6 +64,7 @@ function ChatItem({ chat, myId, active, onClick }: Props) {
           {chat.type === 'group' && <UsersIcon width={15} height={15} className={`shrink-0 ${sub}`} />}
           {chat.type === 'channel' && <MegaphoneIcon width={16} height={16} className={`shrink-0 ${sub}`} />}
           <span className="truncate font-semibold">{chat.title}</span>
+          {muted && <BellOffIcon width={14} height={14} className={`shrink-0 ${sub}`} aria-label="Muted" />}
           <span className={`ml-auto flex shrink-0 items-center gap-1 text-xs ${sub}`}>
             {mine && !chat.is_saved && <Ticks read={read} className={active ? 'text-white' : 'text-brand-500'} />}
             {last ? formatChatListTime(last.created_at) : ''}
@@ -85,7 +88,7 @@ function ChatItem({ chat, myId, active, onClick }: Props) {
           {chat.unread_count > 0 && (
             <span
               className={`ml-auto flex h-[22px] min-w-[22px] shrink-0 items-center justify-center rounded-full px-1.5 text-xs font-semibold ${
-                active ? 'bg-white text-brand-500' : 'bg-brand-500 text-white'
+                active ? 'bg-white text-brand-500' : muted ? 'bg-slate-400 text-white dark:bg-night-500' : 'bg-brand-500 text-white'
               }`}
             >
               {chat.unread_count > 999 ? '999+' : chat.unread_count}

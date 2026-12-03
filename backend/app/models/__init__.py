@@ -9,6 +9,7 @@ from app.models.sticker import Sticker, StickerSet, UserStickerSet
 from app.models.call import Call
 from app.models.story import Story, StoryView
 from app.models.contact import Contact
+from app.models.extras import ChatInvite, ScheduledMessage, UserBlock
 
 __all__ = [
     "User",
@@ -31,4 +32,7 @@ __all__ = [
     "Story",
     "StoryView",
     "Contact",
+    "ChatInvite",
+    "ScheduledMessage",
+    "UserBlock",
 ]

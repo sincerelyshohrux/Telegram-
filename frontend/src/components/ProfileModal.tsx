@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { chatsApi, usersApi } from '../api'
+import { blocksApi, chatsApi, usersApi } from '../api'
 import { errorMessage } from '../api/client'
 import { useChatsStore } from '../store/chats'
 import { useUiStore } from '../store/ui'
@@ -19,6 +19,20 @@ export default function ProfileModal({ userId, onClose }: { userId: number; onCl
   const [user, setUser] = useState<User | null>(null)
   const [error, setError] = useState('')
   const [editContact, setEditContact] = useState(false)
+  const [blocked, setBlocked] = useState(false)
+  useEffect(() => {
+    blocksApi.list().then((l) => setBlocked(l.some((u) => u.id === userId))).catch(() => undefined)
+  }, [userId])
+  const toggleBlock = async () => {
+    if (!blocked && !window.confirm('Block this user? They won\'t be able to message or call you.')) return
+    try {
+      if (blocked) await blocksApi.unblock(userId)
+      else await blocksApi.block(userId)
+      setBlocked(!blocked)
+    } catch (e) {
+      setError(errorMessage(e))
+    }
+  }
   const contact = useContactsStore((s) => s.contacts.find((c) => c.user.id === userId))
   const navigate = useNavigate()
 
@@ -95,6 +109,9 @@ export default function ProfileModal({ userId, onClose }: { userId: number; onCl
           <button className="btn-primary mt-5 h-12 w-full rounded-xl" onClick={message}>Send Message</button>
           <button className="mt-2 h-11 w-full rounded-xl font-medium text-brand-500 hover:bg-brand-500/10" onClick={() => setEditContact(true)}>
             {contact ? 'Edit Contact' : 'Add to Contacts'}
+          </button>
+          <button className="h-11 w-full rounded-xl font-medium text-red-500 hover:bg-red-500/10" onClick={() => void toggleBlock()}>
+            {blocked ? 'Unblock User' : 'Block User'}
           </button>
         </div>
       )}

@@ -30,6 +30,8 @@ class ChatOut(BaseModel):
     pinned_message: MessageBrief | None = None
     is_saved: bool = False  # "Saved Messages": a chat with yourself
     archived: bool = False
+    muted_until: datetime | None = None
+    blocked: bool = False  # private chats: you blocked the other person
     description: str = ""
     username: str | None = None  # public channel link
     members_count: int = 0
@@ -116,6 +118,11 @@ class MembersAdd(BaseModel):
 
 class MemberRoleUpdate(BaseModel):
     role: Literal["member", "admin"]
+
+
+class MuteRequest(BaseModel):
+    # seconds to mute for; 0 = forever, null = unmute
+    seconds: int | None = Field(default=None, ge=0, le=366 * 86400)
 
 
 class ArchiveRequest(BaseModel):

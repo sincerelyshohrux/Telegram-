@@ -2,6 +2,9 @@ import type { AxiosProgressEvent } from 'axios'
 import { api } from './client'
 import type {
   CallHistoryItem,
+  InviteLink,
+  InvitePreview,
+  ScheduledMessage,
   MediaItem,
   Contact,
   PublicChat,
@@ -125,6 +128,28 @@ export const storageApi = {
   media: () => api.get<MediaItem[]>('/api/storage/media').then((r) => r.data),
 }
 
+export const blocksApi = {
+  list: () => api.get<User[]>('/api/blocked').then((r) => r.data),
+  block: (userId: number) => api.post(`/api/users/${userId}/block`),
+  unblock: (userId: number) => api.delete(`/api/users/${userId}/block`),
+}
+
+export const invitesApi = {
+  list: (chatId: number) => api.get<InviteLink[]>(`/api/chats/${chatId}/invites`).then((r) => r.data),
+  create: (chatId: number) => api.post<InviteLink>(`/api/chats/${chatId}/invites`).then((r) => r.data),
+  revoke: (chatId: number, token: string) => api.delete(`/api/chats/${chatId}/invites/${token}`),
+  preview: (token: string) => api.get<InvitePreview>(`/api/invites/${encodeURIComponent(token)}`).then((r) => r.data),
+  join: (token: string) => api.post<Chat>(`/api/invites/${encodeURIComponent(token)}/join`).then((r) => r.data),
+}
+
+export const scheduledApi = {
+  list: (chatId: number) => api.get<ScheduledMessage[]>(`/api/chats/${chatId}/scheduled`).then((r) => r.data),
+  create: (chatId: number, data: { text: string; send_at: string; reply_to_id?: number | null; silent?: boolean }) =>
+    api.post<ScheduledMessage>(`/api/chats/${chatId}/scheduled`, data).then((r) => r.data),
+  remove: (id: number) => api.delete(`/api/scheduled/${id}`),
+  sendNow: (id: number) => api.post(`/api/scheduled/${id}/send`),
+}
+
 export const sessionsApi = {
   list: () => api.get<Session[]>('/api/sessions').then((r) => r.data),
   terminate: (id: string) => api.delete(`/api/sessions/${id}`),
@@ -147,6 +172,7 @@ export const chatsApi = {
   searchPublic: (q: string) => api.get<PublicChat[]>('/api/chats/public/search', { params: { q } }).then((r) => r.data),
   getPublic: (username: string) => api.get<PublicChat>(`/api/chats/public/${encodeURIComponent(username)}`).then((r) => r.data),
   join: (id: number) => api.post<Chat>(`/api/chats/${id}/join`).then((r) => r.data),
+  mute: (id: number, seconds: number | null) => api.post<Chat>(`/api/chats/${id}/mute`, { seconds }).then((r) => r.data),
   archive: (id: number, archived: boolean) => api.post<Chat>(`/api/chats/${id}/archive`, { archived }).then((r) => r.data),
   uploadAvatar: (id: number, file: File) => {
     const form = new FormData()
@@ -178,9 +204,9 @@ export const messagesApi = {
     api
       .post<Message>(`/api/chats/${chatId}/messages`, { sticker_id, reply_to_id: reply_to_id ?? null })
       .then((r) => r.data),
-  send: (chatId: number, text: string, reply_to_id?: number | null) =>
+  send: (chatId: number, text: string, reply_to_id?: number | null, silent = false) =>
     api
-      .post<Message>(`/api/chats/${chatId}/messages`, { text, reply_to_id: reply_to_id ?? null })
+      .post<Message>(`/api/chats/${chatId}/messages`, { text, reply_to_id: reply_to_id ?? null, silent })
       .then((r) => r.data),
   sendFile: (
     chatId: number,

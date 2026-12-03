@@ -63,6 +63,8 @@ class ChatMember(Base):
     role: Mapped[str] = mapped_column(String(16), nullable=False, default=MemberRole.MEMBER.value)
     last_read_message_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     archived: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
+    # Notifications off until this moment (far future = forever)
+    muted_until: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     joined_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)
 
     chat: Mapped[Chat] = relationship(back_populates="members")

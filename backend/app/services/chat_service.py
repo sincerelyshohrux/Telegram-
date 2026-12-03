@@ -6,6 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.database import utcnow
 from app.models import Chat, ChatMember, ChatType, MemberRole, Message, User
 from app.schemas import ChatMemberOut, ChatOut
 from app.services.serializers import message_brief, message_out, user_out
@@ -131,6 +132,9 @@ async def build_chats_out(db: AsyncSession, chats: list[Chat], me_id: int) -> li
 
     peer_ids = {m.user_id for ms in members_by_chat.values() for m in ms if m.user_id != me_id}
     saved_names = await contact_names(db, me_id, peer_ids)
+    from app.services.blocks import blocked_ids
+
+    my_blocked = await blocked_ids(db, me_id)
 
     result: list[ChatOut] = []
     for chat in chats:
@@ -184,6 +188,8 @@ async def build_chats_out(db: AsyncSession, chats: list[Chat], me_id: int) -> li
                 pinned_message=message_brief(pinned) if pinned and not pinned.deleted else None,
                 is_saved=is_saved,
                 archived=me.archived,
+                blocked=bool(peer and peer.id in my_blocked),
+                muted_until=me.muted_until if me.muted_until and me.muted_until > utcnow() else None,
                 description=chat.description or "",
                 username=chat.username,
                 members_count=len(members),

@@ -16,6 +16,8 @@ React + Vite + TypeScript + Tailwind on the frontend, PostgreSQL in Docker (SQLi
 - Infinite scroll for history (cursor pagination), search inside a chat
 - Reactions (menu or double-click for ❤️), forward to any chat, pinned messages, Saved Messages
 - Voice messages (record in the browser), inline video and audio players
+- Mute chats (1 hour … forever), send without sound, scheduled messages, block users,
+  invite links for groups and channels (`/invite/<token>`)
 - Contacts: add people by phone number under your own name, with private notes; saved names
   are used in chat titles and call history
 - Archive: right-click a chat → Archive; a new message brings it back

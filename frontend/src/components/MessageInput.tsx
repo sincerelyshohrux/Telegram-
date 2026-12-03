@@ -1,19 +1,21 @@
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react'
-import { messagesApi } from '../api'
+import { messagesApi, scheduledApi } from '../api'
 import { errorMessage } from '../api/client'
 import { wsSend } from '../hooks/useWebSocket'
 import { useAuthStore } from '../store/auth'
 import { useChatsStore } from '../store/chats'
 import { useMessagesStore } from '../store/messages'
 import { useSettings } from '../store/settings'
+import { useUiStore } from '../store/ui'
 import type { Message } from '../types'
 import { formatFileSize, messagePreview } from '../utils/format'
 import EmojiPanel from './EmojiPanel'
-import { CloseIcon, EditIcon, FileIcon, MicIcon, PaperclipIcon, ReplyIcon, SendIcon, SmileIcon, TrashIcon } from './Icons'
+import { BellOffIcon, ClockIcon, CloseIcon, EditIcon, FileIcon, MicIcon, PaperclipIcon, ReplyIcon, SendIcon, SmileIcon, TrashIcon } from './Icons'
 import { formatDuration } from '../utils/format'
 import { useStickersStore } from '../store/stickers'
 import type { StickerItem } from '../types'
 import Spinner from './Spinner'
+import { ScheduleTimeModal } from './ScheduledModal'
 
 export const MAX_FILE_BYTES = 20 * 1024 * 1024
 const MAX_TEXT = 4096
@@ -37,6 +39,8 @@ export default function MessageInput(props: Props) {
   const [preview, setPreview] = useState<string | null>(null)
   const [progress, setProgress] = useState<number | null>(null)
   const [sending, setSending] = useState(false)
+  const [sendMenu, setSendMenu] = useState(false)
+  const [schedulePick, setSchedulePick] = useState(false)
   const [error, setError] = useState('')
   const [panelOpen, setPanelOpen] = useState(false)
   const [recording, setRecording] = useState(false)
@@ -128,7 +132,7 @@ export default function MessageInput(props: Props) {
     useChatsStore.getState().onMessage(msg, myId, true)
   }
 
-  const send = async () => {
+  const send = async (opts: { silent?: boolean; at?: Date } = {}) => {
     if (sending) return
     const body = text.replace(/^\s+|\s+$/g, '')
     if (body.length > MAX_TEXT) {
@@ -152,7 +156,12 @@ export default function MessageInput(props: Props) {
         return
       }
 
-      if (file) {
+      if (opts.at && !file) {
+        if (!body) return
+        setSending(true)
+        await scheduledApi.create(chatId, { text: body, send_at: opts.at.toISOString(), reply_to_id: replyTo?.id ?? null, silent: !!opts.silent })
+        useUiStore.getState().pushToast('Message scheduled', `It will be sent ${opts.at.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.`, 3000)
+      } else if (file) {
         setSending(true)
         setProgress(0)
         const msg = await messagesApi.sendFile(chatId, file, body, replyTo?.id ?? null, setProgress)
@@ -162,7 +171,7 @@ export default function MessageInput(props: Props) {
       } else {
         if (!body) return
         setSending(true)
-        const msg = await messagesApi.send(chatId, body, replyTo?.id ?? null)
+        const msg = await messagesApi.send(chatId, body, replyTo?.id ?? null, !!opts.silent)
         applyNewMessage(msg)
       }
       setText('')
@@ -410,8 +419,14 @@ export default function MessageInput(props: Props) {
                 canSend ? 'bg-brand-500 text-white hover:bg-brand-600' : 'text-slate-400'
               }`}
               onClick={() => void send()}
+              onContextMenu={(e) => {
+                if (editing) return
+                e.preventDefault()
+                setSendMenu(true)
+              }}
               disabled={!canSend || sending}
               aria-label={editing ? 'Save' : 'Send'}
+              title={editing ? undefined : 'Right-click for more options'}
             >
               {sending ? <Spinner className="h-5 w-5" /> : editing ? <EditIcon width={20} height={20} /> : <SendIcon width={22} height={22} />}
             </button>
@@ -420,6 +435,24 @@ export default function MessageInput(props: Props) {
         )}
       </div>
       </div>
+      {sendMenu && (
+        <div className="fixed inset-0 z-40" onClick={() => setSendMenu(false)} onContextMenu={(e) => { e.preventDefault(); setSendMenu(false) }}>
+          <div className="absolute bottom-20 right-6 w-60 overflow-hidden rounded-xl bg-white py-1 shadow-xl ring-1 ring-black/5 dark:bg-night-700"
+            onClick={(e) => e.stopPropagation()}>
+            <button className="menu-item text-sm" onClick={() => { setSendMenu(false); void send({ silent: true }) }}>
+              <BellOffIcon width={18} height={18} /> Send without sound
+            </button>
+            {!file && (
+              <button className="menu-item text-sm" onClick={() => { setSendMenu(false); setSchedulePick(true) }}>
+                <ClockIcon width={18} height={18} /> Schedule message
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+      {schedulePick && (
+        <ScheduleTimeModal onClose={() => setSchedulePick(false)} onPick={(at) => { setSchedulePick(false); void send({ at }) }} />
+      )}
     </div>
   )
 }

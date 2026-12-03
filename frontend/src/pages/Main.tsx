@@ -26,7 +26,7 @@ import StoryCamera from '../components/stories/StoryCamera'
 import StoryViewer from '../components/stories/StoryViewer'
 
 export default function Main() {
-  const { chatId, username } = useParams()
+  const { chatId, username, invite } = useParams()
   const activeChatId = chatId && /^\d+$/.test(chatId) ? Number(chatId) : null
   const fetchChats = useChatsStore((s) => s.fetch)
   const fetchFolders = useFoldersStore((s) => s.fetch)
@@ -101,6 +101,7 @@ export default function Main() {
       {cameraOpen && <StoryCamera />}
       <StoryViewer />
       {username && <ChannelPreviewModal key={username} username={username} />}
+      {invite && <ChannelPreviewModal key={invite} invite={invite} />}
       <CallOverlay />
 
       <div className="pointer-events-none fixed bottom-4 left-1/2 z-50 flex w-[min(92vw,380px)] -translate-x-1/2 flex-col gap-2">

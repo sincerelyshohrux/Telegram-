@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
-import { sessionsApi, usersApi } from '../../api'
+import { blocksApi, sessionsApi, usersApi } from '../../api'
 import { errorMessage } from '../../api/client'
 import { useAuthStore } from '../../store/auth'
 import { useUiStore } from '../../store/ui'
-import type { PrivacyValue, Session } from '../../types'
+import type { PrivacyValue, Session, User } from '../../types'
 import { formatChatListTime } from '../../utils/format'
-import { LaptopIcon, LockIcon, PlusIcon } from '../Icons'
+import { BlockIcon, LaptopIcon, LockIcon, PlusIcon } from '../Icons'
+import Avatar from '../Avatar'
 import QrScannerModal from '../QrScannerModal'
 import Spinner from '../Spinner'
 import { IconTile, RadioRow, Row, Section, SettingsPage } from './ui'
@@ -41,6 +42,11 @@ export function PrivacyPage({ onBack }: { onBack: () => void }) {
           icon={<IconTile bg="bg-orange-500"><LaptopIcon width={18} height={18} /></IconTile>}
           label="Active Sessions"
           onClick={() => openSettings('sessions')}
+        />
+        <Row
+          icon={<IconTile bg="bg-red-500"><BlockIcon width={18} height={18} /></IconTile>}
+          label="Blocked Users"
+          onClick={() => openSettings('blocked')}
         />
         <Row
           icon={<IconTile bg="bg-emerald-500"><LockIcon width={18} height={18} /></IconTile>}
@@ -159,6 +165,31 @@ export function SessionsPage({ onBack }: { onBack: () => void }) {
         </>
       )}
       {scanning && <QrScannerModal onClose={() => { setScanning(false); load() }} />}
+    </SettingsPage>
+  )
+}
+
+export function BlockedPage({ onBack }: { onBack: () => void }) {
+  const [users, setUsers] = useState<User[] | null>(null)
+  const load = () => blocksApi.list().then(setUsers).catch(() => setUsers([]))
+  useEffect(() => {
+    void load()
+  }, [])
+  return (
+    <SettingsPage title="Blocked Users" onBack={onBack}>
+      <Section footer="Blocked users can't send you messages or call you.">
+        {users === null && <div className="flex justify-center py-6"><Spinner className="h-5 w-5 text-brand-500" /></div>}
+        {users?.length === 0 && <p className="px-4 py-6 text-center text-sm text-slate-500">You haven't blocked anyone.</p>}
+        {users?.map((u) => (
+          <div key={u.id} className="flex items-center gap-3 px-4 py-2.5">
+            <Avatar id={u.id} name={u.display_name} url={u.avatar_url} size={40} />
+            <span className="min-w-0 flex-1 truncate font-medium">{u.display_name}</span>
+            <button className="text-sm font-medium text-brand-500 hover:underline" onClick={() => void blocksApi.unblock(u.id).then(load)}>
+              Unblock
+            </button>
+          </div>
+        ))}
+      </Section>
     </SettingsPage>
   )
 }

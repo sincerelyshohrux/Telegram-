@@ -52,6 +52,7 @@ async def send_message(chat_id: int, data: MessageCreate, db: DbSession, user: C
         text=data.text,
         reply_to_id=data.reply_to_id,
         sticker=sticker,
+        silent=data.silent,
     )
 
 

@@ -43,6 +43,7 @@ class MessageOut(BaseModel):
     forward_from_name: str | None = None
     reactions: list[ReactionOut] = []
     views: int | None = None  # channel posts only
+    silent: bool = False
     created_at: datetime
     edited_at: datetime | None
     deleted: bool
@@ -58,6 +59,7 @@ class MessageCreate(BaseModel):
     text: str = Field(default="", max_length=MAX_TEXT_LENGTH)
     reply_to_id: int | None = None
     sticker_id: int | None = None
+    silent: bool = False
 
     @field_validator("text")
     @classmethod

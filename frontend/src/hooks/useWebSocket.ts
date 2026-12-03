@@ -127,6 +127,9 @@ function handleEvent(ev: ServerEvent) {
     case 'call_ended':
       useCallStore.getState().onEnded(ev.data.call?.id, ev.data.reason)
       break
+    case 'scheduled_changed':
+      window.dispatchEvent(new CustomEvent('chatgram:scheduled', { detail: ev.data.chat_id }))
+      break
     case 'story_new':
       refetchStories()
       break

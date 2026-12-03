@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type DragEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useShallow } from 'zustand/react/shallow'
-import { chatsApi, messagesApi } from '../api'
+import { blocksApi, chatsApi, messagesApi, scheduledApi } from '../api'
 import { errorMessage } from '../api/client'
 import { isViewingChat, viewing } from '../hooks/useWebSocket'
 import { useAuthStore } from '../store/auth'
@@ -12,8 +12,10 @@ import type { Message } from '../types'
 import { isBirthdayToday, formatDateSeparator, formatLastSeen, formatTime, isSameDay, messagePreview } from '../utils/format'
 import Avatar from './Avatar'
 import GroupInfoModal from './GroupInfoModal'
-import { BackIcon, ChevronDownIcon, CloseIcon, PhoneIcon, PinIcon, SearchIcon, VideoIcon } from './Icons'
+import { BackIcon, ChevronDownIcon, CloseIcon, ClockIcon, MoreVerticalIcon, PhoneIcon, PinIcon, SearchIcon, VideoIcon } from './Icons'
 import { useCallStore } from '../store/call'
+import ChatActionsMenu from './ChatActionsMenu'
+import ScheduledModal from './ScheduledModal'
 import MessageBubble from './MessageBubble'
 import MessageInput from './MessageInput'
 import ProfileModal from './ProfileModal'
@@ -48,6 +50,29 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
   const [stickerId, setStickerId] = useState<number | null>(null)
   const [forwarding, setForwarding] = useState<number[] | null>(null)
   const [modal, setModal] = useState<{ kind: 'user'; id: number } | { kind: 'group' } | null>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [scheduledOpen, setScheduledOpen] = useState(false)
+  const [scheduledCount, setScheduledCount] = useState(0)
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const close = () => setMenuOpen(false)
+    window.addEventListener('click', close)
+    return () => window.removeEventListener('click', close)
+  }, [menuOpen])
+
+  // Scheduled messages counter ("📅 2 scheduled")
+  useEffect(() => {
+    let alive = true
+    const load = () => scheduledApi.list(chatId).then((l) => alive && setScheduledCount(l.length)).catch(() => undefined)
+    void load()
+    const onChange = (e: Event) => (e as CustomEvent<number>).detail === chatId && void load()
+    window.addEventListener('chatgram:scheduled', onChange)
+    return () => {
+      alive = false
+      window.removeEventListener('chatgram:scheduled', onChange)
+    }
+  }, [chatId])
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [searchResults, setSearchResults] = useState<Message[] | null>(null)
@@ -366,6 +391,19 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
             aria-label={searchOpen ? 'Close search' : 'Search in chat'}>
             {searchOpen ? <CloseIcon width={20} height={20} /> : <SearchIcon width={20} height={20} />}
           </button>
+          {!searchOpen && !chat.is_saved && (
+            <div className="relative">
+              <button className="icon-btn h-10 w-10" aria-label="More actions" onClick={(e) => { e.stopPropagation(); setMenuOpen((v) => !v) }}>
+                <MoreVerticalIcon width={20} height={20} />
+              </button>
+              {menuOpen && (
+                <div className="absolute right-0 top-12 z-30 w-56 overflow-hidden rounded-xl bg-white py-1 shadow-xl ring-1 ring-black/5 dark:bg-night-700"
+                  onClick={(e) => e.stopPropagation()}>
+                  <ChatActionsMenu chat={chat} onClose={() => setMenuOpen(false)} onScheduled={canPost ? () => setScheduledOpen(true) : undefined} />
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </header>
 
@@ -497,7 +535,23 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
         </button>
       )}
 
-      {!canPost ? (
+      {scheduledCount > 0 && canPost && !chat.blocked && (
+        <div className="relative z-10 flex justify-center pb-1">
+          <button onClick={() => setScheduledOpen(true)}
+            className="flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-sm font-medium text-brand-500 shadow-sm dark:bg-night-800/90">
+            <ClockIcon width={15} height={15} /> {scheduledCount} scheduled {scheduledCount === 1 ? 'message' : 'messages'}
+          </button>
+        </div>
+      )}
+      {scheduledOpen && <ScheduledModal chatId={chatId} onClose={() => setScheduledOpen(false)} />}
+      {chat.blocked ? (
+        <div className="relative z-10 flex justify-center p-3">
+          <button onClick={() => void blocksApi.unblock(chat.peer!.id)}
+            className="rounded-full bg-white/95 px-6 py-2.5 font-semibold text-red-500 shadow-sm hover:bg-white dark:bg-night-800/95">
+            Unblock {chat.title}
+          </button>
+        </div>
+      ) : !canPost ? (
         <div className="relative z-10 flex justify-center p-3">
           <button onClick={() => setModal({ kind: 'group' })}
             className="rounded-full bg-white/95 px-6 py-2.5 font-semibold text-brand-500 shadow-sm hover:bg-white dark:bg-night-800/95">

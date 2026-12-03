@@ -51,6 +51,7 @@ export default function App() {
       <Route path="/" element={<Protected><Main /></Protected>} />
       <Route path="/c/:chatId" element={<Protected><Main /></Protected>} />
       <Route path="/join/:username" element={<Protected><Main /></Protected>} />
+      <Route path="/invite/:invite" element={<Protected><Main /></Protected>} />
       <Route path="/qr-login" element={<Protected><QrApprove /></Protected>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
