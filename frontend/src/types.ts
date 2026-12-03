@@ -143,6 +143,16 @@ export interface Chat {
   members_count: number
 }
 
+export interface MediaItem {
+  url: string
+  size: number
+  kind: 'image' | 'video' | 'audio' | 'voice' | 'file' | string
+  chat_id: number
+  chat_type: 'private' | 'group' | 'channel'
+  name: string | null
+  created_at: string
+}
+
 export interface Contact {
   user: User
   first_name: string

@@ -2,6 +2,7 @@ import type { AxiosProgressEvent } from 'axios'
 import { api } from './client'
 import type {
   CallHistoryItem,
+  MediaItem,
   Contact,
   PublicChat,
   Story,
@@ -118,6 +119,10 @@ export const contactsApi = {
   add: (data: ContactInput & { phone?: string; user_id?: number }) => api.post<Contact>('/api/contacts', data).then((r) => r.data),
   update: (userId: number, data: ContactInput) => api.put<Contact>(`/api/contacts/${userId}`, data).then((r) => r.data),
   remove: (userId: number) => api.delete(`/api/contacts/${userId}`),
+}
+
+export const storageApi = {
+  media: () => api.get<MediaItem[]>('/api/storage/media').then((r) => r.data),
 }
 
 export const sessionsApi = {

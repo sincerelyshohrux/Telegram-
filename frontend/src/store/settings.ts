@@ -26,6 +26,8 @@ export interface Settings {
   bubbleMode: boolean
   font: FontChoice
   appIcon: string
+  /** Days to keep cached media per chat type; 0 = forever */
+  keepMedia: { private: number; groups: number; channels: number; stories: number }
 }
 
 const KEY = 'chatgram-settings'
@@ -46,6 +48,7 @@ const DEFAULTS: Settings = {
   bubbleMode: true,
   font: 'default',
   appIcon: 'default',
+  keepMedia: { private: 0, groups: 30, channels: 7, stories: 7 },
 }
 
 /** Earlier versions stored only light/dark. */

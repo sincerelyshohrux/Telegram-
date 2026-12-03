@@ -4,7 +4,7 @@ import { useAuthStore } from '../../store/auth'
 import { useUiStore, type SettingsPage } from '../../store/ui'
 import { prettyPhone } from '../../utils/countries'
 import Avatar from '../Avatar'
-import { BellIcon, BookmarkIcon, BrushIcon, FolderIcon, GearIcon, LaptopIcon, LockIcon, LogoutIcon, PersonCircleIcon, StickerIcon } from '../Icons'
+import { BellIcon, BookmarkIcon, BrushIcon, DatabaseIcon, FolderIcon, GearIcon, LaptopIcon, LockIcon, LogoutIcon, PersonCircleIcon, StickerIcon } from '../Icons'
 import { useNavigate } from 'react-router-dom'
 import { chatsApi } from '../../api'
 import { useChatsStore } from '../../store/chats'
@@ -71,6 +71,7 @@ export default function SettingsPanel() {
           {item('notifications', 'Notifications and Sounds', 'bg-red-500', <BellIcon width={18} height={18} />)}
           {item('privacy', 'Privacy and Security', 'bg-blue-500', <LockIcon width={18} height={18} />)}
           {item('sessions', 'Active Sessions', 'bg-orange-500', <LaptopIcon width={18} height={18} />, sessions ?? undefined)}
+          {item('storage', 'Data and Storage', 'bg-emerald-500', <DatabaseIcon width={18} height={18} />)}
           {item('appearance', 'Appearance', 'bg-sky-500', <BrushIcon width={18} height={18} />)}
           {item('stickers', 'Stickers and Emoji', 'bg-amber-500', <StickerIcon width={18} height={18} />)}
           {item('folders', 'Chat Folders', 'bg-violet-500', <FolderIcon width={18} height={18} />)}

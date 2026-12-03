@@ -20,6 +20,8 @@ import { useMessagesStore } from '../store/messages'
 import { useUiStore } from '../store/ui'
 import { useStoriesStore } from '../store/stories'
 import { useContactsStore } from '../store/contacts'
+import { useSettings } from '../store/settings'
+import { purgeOldMedia } from '../components/settings/StoragePage'
 import StoryCamera from '../components/stories/StoryCamera'
 import StoryViewer from '../components/stories/StoryViewer'
 
@@ -39,6 +41,9 @@ export default function Main() {
     fetchFolders().catch(() => undefined)
     useStoriesStore.getState().fetch().catch(() => undefined)
     useContactsStore.getState().fetch().catch(() => undefined)
+    // Drop cached media past its "Keep media" limit (Settings → Data and Storage)
+    const purge = setTimeout(() => void purgeOldMedia(useSettings.getState().keepMedia).catch(() => undefined), 20_000)
+    return () => clearTimeout(purge)
   }, [fetchChats, fetchFolders])
 
   // Clear cached data when the user logs out

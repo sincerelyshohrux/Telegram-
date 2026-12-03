@@ -19,6 +19,7 @@ export type SettingsPage =
   | 'appearance'
   | 'folders'
   | 'stickers'
+  | 'storage'
   | 'folder-new'
   | `folder-${number}`
 

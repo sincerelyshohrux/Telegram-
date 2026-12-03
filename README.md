@@ -34,6 +34,8 @@ React + Vite + TypeScript + Tailwind on the frontend, PostgreSQL in Docker (SQLi
   22:00–07:00), bubble mode, your name colour (seen by others in groups), font, app icon
 - Profile: birthday (🎂 shown on the day), name colour
 - Folders: emoji icon, tag colour shown in the chat list, channels, excluded chats
+- Data and Storage: media you open is cached in the browser (service worker); a Storage Usage
+  page shows it by type and by chat, clears it, and drops old files per "Keep media" limits
 - Light / dark theme, responsive layout (one panel at a time on phones)
 
 ## Project layout
