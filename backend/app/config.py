@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     LOGIN_CODE_MAX_ATTEMPTS: int = 5
     LOGIN_CODES_PER_HOUR: int = 5
     SIGNUP_TOKEN_EXPIRE_MINUTES: int = 15
+    QR_LOGIN_TTL_SECONDS: int = 60
     # "console" prints codes to the backend log. Add a real provider in app/services/sms.py
     SMS_PROVIDER: str = "console"
     # Return the login code in the API response (local/personal use only!)

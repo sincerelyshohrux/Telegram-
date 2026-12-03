@@ -5,7 +5,8 @@ import { useAuthStore } from '../../store/auth'
 import { useUiStore } from '../../store/ui'
 import type { PrivacyValue, Session } from '../../types'
 import { formatChatListTime } from '../../utils/format'
-import { LaptopIcon, LockIcon } from '../Icons'
+import { LaptopIcon, LockIcon, PlusIcon } from '../Icons'
+import QrScannerModal from '../QrScannerModal'
 import Spinner from '../Spinner'
 import { IconTile, RadioRow, Row, Section, SettingsPage } from './ui'
 
@@ -90,6 +91,7 @@ function SessionRow({ s, onTerminate, busy }: { s: Session; onTerminate?: () => 
 
 export function SessionsPage({ onBack }: { onBack: () => void }) {
   const [sessions, setSessions] = useState<Session[] | null>(null)
+  const [scanning, setScanning] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -120,6 +122,14 @@ export function SessionsPage({ onBack }: { onBack: () => void }) {
         <div className="flex justify-center py-12">{error ? <p className="text-red-500">{error}</p> : <Spinner className="h-6 w-6 text-brand-500" />}</div>
       ) : (
         <>
+          <Section footer="Scan the QR code on a computer's login screen to log it in.">
+            <Row
+              icon={<IconTile bg="bg-brand-500"><PlusIcon width={18} height={18} /></IconTile>}
+              label={<span className="text-brand-500">Link Desktop Device</span>}
+              onClick={() => setScanning(true)}
+              chevron={false}
+            />
+          </Section>
           <Section title="This device">
             {current && <SessionRow s={current} />}
             {others.length > 0 && (
@@ -148,6 +158,7 @@ export function SessionsPage({ onBack }: { onBack: () => void }) {
           {error && <p className="px-4 pt-3 text-sm text-red-500">{error}</p>}
         </>
       )}
+      {scanning && <QrScannerModal onClose={() => { setScanning(false); load() }} />}
     </SettingsPage>
   )
 }

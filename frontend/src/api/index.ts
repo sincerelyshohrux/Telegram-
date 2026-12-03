@@ -25,6 +25,14 @@ export const authApi = {
     api.post<TokenResponse>('/api/auth/sign-up', { signup_token, first_name, last_name }).then((r) => r.data),
   logout: (refresh_token: string | null) => api.post('/api/auth/logout', { refresh_token }),
   me: () => api.get<User>('/api/auth/me').then((r) => r.data),
+  qrCreate: () => api.post<{ token: string; expires_at: string }>('/api/auth/qr').then((r) => r.data),
+  qrPoll: (token: string) =>
+    api
+      .post<{ status: 'pending' | 'approved' | 'expired'; auth: TokenResponse | null }>(`/api/auth/qr/${token}/poll`)
+      .then((r) => r.data),
+  qrInfo: (token: string) =>
+    api.get<{ device: string; ip: string; created_at: string }>(`/api/auth/qr/${token}/info`).then((r) => r.data),
+  qrApprove: (token: string) => api.post(`/api/auth/qr/${token}/approve`),
 }
 
 export const usersApi = {

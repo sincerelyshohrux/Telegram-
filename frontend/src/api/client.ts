@@ -74,7 +74,7 @@ api.interceptors.response.use(
   async (error: AxiosError) => {
     const config = error.config as RetryConfig | undefined
     const url = config?.url || ''
-    const isAuthCall = /\/api\/auth\/(send-code|sign-in|sign-up|refresh)/.test(url)
+    const isAuthCall = /\/api\/auth\/(send-code|sign-in|sign-up|refresh|qr$|qr\/[^/]+\/poll)/.test(url)
     if (error.response?.status === 401 && config && !config._retried && !isAuthCall) {
       config._retried = true
       const access = await refreshAccessToken()

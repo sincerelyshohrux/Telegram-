@@ -1,16 +1,17 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { authApi, usersApi } from '../api'
 import { errorMessage } from '../api/client'
 import { CameraIcon, ChevronDownIcon, EditIcon, MoonIcon, SearchIcon, SunIcon } from '../components/Icons'
 import FloatInput from '../components/FloatInput'
 import Logo from '../components/Logo'
+import QrLoginCode from '../components/QrLoginCode'
 import Spinner from '../components/Spinner'
 import { useAuthStore } from '../store/auth'
 import { useUiStore } from '../store/ui'
-import type { SendCodeResponse } from '../types'
+import type { SendCodeResponse, TokenResponse } from '../types'
 import { COUNTRIES, DEFAULT_COUNTRY, countryFromDigits, formatPhone, type Country } from '../utils/countries'
 
-type Step = 'phone' | 'code' | 'name'
+type Step = 'qr' | 'phone' | 'code' | 'name'
 
 function CountryPicker({ value, onChange }: { value: Country | null; onChange: (c: Country) => void }) {
   const [open, setOpen] = useState(false)
@@ -80,7 +81,9 @@ function CountryPicker({ value, onChange }: { value: Country | null; onChange: (
 export default function Auth() {
   const startSession = useAuthStore((s) => s.startSession)
   const { theme, toggleTheme } = useUiStore()
-  const [step, setStep] = useState<Step>('phone')
+  // Like Telegram: QR first on computers, phone number first on phones
+  const [step, setStep] = useState<Step>(() => (window.innerWidth >= 768 ? 'qr' : 'phone'))
+  const onQrApproved = useCallback((auth: TokenResponse) => startSession(auth), [startSession])
   const [country, setCountry] = useState<Country | null>(DEFAULT_COUNTRY)
   const [digits, setDigits] = useState(DEFAULT_COUNTRY.dial) // full number without "+"
   const [sent, setSent] = useState<SendCodeResponse | null>(null)
@@ -212,6 +215,30 @@ export default function Auth() {
       </button>
 
       <div className="w-full max-w-[360px]">
+        {step === 'qr' && (
+          <div className="flex flex-col items-center">
+            <QrLoginCode onApproved={onQrApproved} />
+            <h1 className="mt-8 text-center text-[24px] font-semibold">Log in to Chatgram by QR Code</h1>
+            <ol className="mt-6 space-y-4 text-[15px]">
+              {[
+                'Open Chatgram on your phone (log in there first)',
+                'Point your phone camera at this screen, or go to Settings > Active Sessions > Link Desktop Device',
+                'Confirm the login on your phone',
+              ].map((text, i) => (
+                <li key={i} className="flex gap-3">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-500 text-sm font-medium text-white">
+                    {i + 1}
+                  </span>
+                  <span>{text}</span>
+                </li>
+              ))}
+            </ol>
+            <button className="btn-ghost mt-8 uppercase tracking-wide" onClick={() => setStep('phone')}>
+              Log in by phone number
+            </button>
+          </div>
+        )}
+
         {step === 'phone' && (
           <form onSubmit={requestCode} className="flex flex-col items-center" noValidate>
             <Logo size={160} />
@@ -239,6 +266,9 @@ export default function Auth() {
                 {busy ? <Spinner className="h-5 w-5" /> : 'Next'}
               </button>
             )}
+            <button type="button" className="btn-ghost mt-4" onClick={() => setStep('qr')}>
+              Log in by QR Code
+            </button>
           </form>
         )}
 

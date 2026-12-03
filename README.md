@@ -85,6 +85,13 @@ There is no SMS gateway built in. When you request a code it is:
 - printed in the backend log: `docker compose logs backend | grep "SMS to"`;
 - pushed to the Chatgram app on your other logged-in devices (like Telegram does).
 
+### Log in by QR code
+
+On a computer the login screen shows a QR code. On your phone (already logged in to Chatgram) either
+point the camera app at it, or open **Settings → Active Sessions → Link Desktop Device**, then
+confirm. The QR contains a link to the address the computer opened, so for a phone to reach it open
+Chatgram on the computer by its **network address** (e.g. `http://192.168.1.10:3000`), not `localhost`.
+
 For real SMS implement `SmsProvider.send` in `backend/app/services/sms.py` for your gateway
 (Eskiz.uz, Twilio, …), set `SMS_PROVIDER` and turn `DEV_SHOW_CODE` off.
 

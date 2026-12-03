@@ -4,6 +4,7 @@ from app.models.message import Message, FileType
 from app.models.refresh_token import RefreshToken
 from app.models.login_code import LoginCode
 from app.models.folder import ChatFolder, ChatFolderChat
+from app.models.qr_login import QrLogin
 
 __all__ = [
     "User",
@@ -17,4 +18,5 @@ __all__ = [
     "LoginCode",
     "ChatFolder",
     "ChatFolderChat",
+    "QrLogin",
 ]

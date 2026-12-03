@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
 from app.database import create_all
-from app.routers import auth, chats, files, folders, messages, sessions, users, ws
+from app.routers import auth, chats, files, folders, messages, qr, sessions, users, ws
 
 logging.basicConfig(level=logging.DEBUG if settings.DEBUG else logging.INFO)
 
@@ -53,6 +53,7 @@ async def validation_exception_handler(_: Request, exc: RequestValidationError) 
 
 
 app.include_router(auth.router)
+app.include_router(qr.router)
 app.include_router(users.router)
 app.include_router(chats.router)
 app.include_router(messages.router)
