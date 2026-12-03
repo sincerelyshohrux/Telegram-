@@ -1,3 +1,4 @@
+import type { GcState } from '../store/groupCall'
 import type { AxiosProgressEvent } from 'axios'
 import { api } from './client'
 import type {
@@ -92,6 +93,7 @@ export const stickersApi = {
 export const callsApi = {
   config: () => api.get<{ ice_servers: RTCIceServer[] }>('/api/calls/config').then((r) => r.data),
   history: () => api.get<CallHistoryItem[]>('/api/calls').then((r) => r.data),
+  groupState: (chatId: number) => api.get<GcState>(`/api/chats/${chatId}/group-call`).then((r) => r.data),
 }
 
 export const storiesApi = {

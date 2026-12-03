@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useShallow } from 'zustand/react/shallow'
 import { activeTopic, blocksApi, chatsApi, messagesApi, scheduledApi, topicsApi } from '../api'
 import CommentsPanel from './CommentsPanel'
+import { useGroupCallStore } from '../store/groupCall'
 import TopicsBar from './TopicsBar'
 import { errorMessage } from '../api/client'
 import { isViewingChat, viewing } from '../hooks/useWebSocket'
@@ -56,6 +57,12 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
   const [scheduledOpen, setScheduledOpen] = useState(false)
   const [scheduledCount, setScheduledCount] = useState(0)
   const [topic, setTopic] = useState<number | 'all'>('all')
+  const gcRoom = useGroupCallStore((s) => s.rooms[chatId])
+  const gcChat = useGroupCallStore((s) => s.chatId)
+  const joinGroupCall = useGroupCallStore((s) => s.join)
+  useEffect(() => {
+    void useGroupCallStore.getState().loadState(chatId)
+  }, [chatId])
   const [topics, setTopics] = useState<Topic[]>([])
   const [commentsFor, setCommentsFor] = useState<Message | null>(null)
   const forumOn = !!chat?.forum
@@ -385,6 +392,7 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
   )
   const canPin = chat.type === 'private' || chat.my_role === 'admin'
   const canCall = chat.type === 'private' && !chat.is_saved && !!chat.peer
+  const canGroupCall = chat.type === 'group' || chat.type === 'channel'
   const pinned = chat.pinned_message
   const others = chat.others_read_up_to ?? 0
 
@@ -442,6 +450,12 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
             aria-label={searchOpen ? 'Close search' : 'Search in chat'}>
             {searchOpen ? <CloseIcon width={20} height={20} /> : <SearchIcon width={20} height={20} />}
           </button>
+          {canGroupCall && !searchOpen && (
+            <button className="icon-btn h-10 w-10" aria-label={gcRoom?.active ? 'Join group call' : 'Start group call'}
+              title={gcRoom?.active ? 'Join voice chat' : 'Start voice chat'} onClick={() => void joinGroupCall(chat.id, false)}>
+              <PhoneIcon width={20} height={20} />
+            </button>
+          )}
           {!searchOpen && !chat.is_saved && (
             <div className="relative">
               <button className="icon-btn h-10 w-10" aria-label="More actions" onClick={(e) => { e.stopPropagation(); setMenuOpen((v) => !v) }}>
@@ -458,6 +472,14 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
         </div>
       </header>
 
+      {canGroupCall && gcRoom?.active && gcChat !== chat.id && (
+        <div className="absolute inset-x-0 top-[60px] z-[11] flex justify-center">
+          <button onClick={() => void joinGroupCall(chat.id, false)} data-testid="gc-join-bar"
+            className="flex items-center gap-2 rounded-full bg-emerald-500 px-4 py-1.5 text-sm font-semibold text-white shadow-md hover:bg-emerald-600">
+            🎙 Voice chat · {gcRoom.participants.length} {gcRoom.participants.length === 1 ? 'participant' : 'participants'} · Join
+          </button>
+        </div>
+      )}
       {isForum && (
         <div className={`absolute inset-x-0 z-[9] ${pinned ? 'top-[112px]' : 'top-[60px]'}`}>
           <TopicsBar chat={chat} topics={topics} active={topic} onSelect={setTopic} />

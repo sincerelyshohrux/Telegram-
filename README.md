@@ -16,6 +16,8 @@ React + Vite + TypeScript + Tailwind on the frontend, PostgreSQL in Docker (SQLi
 - Infinite scroll for history (cursor pagination), search inside a chat
 - Reactions (menu or double-click for ❤️), forward to any chat, pinned messages, Saved Messages
 - Voice messages (record in the browser), inline video and audio players
+- Group voice/video chats in groups and channels (mesh WebRTC, up to `GROUP_CALL_MAX` = 8 people):
+  join bar, speaking indicator, mute, camera, minimise
 - Topics in groups (forum mode: General + named topics with icons, close/reopen, delete) and
   comments under channel posts
 - Round video messages (up to 60 s) recorded from the camera, played muted in a loop and with
@@ -175,6 +177,8 @@ Connect to `/ws?token=<access_token>`. Every message is JSON `{"type": "...", "d
 | client → server | `call_signal` | `{call_id, signal}` (SDP offer/answer or ICE candidate) |
 | server → client | `story_new`, `story_deleted` | `{user_id, story_id}` |
 | server → client | `story_views` | `{story_id, views_count}` (to the author) |
+| client → server | `gc_join`, `gc_leave`, `gc_signal`, `gc_update` | group calls: `{chat_id, ...}` |
+| server → client | `gc_state`, `gc_joined`, `gc_peer_joined`, `gc_peer_left`, `gc_peer_updated`, `gc_signal` | group call room events |
 | server → client | `call_ringing` (caller), `call_incoming` (callee) | `{call, peer}` |
 | server → client | `call_accepted` | `{call}` |
 | server → client | `call_signal` | `{call_id, data}` |

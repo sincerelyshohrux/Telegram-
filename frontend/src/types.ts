@@ -358,6 +358,14 @@ export type ServerEvent =
   | { type: 'call_signal'; data: { call_id: number; data: CallSignal } }
   | { type: 'call_ended'; data: { call: Partial<CallInfo> & { id?: number }; reason: string; peer?: User } }
   | { type: 'call_error'; data: { detail: string } }
+  | { type: 'gc_state'; data: { chat_id: number; active: boolean; participants: { user: User; muted: boolean; video: boolean }[] } }
+  | { type: 'gc_joined'; data: { chat_id: number; participants: { user: User; muted: boolean; video: boolean }[] } }
+  | { type: 'gc_peer_joined'; data: { chat_id: number; user: User; muted: boolean; video: boolean } }
+  | { type: 'gc_peer_left'; data: { chat_id: number; user_id: number } }
+  | { type: 'gc_peer_updated'; data: { chat_id: number; user_id: number; muted: boolean; video: boolean } }
+  | { type: 'gc_signal'; data: { chat_id: number; from_user_id: number; data: CallSignal } }
+  | { type: 'gc_error'; data: { detail: string } }
+  | { type: 'gc_ended'; data: { chat_id: number; reason: string } }
   | { type: 'topics_updated'; data: { chat_id: number } }
   | { type: 'poll_updated'; data: { chat_id: number; message_id: number; poll: Poll } }
   | { type: 'scheduled_changed'; data: { chat_id: number } }

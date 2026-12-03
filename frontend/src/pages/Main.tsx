@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { errorMessage } from '../api/client'
 import CallOverlay from '../components/CallOverlay'
+import GroupCallPanel from '../components/GroupCallPanel'
 import ChannelPreviewModal from '../components/ChannelPreviewModal'
 import ChatWindow from '../components/ChatWindow'
 import { CloseIcon } from '../components/Icons'
@@ -103,6 +104,7 @@ export default function Main() {
       {username && <ChannelPreviewModal key={username} username={username} />}
       {invite && <ChannelPreviewModal key={invite} invite={invite} />}
       <CallOverlay />
+      <GroupCallPanel />
 
       <div className="pointer-events-none fixed bottom-4 left-1/2 z-50 flex w-[min(92vw,380px)] -translate-x-1/2 flex-col gap-2">
         {toasts.map((t) => (

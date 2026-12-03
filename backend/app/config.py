@@ -44,6 +44,7 @@ class Settings(BaseSettings):
     # [{"urls": "stun:stun.l.google.com:19302"}, {"urls": "turn:turn.example.com:3478", "username": "u", "credential": "p"}]
     ICE_SERVERS: str = '[{"urls": ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"]}]'
     CALL_RING_TIMEOUT_SECONDS: int = 45
+    GROUP_CALL_MAX: int = 8  # mesh WebRTC: everyone connects to everyone
     STORY_TTL_HOURS: int = 24
     # Link previews: fetch pages server-side (set false to turn off)
     LINK_PREVIEWS: bool = True

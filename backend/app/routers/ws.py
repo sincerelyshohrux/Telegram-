@@ -15,6 +15,7 @@ from app.database import SessionLocal, utcnow
 from app.models import User
 from app.services import chat_service
 from app.services.calls import calls
+from app.services.group_calls import group_calls
 from app.websocket.manager import manager
 
 logger = logging.getLogger("chatgram.ws")
@@ -116,6 +117,14 @@ async def websocket_endpoint(websocket: WebSocket, token: str = Query(default=""
                 await calls.hangup(user_id, data.get("call_id"))
             elif etype == "call_signal":
                 await calls.signal(user_id, websocket, data.get("call_id"), data.get("signal"))
+            elif etype == "gc_join":
+                await group_calls.join(user_id, websocket, data.get("chat_id"), bool(data.get("video")))
+            elif etype == "gc_leave":
+                await group_calls.leave(user_id, data.get("chat_id"), websocket)
+            elif etype == "gc_signal":
+                await group_calls.signal(user_id, websocket, data.get("chat_id"), data.get("to_user_id"), data.get("signal"))
+            elif etype == "gc_update":
+                await group_calls.update(user_id, websocket, data.get("chat_id"), data.get("muted"), data.get("video"))
             else:
                 await websocket.send_json(
                     {"type": "error", "data": {"detail": f"Unknown event type: {etype}"}}
@@ -130,6 +139,7 @@ async def websocket_endpoint(websocket: WebSocket, token: str = Query(default=""
             pass
     finally:
         try:
+            await group_calls.socket_closed(user_id, websocket)
             await calls.socket_closed(user_id, websocket)
         except Exception:  # pragma: no cover
             logger.exception("Failed to end calls of closed socket")

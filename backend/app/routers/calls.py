@@ -74,3 +74,17 @@ async def call_history(
             )
         )
     return out
+
+
+
+gc_router = APIRouter(tags=["calls"])
+
+
+@gc_router.get("/api/chats/{chat_id}/group-call")
+async def group_call_state(chat_id: int, db: DbSession, user: CurrentUser) -> dict:
+    """Is a group voice/video chat running here, and who is in it."""
+    from app.services import chat_service
+    from app.services.group_calls import group_calls
+
+    await chat_service.require_member(db, chat_id, user.id)
+    return group_calls.state(chat_id)

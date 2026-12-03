@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { refreshAccessToken, tokens } from '../api/client'
 import { useAuthStore } from '../store/auth'
 import { useCallStore } from '../store/call'
+import { groupCallSocketLost, useGroupCallStore } from '../store/groupCall'
 import { refetchStories, useStoriesStore } from '../store/stories'
 import { useChatsStore } from '../store/chats'
 import { useFoldersStore } from '../store/folders'
@@ -127,6 +128,30 @@ function handleEvent(ev: ServerEvent) {
     case 'call_ended':
       useCallStore.getState().onEnded(ev.data.call?.id, ev.data.reason)
       break
+    case 'gc_state':
+      useGroupCallStore.getState().onState(ev.data)
+      break
+    case 'gc_joined':
+      void useGroupCallStore.getState().onJoined(ev.data.chat_id, ev.data.participants)
+      break
+    case 'gc_peer_joined':
+      useGroupCallStore.getState().onPeerJoined(ev.data.chat_id, ev.data)
+      break
+    case 'gc_peer_left':
+      useGroupCallStore.getState().onPeerLeft(ev.data.chat_id, ev.data.user_id)
+      break
+    case 'gc_peer_updated':
+      useGroupCallStore.getState().onPeerUpdated(ev.data.chat_id, ev.data.user_id, ev.data.muted, ev.data.video)
+      break
+    case 'gc_signal':
+      void useGroupCallStore.getState().onSignal(ev.data.chat_id, ev.data.from_user_id, ev.data.data)
+      break
+    case 'gc_error':
+      useGroupCallStore.getState().onError(ev.data.detail)
+      break
+    case 'gc_ended':
+      useGroupCallStore.getState().onEnded(ev.data.chat_id)
+      break
     case 'topics_updated':
       window.dispatchEvent(new CustomEvent('chatgram:topics', { detail: ev.data.chat_id }))
       break
@@ -207,6 +232,7 @@ export function useWebSocket(enabled: boolean) {
         clearInterval(pingTimer)
         if (socket === ws) socket = null
         useCallStore.getState().onSocketLost()
+        groupCallSocketLost()
         if (stopped) return
         setConnection('offline')
         if (e.code === WS_SESSION_TERMINATED) {
