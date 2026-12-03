@@ -11,6 +11,7 @@ from app.models.user import User
 class FileType(StrEnum):
     IMAGE = "image"
     FILE = "file"
+    STICKER = "sticker"
 
 
 class Message(Base):
@@ -34,6 +35,8 @@ class Message(Base):
     file_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
     file_size: Mapped[int | None] = mapped_column(Integer, nullable=True)
     file_key: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # Sticker messages keep a copy of the url/emoji so they survive the set being deleted
+    sticker_id: Mapped[int | None] = mapped_column(ForeignKey("stickers.id", ondelete="SET NULL"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)
     edited_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     deleted: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())

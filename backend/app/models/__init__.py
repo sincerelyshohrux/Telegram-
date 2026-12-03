@@ -5,6 +5,7 @@ from app.models.refresh_token import RefreshToken
 from app.models.login_code import LoginCode
 from app.models.folder import ChatFolder, ChatFolderChat
 from app.models.qr_login import QrLogin
+from app.models.sticker import Sticker, StickerSet, UserStickerSet
 
 __all__ = [
     "User",
@@ -19,4 +20,7 @@ __all__ = [
     "ChatFolder",
     "ChatFolderChat",
     "QrLogin",
+    "Sticker",
+    "StickerSet",
+    "UserStickerSet",
 ]

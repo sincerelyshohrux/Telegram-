@@ -49,9 +49,27 @@ export interface MessageBrief {
   sender_id: number | null
   sender_name: string | null
   text: string
-  file_type: 'image' | 'file' | null
+  file_type: FileType | null
   file_name: string | null
   deleted: boolean
+}
+
+export type FileType = 'image' | 'file' | 'sticker'
+
+export interface StickerItem {
+  id: number
+  set_id: number
+  url: string
+  emoji: string
+}
+
+export interface StickerSet {
+  id: number
+  title: string
+  is_default: boolean
+  is_mine: boolean
+  installed: boolean
+  stickers: StickerItem[]
 }
 
 export interface Message {
@@ -63,9 +81,10 @@ export interface Message {
   reply_to_id: number | null
   reply_to: MessageBrief | null
   file_url: string | null
-  file_type: 'image' | 'file' | null
+  file_type: FileType | null
   file_name: string | null
   file_size: number | null
+  sticker_id: number | null
   created_at: string
   edited_at: string | null
   deleted: boolean

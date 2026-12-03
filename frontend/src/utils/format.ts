@@ -79,11 +79,12 @@ export function avatarColor(id: number): string {
 
 export function messagePreview(m: {
   text: string
-  file_type: 'image' | 'file' | null
+  file_type: 'image' | 'file' | 'sticker' | null
   file_name?: string | null
   deleted?: boolean
 }): string {
   if (m.deleted) return 'Deleted message'
+  if (m.file_type === 'sticker') return `${m.file_name || ''} Sticker`.trim()
   if (m.file_type === 'image') return m.text ? `🖼 ${m.text}` : '🖼 Photo'
   if (m.file_type === 'file') return m.text ? `📎 ${m.text}` : `📎 ${m.file_name || 'File'}`
   return m.text

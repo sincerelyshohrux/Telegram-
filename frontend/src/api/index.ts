@@ -15,6 +15,7 @@ import type {
   FolderInput,
   PrivacySettings,
   Session,
+  StickerSet,
 } from '../types'
 
 export const authApi = {
@@ -59,6 +60,22 @@ export const foldersApi = {
   reorder: (folder_ids: number[]) => api.put<ChatFolder[]>('/api/folders/order', { folder_ids }).then((r) => r.data),
 }
 
+export const stickersApi = {
+  mySets: () => api.get<StickerSet[]>('/api/stickers/sets').then((r) => r.data),
+  getSet: (id: number) => api.get<StickerSet>(`/api/stickers/sets/${id}`).then((r) => r.data),
+  setOfSticker: (stickerId: number) => api.get<StickerSet>(`/api/stickers/by-sticker/${stickerId}`).then((r) => r.data),
+  createSet: (title: string) => api.post<StickerSet>('/api/stickers/sets', { title }).then((r) => r.data),
+  addSticker: (setId: number, file: File, emoji: string) => {
+    const form = new FormData()
+    form.append('file', file)
+    form.append('emoji', emoji)
+    return api.post<StickerSet>(`/api/stickers/sets/${setId}/stickers`, form).then((r) => r.data)
+  },
+  deleteSticker: (stickerId: number) => api.delete<StickerSet>(`/api/stickers/stickers/${stickerId}`).then((r) => r.data),
+  install: (setId: number) => api.post<StickerSet>(`/api/stickers/sets/${setId}/install`).then((r) => r.data),
+  remove: (setId: number) => api.delete(`/api/stickers/sets/${setId}`),
+}
+
 export const sessionsApi = {
   list: () => api.get<Session[]>('/api/sessions').then((r) => r.data),
   terminate: (id: string) => api.delete(`/api/sessions/${id}`),
@@ -98,6 +115,10 @@ export const messagesApi = {
       .then((r) => r.data),
   search: (chatId: number, q: string) =>
     api.get<Message[]>(`/api/chats/${chatId}/messages/search`, { params: { q } }).then((r) => r.data),
+  sendSticker: (chatId: number, sticker_id: number, reply_to_id?: number | null) =>
+    api
+      .post<Message>(`/api/chats/${chatId}/messages`, { sticker_id, reply_to_id: reply_to_id ?? null })
+      .then((r) => r.data),
   send: (chatId: number, text: string, reply_to_id?: number | null) =>
     api
       .post<Message>(`/api/chats/${chatId}/messages`, { text, reply_to_id: reply_to_id ?? null })

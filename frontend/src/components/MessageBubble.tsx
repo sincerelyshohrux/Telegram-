@@ -19,6 +19,7 @@ interface Props {
   onDelete: (m: Message) => void
   onJump: (messageId: number) => void
   onOpenImage: (url: string) => void
+  onOpenSticker: (stickerId: number) => void
   onOpenUser: (userId: number) => void
 }
 
@@ -98,12 +99,16 @@ function MessageBubble(props: Props) {
   const metaColor = mine ? 'text-emerald-700/80 dark:text-sky-200/70' : 'text-slate-400 dark:text-slate-500'
   const isImage = m.file_type === 'image' && m.file_url
   const imageOnly = isImage && !m.text && !m.reply_to
+  const isSticker = m.file_type === 'sticker' && !!m.file_url
+  // Stickers and emoji-only messages are drawn without a bubble, like Telegram
+  const bare = isSticker || big
+  const onDark = imageOnly || bare
 
   const meta = (
-    <span className={`ml-2 inline-flex translate-y-1 items-center gap-1 whitespace-nowrap text-[11px] ${imageOnly ? 'text-white' : metaColor}`}>
+    <span className={`ml-2 inline-flex translate-y-1 items-center gap-1 whitespace-nowrap text-[11px] ${onDark ? 'text-white' : metaColor}`}>
       {m.edited_at && <span>edited</span>}
       {formatTime(m.created_at)}
-      {mine && <Ticks read={read} className={imageOnly ? 'text-white' : read ? 'text-brand-500 dark:text-sky-300' : ''} />}
+      {mine && <Ticks read={read} className={onDark ? 'text-white' : read ? 'text-brand-500 dark:text-sky-300' : ''} />}
     </span>
   )
 
@@ -123,23 +128,29 @@ function MessageBubble(props: Props) {
       )}
       <div ref={ref} className="relative max-w-[85%] sm:max-w-[70%]">
         <div
-          className={`relative overflow-hidden rounded-2xl shadow-sm ${bubbleColor} ${
-            mine ? (showAvatar ? 'rounded-br-md' : '') : showAvatar ? 'rounded-bl-md' : ''
-          } ${imageOnly ? '' : 'px-3 py-1.5'}`}
+          className={
+            bare
+              ? 'relative'
+              : `relative overflow-hidden rounded-2xl shadow-sm ${bubbleColor} ${
+                  mine ? (showAvatar ? 'rounded-br-md' : '') : showAvatar ? 'rounded-bl-md' : ''
+                } ${imageOnly ? '' : 'px-3 py-1.5'}`
+          }
           onContextMenu={(e) => {
             e.preventDefault()
             setMenuOpen(true)
           }}
         >
           {showName && isGroup && !mine && m.sender && (
-            <button className="mb-0.5 block text-sm font-semibold text-brand-500" onClick={() => props.onOpenUser(m.sender!.id)}>
+            <button className={`mb-0.5 block text-sm font-semibold text-brand-500 ${bare ? 'rounded-full bg-white/90 px-2 dark:bg-night-800/90' : ''}`} onClick={() => props.onOpenUser(m.sender!.id)}>
               {m.sender.display_name}
             </button>
           )}
 
           {m.reply_to && (
             <button
-              className={`mb-1 block w-full rounded-md border-l-[3px] border-brand-500 bg-brand-500/10 px-2 py-1 text-left text-sm ${imageOnly ? 'm-2' : ''}`}
+              className={`mb-1 block w-full rounded-md border-l-[3px] border-brand-500 px-2 py-1 text-left text-sm ${
+                bare ? 'bg-white/95 shadow-sm dark:bg-night-800/95' : 'bg-brand-500/10'
+              } ${imageOnly ? 'm-2' : ''}`}
               onClick={() => !m.reply_to!.deleted && props.onJump(m.reply_to!.id)}
             >
               <span className="block truncate font-medium text-brand-600 dark:text-brand-400">
@@ -159,6 +170,20 @@ function MessageBubble(props: Props) {
           )}
           {imageOnly && <div className="absolute bottom-1.5 right-2 rounded-full bg-black/40 px-1.5 py-0.5">{meta}</div>}
 
+          {isSticker && (
+            <button className="block" onClick={() => m.sticker_id && props.onOpenSticker(m.sticker_id)} title={m.file_name ?? 'Sticker'}>
+              <img src={m.file_url!} alt={m.file_name || 'Sticker'} loading="lazy" className="h-40 w-40 object-contain sm:h-44 sm:w-44" draggable={false} />
+            </button>
+          )}
+          {big && (
+            <div className="text-6xl leading-tight">{m.text}</div>
+          )}
+          {bare && (
+            <div className={`mt-0.5 flex ${mine ? 'justify-end' : ''}`}>
+              <span className="rounded-full bg-black/35 px-1.5 pb-1 pt-0.5">{meta}</span>
+            </div>
+          )}
+
           {m.file_type === 'file' && (
             <button onClick={download} className="my-1 flex max-w-full items-center gap-3 text-left" disabled={downloading}>
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-500 text-white">
@@ -173,8 +198,8 @@ function MessageBubble(props: Props) {
             </button>
           )}
 
-          {!imageOnly && (
-            <div className={`whitespace-pre-wrap break-words leading-snug ${big ? 'text-5xl leading-tight' : 'text-msg'}`}>
+          {!imageOnly && !bare && (
+            <div className="text-msg whitespace-pre-wrap break-words leading-snug">
               {m.text && <Linkified text={m.text} />}
               <span className="float-right">{meta}</span>
             </div>
@@ -199,12 +224,12 @@ function MessageBubble(props: Props) {
                 <CopyIcon width={18} height={18} /> Copy text
               </button>
             )}
-            {m.file_type && (
+            {(m.file_type === 'image' || m.file_type === 'file') && (
               <button className="menu-item text-sm" onClick={() => { setMenuOpen(false); void download() }}>
                 <DownloadIcon width={18} height={18} /> Download
               </button>
             )}
-            {mine && (
+            {mine && !isSticker && (
               <button className="menu-item text-sm" onClick={() => { setMenuOpen(false); props.onEdit(m) }}>
                 <EditIcon width={18} height={18} /> Edit
               </button>

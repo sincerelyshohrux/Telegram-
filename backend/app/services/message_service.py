@@ -3,7 +3,7 @@ from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import utcnow
-from app.models import ChatMember, FileType, Message, User
+from app.models import ChatMember, FileType, Message, Sticker, User
 from app.schemas import MessageOut, MessagePage
 from app.services.chat_service import member_ids, message_load_options
 from app.services.serializers import message_out
@@ -82,6 +82,7 @@ async def create_message(
     text: str,
     reply_to_id: int | None = None,
     stored: StoredFile | None = None,
+    sticker: Sticker | None = None,
 ) -> MessageOut:
     await _validate_reply(db, chat_id, reply_to_id)
     msg = Message(chat_id=chat_id, sender_id=sender.id, text=text, reply_to_id=reply_to_id)
@@ -91,6 +92,11 @@ async def create_message(
         msg.file_name = stored.original_name
         msg.file_size = stored.size
         msg.file_type = FileType.IMAGE.value if stored.is_image else FileType.FILE.value
+    if sticker is not None:
+        msg.sticker_id = sticker.id
+        msg.file_type = FileType.STICKER.value
+        msg.file_url = sticker.url
+        msg.file_name = sticker.emoji
     db.add(msg)
     await db.flush()
     # Your own message means you've read the chat up to here
@@ -123,6 +129,8 @@ async def _get_own_message(db: AsyncSession, message_id: int, user: User) -> Mes
 
 async def edit_message(db: AsyncSession, message_id: int, user: User, text: str) -> MessageOut:
     msg = await _get_own_message(db, message_id, user)
+    if msg.file_type == FileType.STICKER:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Stickers can't be edited")
     if not text and not msg.file_url:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Message cannot be empty")
     if text == msg.text:

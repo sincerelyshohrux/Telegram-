@@ -15,6 +15,7 @@ import { BackIcon, ChevronDownIcon, CloseIcon, SearchIcon } from './Icons'
 import MessageBubble from './MessageBubble'
 import MessageInput from './MessageInput'
 import ProfileModal from './ProfileModal'
+import StickerSetModal from './StickerSetModal'
 import Spinner from './Spinner'
 
 const NEAR_BOTTOM_PX = 150
@@ -40,6 +41,7 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
   const [editing, setEditing] = useState<Message | null>(null)
   const [highlightId, setHighlightId] = useState<number | null>(null)
   const [imageUrl, setImageUrl] = useState<string | null>(null)
+  const [stickerId, setStickerId] = useState<number | null>(null)
   const [modal, setModal] = useState<{ kind: 'user'; id: number } | { kind: 'group' } | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
@@ -398,6 +400,7 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
                     onDelete={deleteMessage}
                     onJump={jumpTo}
                     onOpenImage={setImageUrl}
+                    onOpenSticker={setStickerId}
                     onOpenUser={openUser}
                   />
                 </div>
@@ -446,6 +449,7 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
         </div>
       )}
 
+      {stickerId !== null && <StickerSetModal stickerId={stickerId} onClose={() => setStickerId(null)} />}
       {modal?.kind === 'user' && <ProfileModal userId={modal.id} onClose={() => setModal(null)} />}
       {modal?.kind === 'group' && <GroupInfoModal chat={chat} onClose={() => setModal(null)} />}
     </div>

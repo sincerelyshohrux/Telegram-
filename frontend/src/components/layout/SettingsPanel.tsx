@@ -4,7 +4,7 @@ import { useAuthStore } from '../../store/auth'
 import { useUiStore, type SettingsPage } from '../../store/ui'
 import { prettyPhone } from '../../utils/countries'
 import Avatar from '../Avatar'
-import { BellIcon, BrushIcon, FolderIcon, GearIcon, LaptopIcon, LockIcon, LogoutIcon, PersonCircleIcon } from '../Icons'
+import { BellIcon, BrushIcon, FolderIcon, GearIcon, LaptopIcon, LockIcon, LogoutIcon, PersonCircleIcon, StickerIcon } from '../Icons'
 import { IconTile, Row } from '../settings/ui'
 
 /** Left-panel Settings list; pages open on the right. */
@@ -61,6 +61,7 @@ export default function SettingsPanel() {
           {item('privacy', 'Privacy and Security', 'bg-blue-500', <LockIcon width={18} height={18} />)}
           {item('sessions', 'Active Sessions', 'bg-orange-500', <LaptopIcon width={18} height={18} />, sessions ?? undefined)}
           {item('appearance', 'Appearance', 'bg-sky-500', <BrushIcon width={18} height={18} />)}
+          {item('stickers', 'Stickers and Emoji', 'bg-amber-500', <StickerIcon width={18} height={18} />)}
           {item('folders', 'Chat Folders', 'bg-violet-500', <FolderIcon width={18} height={18} />)}
         </div>
         <div className="card mt-3 !bg-transparent [&>*]:rounded-xl">

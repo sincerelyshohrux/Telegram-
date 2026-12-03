@@ -1,6 +1,7 @@
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, HTTPException, Query, status
 
 from app.core.deps import CurrentUser, DbSession
+from app.models import Sticker
 from app.schemas import MessageCreate, MessageOut, MessagePage, MessageUpdate
 from app.services import chat_service, message_service
 
@@ -38,6 +39,11 @@ async def search_messages(
 )
 async def send_message(chat_id: int, data: MessageCreate, db: DbSession, user: CurrentUser) -> MessageOut:
     _, membership = await chat_service.require_member(db, chat_id, user.id)
+    sticker = None
+    if data.sticker_id is not None:
+        sticker = await db.get(Sticker, data.sticker_id)
+        if sticker is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sticker not found")
     return await message_service.create_message(
         db,
         chat_id=chat_id,
@@ -45,6 +51,7 @@ async def send_message(chat_id: int, data: MessageCreate, db: DbSession, user: C
         membership=membership,
         text=data.text,
         reply_to_id=data.reply_to_id,
+        sticker=sticker,
     )
 
 

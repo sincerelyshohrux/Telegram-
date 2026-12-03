@@ -66,6 +66,7 @@ def message_out(msg: Message) -> MessageOut:
         file_type=None if msg.deleted else msg.file_type,
         file_name=None if msg.deleted else msg.file_name,
         file_size=None if msg.deleted else msg.file_size,
+        sticker_id=None if msg.deleted else msg.sticker_id,
         created_at=msg.created_at,
         edited_at=msg.edited_at,
         deleted=msg.deleted,

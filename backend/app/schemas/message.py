@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.schemas.user import UserBrief
 
@@ -31,6 +31,7 @@ class MessageOut(BaseModel):
     file_type: str | None
     file_name: str | None
     file_size: int | None
+    sticker_id: int | None = None
     created_at: datetime
     edited_at: datetime | None
     deleted: bool
@@ -43,15 +44,22 @@ class MessagePage(BaseModel):
 
 
 class MessageCreate(BaseModel):
-    text: str = Field(min_length=1, max_length=MAX_TEXT_LENGTH)
+    text: str = Field(default="", max_length=MAX_TEXT_LENGTH)
     reply_to_id: int | None = None
+    sticker_id: int | None = None
 
     @field_validator("text")
     @classmethod
-    def not_blank(cls, v: str) -> str:
-        if not v.strip():
-            raise ValueError("Message cannot be empty")
+    def strip_text(cls, v: str) -> str:
         return v.strip("\n\r ")
+
+    @model_validator(mode="after")
+    def not_empty(self) -> "MessageCreate":
+        if self.sticker_id is None and not self.text.strip():
+            raise ValueError("Message cannot be empty")
+        if self.sticker_id is not None:
+            self.text = ""
+        return self
 
 
 class MessageUpdate(BaseModel):

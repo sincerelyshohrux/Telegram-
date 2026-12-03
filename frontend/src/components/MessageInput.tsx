@@ -8,7 +8,10 @@ import { useMessagesStore } from '../store/messages'
 import { useSettings } from '../store/settings'
 import type { Message } from '../types'
 import { formatFileSize, messagePreview } from '../utils/format'
-import { CloseIcon, EditIcon, FileIcon, PaperclipIcon, ReplyIcon, SendIcon } from './Icons'
+import EmojiPanel from './EmojiPanel'
+import { CloseIcon, EditIcon, FileIcon, PaperclipIcon, ReplyIcon, SendIcon, SmileIcon } from './Icons'
+import { useStickersStore } from '../store/stickers'
+import type { StickerItem } from '../types'
 import Spinner from './Spinner'
 
 export const MAX_FILE_BYTES = 20 * 1024 * 1024
@@ -34,6 +37,7 @@ export default function MessageInput(props: Props) {
   const [progress, setProgress] = useState<number | null>(null)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
+  const [panelOpen, setPanelOpen] = useState(false)
   const textRef = useRef<HTMLTextAreaElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const lastTypingRef = useRef(0)
@@ -187,6 +191,32 @@ export default function MessageInput(props: Props) {
     }
   }
 
+  const insertEmoji = (emoji: string) => {
+    const el = textRef.current
+    const start = el?.selectionStart ?? text.length
+    const end = el?.selectionEnd ?? text.length
+    const next = text.slice(0, start) + emoji + text.slice(end)
+    setText(next)
+    requestAnimationFrame(() => {
+      el?.focus()
+      el?.setSelectionRange(start + emoji.length, start + emoji.length)
+    })
+  }
+
+  const sendSticker = async (sticker: StickerItem) => {
+    if (editing) return
+    setError('')
+    try {
+      const msg = await messagesApi.sendSticker(chatId, sticker.id, replyTo?.id ?? null)
+      applyNewMessage(msg)
+      useStickersStore.getState().markUsed(sticker)
+      props.onClearReply()
+      props.onSent()
+    } catch (e) {
+      setError(errorMessage(e, 'Sticker was not sent'))
+    }
+  }
+
   const onPaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
     const item = Array.from(e.clipboardData.files)[0]
     if (item) {
@@ -205,6 +235,8 @@ export default function MessageInput(props: Props) {
           <button onClick={() => setError('')} aria-label="Dismiss"><CloseIcon width={16} height={16} /></button>
         </div>
       )}
+      <div className="relative">
+      {panelOpen && <EmojiPanel onEmoji={insertEmoji} onSticker={sendSticker} onClose={() => setPanelOpen(false)} />}
       <div className="overflow-hidden rounded-2xl bg-white shadow-md dark:bg-night-800">
         {(replyTo || editing) && (
           <div className="flex items-center gap-3 border-b border-slate-100 px-3 py-2 dark:border-night-700">
@@ -248,6 +280,10 @@ export default function MessageInput(props: Props) {
         )}
 
         <div className="flex items-end gap-1 p-1.5">
+          <button className="icon-btn" data-emoji-toggle onClick={() => setPanelOpen((v) => !v)} aria-label="Emoji and stickers"
+            aria-expanded={panelOpen}>
+            <SmileIcon width={24} height={24} className={panelOpen ? 'text-brand-500' : ''} />
+          </button>
           <button className="icon-btn" onClick={() => fileRef.current?.click()} disabled={!!editing || sending} aria-label="Attach file">
             <PaperclipIcon width={22} height={22} />
           </button>
@@ -274,6 +310,7 @@ export default function MessageInput(props: Props) {
             {sending ? <Spinner className="h-5 w-5" /> : editing ? <EditIcon width={20} height={20} /> : <SendIcon width={22} height={22} />}
           </button>
         </div>
+      </div>
       </div>
     </div>
   )

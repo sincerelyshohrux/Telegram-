@@ -3,6 +3,7 @@ import { FolderEditPage, FoldersPage } from './FolderPages'
 import { AppearancePage, GeneralPage, NotificationsPage } from './PreferencePages'
 import { PrivacyPage, SessionsPage } from './PrivacyPages'
 import { ProfileEditPage, ProfilePage } from './ProfilePages'
+import { StickersPage } from './StickersPage'
 
 /** Shows the settings page chosen in the left panel. */
 export default function SettingsRouter() {
@@ -26,6 +27,8 @@ export default function SettingsRouter() {
       return <SessionsPage onBack={close} />
     case 'appearance':
       return <AppearancePage onBack={close} />
+    case 'stickers':
+      return <StickersPage onBack={close} />
     case 'folders':
       return <FoldersPage onBack={close} />
     case 'folder-new':
