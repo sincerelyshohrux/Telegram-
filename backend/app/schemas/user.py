@@ -1,38 +1,88 @@
+import re
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+# Same rules as Telegram: 5-32 chars, letters/digits/underscore, starts with a letter
+USERNAME_RE = re.compile(r"^[a-z][a-z0-9_]{4,31}$")
+
+
+def clean_name(value: str) -> str:
+    return " ".join(value.split())
+
+
+def normalize_username(value: str) -> str:
+    """Return a lowercase username or raise ValueError with a readable message."""
+    v = value.strip().lstrip("@").lower()
+    if len(v) < 5:
+        raise ValueError("Username must be at least 5 characters")
+    if len(v) > 32:
+        raise ValueError("Username must be at most 32 characters")
+    if not v[0].isalpha():
+        raise ValueError("Username must start with a letter")
+    if not USERNAME_RE.match(v):
+        raise ValueError("Username can only contain a-z, 0-9 and underscores")
+    if v.endswith("_") or "__" in v:
+        raise ValueError("Username can't end with _ or contain __")
+    return v
 
 
 class UserBrief(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    username: str
+    username: str | None = None
     display_name: str
     avatar_url: str | None = None
 
 
 class UserOut(UserBrief):
+    first_name: str
+    last_name: str = ""
     bio: str = ""
     last_seen_at: datetime | None = None
     is_online: bool = False
+    phone: str | None = None  # only included for yourself
 
 
 class UserUpdate(BaseModel):
-    display_name: str | None = Field(default=None, min_length=1, max_length=64)
-    bio: str | None = Field(default=None, max_length=300)
+    first_name: str | None = Field(default=None, max_length=64)
+    last_name: str | None = Field(default=None, max_length=64)
+    bio: str | None = Field(default=None, max_length=70)
+    # "" removes the username
+    username: str | None = Field(default=None, max_length=33)
 
-    @field_validator("display_name")
+    @field_validator("first_name")
     @classmethod
-    def strip_name(cls, v: str | None) -> str | None:
+    def first(cls, v: str | None) -> str | None:
         if v is None:
             return v
-        v = v.strip()
+        v = clean_name(v)
         if not v:
-            raise ValueError("Display name cannot be empty")
+            raise ValueError("First name can't be empty")
         return v
+
+    @field_validator("last_name")
+    @classmethod
+    def last(cls, v: str | None) -> str | None:
+        return clean_name(v) if v is not None else v
 
     @field_validator("bio")
     @classmethod
     def strip_bio(cls, v: str | None) -> str | None:
         return v.strip() if v is not None else v
+
+    @field_validator("username")
+    @classmethod
+    def username_rules(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        if not v.strip().lstrip("@"):
+            return ""
+        return normalize_username(v)
+
+
+class UsernameCheck(BaseModel):
+    username: str
+    available: bool
+    message: str

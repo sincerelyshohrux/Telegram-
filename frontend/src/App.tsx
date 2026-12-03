@@ -1,8 +1,7 @@
 import { useEffect, type ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
-import Login from './pages/Login'
+import Auth from './pages/Auth'
 import Main from './pages/Main'
-import Register from './pages/Register'
 import { useAuthStore } from './store/auth'
 import Spinner from './components/Spinner'
 
@@ -36,8 +35,7 @@ export default function App() {
 
   return (
     <Routes>
-      <Route path="/login" element={<GuestOnly><Login /></GuestOnly>} />
-      <Route path="/register" element={<GuestOnly><Register /></GuestOnly>} />
+      <Route path="/login" element={<GuestOnly><Auth /></GuestOnly>} />
       <Route path="/" element={<Protected><Main /></Protected>} />
       <Route path="/c/:chatId" element={<Protected><Main /></Protected>} />
       <Route path="*" element={<Navigate to="/" replace />} />

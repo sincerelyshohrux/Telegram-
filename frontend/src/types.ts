@@ -1,14 +1,17 @@
 export interface UserBrief {
   id: number
-  username: string
+  username: string | null
   display_name: string
   avatar_url: string | null
 }
 
 export interface User extends UserBrief {
+  first_name: string
+  last_name: string
   bio: string
   last_seen_at: string | null
   is_online: boolean
+  phone: string | null // only present for yourself
 }
 
 export interface MessageBrief {
@@ -75,6 +78,28 @@ export interface TokenResponse {
   user: User
 }
 
+export interface SendCodeResponse {
+  phone: string
+  is_registered: boolean
+  code_length: number
+  expires_in: number
+  resend_in: number
+  sent_to_app: boolean
+  dev_code: string | null
+}
+
+export interface SignInResponse {
+  status: 'ok' | 'signup_required'
+  auth: TokenResponse | null
+  signup_token: string | null
+}
+
+export interface UsernameCheck {
+  username: string
+  available: boolean
+  message: string
+}
+
 export interface ReadReceipt {
   chat_id: number
   user_id: number
@@ -103,3 +128,4 @@ export type ServerEvent =
   | { type: 'chat_created'; data: Chat }
   | { type: 'chat_updated'; data: Chat }
   | { type: 'chat_removed'; data: { chat_id: number } }
+  | { type: 'login_code'; data: { code: string; phone: string } }

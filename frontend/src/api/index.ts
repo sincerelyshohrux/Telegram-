@@ -1,12 +1,24 @@
 import type { AxiosProgressEvent } from 'axios'
 import { api } from './client'
-import type { Chat, Message, MessagePage, ReadReceipt, Role, TokenResponse, User } from '../types'
+import type {
+  Chat,
+  Message,
+  MessagePage,
+  ReadReceipt,
+  Role,
+  SendCodeResponse,
+  SignInResponse,
+  TokenResponse,
+  User,
+  UsernameCheck,
+} from '../types'
 
 export const authApi = {
-  register: (data: { username: string; display_name: string; password: string }) =>
-    api.post<TokenResponse>('/api/auth/register', data).then((r) => r.data),
-  login: (data: { username: string; password: string }) =>
-    api.post<TokenResponse>('/api/auth/login', data).then((r) => r.data),
+  sendCode: (phone: string) => api.post<SendCodeResponse>('/api/auth/send-code', { phone }).then((r) => r.data),
+  signIn: (phone: string, code: string) =>
+    api.post<SignInResponse>('/api/auth/sign-in', { phone, code }).then((r) => r.data),
+  signUp: (signup_token: string, first_name: string, last_name: string) =>
+    api.post<TokenResponse>('/api/auth/sign-up', { signup_token, first_name, last_name }).then((r) => r.data),
   logout: (refresh_token: string | null) => api.post('/api/auth/logout', { refresh_token }),
   me: () => api.get<User>('/api/auth/me').then((r) => r.data),
 }
@@ -14,8 +26,10 @@ export const authApi = {
 export const usersApi = {
   search: (q: string) => api.get<User[]>('/api/users/search', { params: { q } }).then((r) => r.data),
   get: (id: number) => api.get<User>(`/api/users/${id}`).then((r) => r.data),
-  updateMe: (data: { display_name?: string; bio?: string }) =>
+  updateMe: (data: { first_name?: string; last_name?: string; bio?: string; username?: string }) =>
     api.patch<User>('/api/users/me', data).then((r) => r.data),
+  checkUsername: (username: string) =>
+    api.get<UsernameCheck>('/api/users/check-username', { params: { username } }).then((r) => r.data),
   uploadAvatar: (file: File) => {
     const form = new FormData()
     form.append('file', file)

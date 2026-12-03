@@ -5,9 +5,9 @@ React + Vite + TypeScript + Tailwind on the frontend, PostgreSQL in Docker (SQLi
 
 ## Features
 
-- Register / login / logout, JWT access + rotating refresh tokens (bcrypt password hashes)
-- Profile: avatar, display name, bio
-- Search users by username, start 1-to-1 chats
+- Telegram-style login: phone number → one-time code → first/last name; JWT access + rotating refresh tokens
+- Profile: avatar, first/last name, bio, optional unique @username (set later in profile settings)
+- Search users by username, name or full phone number, start 1-to-1 chats
 - Groups: name + photo, add/remove members, admins, leave group
 - Text messages, replies, edit and delete (for everyone)
 - Images (inline preview + full-screen view) and files up to 20 MB, download with original name
@@ -70,6 +70,17 @@ npm run dev
 
 Open **http://localhost:5173**. The Vite dev server proxies `/api`, `/uploads` and `/ws` to
 `http://localhost:8000` (change with `VITE_BACKEND_URL=... npm run dev`).
+
+## Logging in (phone codes)
+
+There is no SMS gateway built in. When you request a code it is:
+
+- shown on the login screen while `DEV_SHOW_CODE=true` (default in `.env.example`, meant for personal/local use);
+- printed in the backend log: `docker compose logs backend | grep "SMS to"`;
+- pushed to the Chatgram app on your other logged-in devices (like Telegram does).
+
+For real SMS implement `SmsProvider.send` in `backend/app/services/sms.py` for your gateway
+(Eskiz.uz, Twilio, …), set `SMS_PROVIDER` and turn `DEV_SHOW_CODE` off.
 
 ## Tests
 

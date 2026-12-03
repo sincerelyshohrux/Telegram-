@@ -10,10 +10,20 @@ class User(Base):
     __tablename__ = "users"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    username: Mapped[str] = mapped_column(String(32), unique=True, index=True, nullable=False)
-    display_name: Mapped[str] = mapped_column(String(64), nullable=False)
-    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    # E.164 format, e.g. +998901234567 — the login identity, like in Telegram
+    phone: Mapped[str] = mapped_column(String(20), unique=True, index=True, nullable=False)
+    # Optional public username, set later in profile settings
+    username: Mapped[str | None] = mapped_column(String(32), unique=True, index=True, nullable=True)
+    first_name: Mapped[str] = mapped_column(String(64), nullable=False)
+    last_name: Mapped[str] = mapped_column(String(64), nullable=False, default="", server_default="")
+    # "first last", kept in sync for sorting/searching and simple display
+    display_name: Mapped[str] = mapped_column(String(129), nullable=False)
     bio: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
     avatar_url: Mapped[str | None] = mapped_column(String(512), nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)
     last_seen_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+
+    def set_name(self, first_name: str, last_name: str = "") -> None:
+        self.first_name = first_name
+        self.last_name = last_name
+        self.display_name = f"{first_name} {last_name}".strip()

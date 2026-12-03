@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAuthStore } from '../store/auth'
 import { useUiStore } from '../store/ui'
+import { prettyPhone } from '../utils/countries'
 import Avatar from './Avatar'
 import ChatList from './ChatList'
 import CreateGroupModal from './CreateGroupModal'
@@ -42,11 +43,11 @@ export default function Sidebar({ activeChatId, loadError }: { activeChatId: num
                 <Avatar id={user.id} name={user.display_name} url={user.avatar_url} size={42} />
                 <div className="min-w-0">
                   <p className="truncate font-semibold">{user.display_name}</p>
-                  <p className="truncate text-sm text-slate-500 dark:text-slate-400">@{user.username}</p>
+                  <p className="truncate text-sm text-slate-500 dark:text-slate-400">{prettyPhone(user.phone)}</p>
                 </div>
               </div>
               <button className="menu-item" onClick={() => { setModal('profile'); setMenuOpen(false) }}>
-                <UserIcon width={20} height={20} className="text-slate-500" /> My profile
+                <UserIcon width={20} height={20} className="text-slate-500" /> My Profile
               </button>
               <button className="menu-item" onClick={() => { setModal('group'); setMenuOpen(false) }}>
                 <UsersIcon width={20} height={20} className="text-slate-500" /> New group

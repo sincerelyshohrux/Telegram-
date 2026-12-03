@@ -1,23 +1,29 @@
+from datetime import timedelta
+
 from fastapi import HTTPException, status
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import settings
 from app.core.security import (
+    TokenError,
     create_access_token,
+    create_signup_token,
+    decode_signup_token,
+    generate_login_code,
     generate_refresh_token,
-    hash_password,
+    hash_login_code,
     hash_token,
+    login_code_matches,
     refresh_token_expiry,
-    verify_password,
 )
 from app.database import utcnow
-from app.models import RefreshToken, User
-from app.schemas import RegisterRequest, TokenResponse
+from app.models import LoginCode, RefreshToken, User
+from app.schemas import SendCodeResponse, SignInResponse, TokenResponse
 from app.services.serializers import user_out
-
-# Used to keep login timing similar for unknown usernames
-_DUMMY_HASH = hash_password("timing-attack-dummy-password")
+from app.services.sms import get_sms_provider
+from app.websocket.manager import manager
 
 
 async def issue_tokens(db: AsyncSession, user: User) -> TokenResponse:
@@ -27,41 +33,131 @@ async def issue_tokens(db: AsyncSession, user: User) -> TokenResponse:
     return TokenResponse(
         access_token=create_access_token(user.id),
         refresh_token=raw,
-        user=user_out(user),
+        user=user_out(user, include_phone=True),
     )
 
 
-async def register_user(db: AsyncSession, data: RegisterRequest) -> User:
-    existing = await db.execute(select(User.id).where(User.username == data.username))
-    if existing.scalar_one_or_none() is not None:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This username is already taken")
-    user = User(
-        username=data.username,
-        display_name=data.display_name,
-        password_hash=hash_password(data.password),
-        bio="",
+async def get_user_by_phone(db: AsyncSession, phone: str) -> User | None:
+    res = await db.execute(select(User).where(User.phone == phone))
+    return res.scalar_one_or_none()
+
+
+async def send_login_code(db: AsyncSession, phone: str) -> SendCodeResponse:
+    now = utcnow()
+
+    last = (
+        await db.execute(
+            select(LoginCode).where(LoginCode.phone == phone).order_by(LoginCode.id.desc()).limit(1)
+        )
+    ).scalar_one_or_none()
+    if last is not None:
+        wait = settings.LOGIN_CODE_RESEND_SECONDS - int((now - last.created_at).total_seconds())
+        if wait > 0:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail=f"Please wait {wait} seconds before requesting a new code",
+            )
+    sent_last_hour = (
+        await db.execute(
+            select(func.count(LoginCode.id)).where(
+                LoginCode.phone == phone, LoginCode.created_at > now - timedelta(hours=1)
+            )
+        )
+    ).scalar_one()
+    if sent_last_hour >= settings.LOGIN_CODES_PER_HOUR:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many codes requested for this number. Try again in an hour",
+        )
+
+    # Only the newest code is valid
+    await db.execute(
+        update(LoginCode).where(LoginCode.phone == phone, LoginCode.consumed.is_(False)).values(consumed=True)
     )
+    code = generate_login_code()
+    db.add(
+        LoginCode(
+            phone=phone,
+            code_hash=hash_login_code(phone, code),
+            expires_at=now + timedelta(seconds=settings.LOGIN_CODE_TTL_SECONDS),
+        )
+    )
+    await db.commit()
+
+    user = await get_user_by_phone(db, phone)
+    text = f"Chatgram code: {code}. Do not give this code to anyone."
+    await get_sms_provider().send(phone, text)
+
+    # Like Telegram: show the code in the user's other logged-in sessions
+    sent_to_app = False
+    if user is not None and manager.is_online(user.id):
+        await manager.send_to_user(user.id, "login_code", {"code": code, "phone": phone})
+        sent_to_app = True
+
+    return SendCodeResponse(
+        phone=phone,
+        is_registered=user is not None,
+        code_length=settings.LOGIN_CODE_LENGTH,
+        expires_in=settings.LOGIN_CODE_TTL_SECONDS,
+        resend_in=settings.LOGIN_CODE_RESEND_SECONDS,
+        sent_to_app=sent_to_app,
+        dev_code=code if settings.DEV_SHOW_CODE else None,
+    )
+
+
+async def verify_login_code(db: AsyncSession, phone: str, code: str) -> None:
+    res = await db.execute(
+        select(LoginCode)
+        .where(LoginCode.phone == phone, LoginCode.consumed.is_(False))
+        .order_by(LoginCode.id.desc())
+        .limit(1)
+    )
+    entry = res.scalar_one_or_none()
+    if entry is None or entry.expires_at <= utcnow():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="The code has expired. Request a new one"
+        )
+    if entry.attempts >= settings.LOGIN_CODE_MAX_ATTEMPTS:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many wrong attempts. Request a new code",
+        )
+    if not login_code_matches(phone, code, entry.code_hash):
+        entry.attempts += 1
+        await db.commit()
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid code")
+    entry.consumed = True
+    await db.commit()
+
+
+async def sign_in(db: AsyncSession, phone: str, code: str) -> SignInResponse:
+    await verify_login_code(db, phone, code)
+    user = await get_user_by_phone(db, phone)
+    if user is None:
+        return SignInResponse(status="signup_required", signup_token=create_signup_token(phone))
+    return SignInResponse(status="ok", auth=await issue_tokens(db, user))
+
+
+async def sign_up(db: AsyncSession, signup_token: str, first_name: str, last_name: str) -> TokenResponse:
+    try:
+        phone = decode_signup_token(signup_token)
+    except TokenError as e:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Verification expired. Please enter your phone number again",
+        ) from e
+    if await get_user_by_phone(db, phone) is not None:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This number is already registered")
+    user = User(phone=phone, bio="")
+    user.set_name(first_name, last_name)
     db.add(user)
     try:
         await db.commit()
     except IntegrityError as e:
         await db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail="This username is already taken"
-        ) from e
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This number is already registered") from e
     await db.refresh(user)
-    return user
-
-
-async def authenticate(db: AsyncSession, username: str, password: str) -> User:
-    res = await db.execute(select(User).where(User.username == username))
-    user = res.scalar_one_or_none()
-    if user is None:
-        verify_password(password, _DUMMY_HASH)
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid username or password")
-    if not verify_password(password, user.password_hash):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid username or password")
-    return user
+    return await issue_tokens(db, user)
 
 
 async def rotate_refresh_token(db: AsyncSession, raw_token: str) -> TokenResponse:

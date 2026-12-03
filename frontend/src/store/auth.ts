@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { authApi } from '../api'
 import { setSessionExpiredHandler, tokens } from '../api/client'
-import type { User } from '../types'
+import type { TokenResponse, User } from '../types'
 
 type Status = 'loading' | 'authenticated' | 'guest'
 
@@ -9,8 +9,7 @@ interface AuthState {
   user: User | null
   status: Status
   init: () => Promise<void>
-  login: (username: string, password: string) => Promise<void>
-  register: (username: string, displayName: string, password: string) => Promise<void>
+  startSession: (res: TokenResponse) => void
   logout: () => Promise<void>
   setUser: (user: User) => void
   reset: () => void
@@ -34,14 +33,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  login: async (username, password) => {
-    const res = await authApi.login({ username, password })
-    tokens.set(res.access_token, res.refresh_token)
-    set({ user: res.user, status: 'authenticated' })
-  },
-
-  register: async (username, displayName, password) => {
-    const res = await authApi.register({ username, display_name: displayName, password })
+  startSession: (res) => {
     tokens.set(res.access_token, res.refresh_token)
     set({ user: res.user, status: 'authenticated' })
   },

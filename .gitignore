@@ -12,6 +12,7 @@ venv/
 *.db-shm
 *.db-wal
 backend/uploads/
+backend/e2e_uploads/
 
 # Node
 node_modules/

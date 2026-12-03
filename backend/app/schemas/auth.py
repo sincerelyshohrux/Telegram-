@@ -1,54 +1,88 @@
-import re
+from typing import Literal
 
+import phonenumbers
 from pydantic import BaseModel, Field, field_validator
 
-from app.schemas.user import UserOut
-
-USERNAME_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9_]{2,31}$")
+from app.schemas.user import UserOut, clean_name
 
 
-class RegisterRequest(BaseModel):
-    username: str = Field(min_length=3, max_length=32)
-    display_name: str = Field(min_length=1, max_length=64)
-    password: str = Field(min_length=6, max_length=64)
+def normalize_phone(value: str) -> str:
+    """Validate a phone number and return it in E.164 form (+998901234567)."""
+    raw = value.strip()
+    if not raw.startswith("+"):
+        raw = "+" + raw.lstrip("0")
+    try:
+        number = phonenumbers.parse(raw, None)
+    except phonenumbers.NumberParseException as e:
+        raise ValueError("Enter a valid phone number with country code") from e
+    if not phonenumbers.is_valid_number(number):
+        raise ValueError("This phone number is not valid")
+    return phonenumbers.format_number(number, phonenumbers.PhoneNumberFormat.E164)
 
-    @field_validator("username")
+
+class PhoneRequest(BaseModel):
+    phone: str = Field(min_length=5, max_length=24)
+
+    @field_validator("phone")
     @classmethod
-    def validate_username(cls, v: str) -> str:
-        v = v.strip()
-        if not USERNAME_RE.match(v):
-            raise ValueError(
-                "Username must be 3-32 characters, start with a letter and contain only "
-                "letters, digits and underscores"
-            )
-        return v.lower()
+    def valid_phone(cls, v: str) -> str:
+        return normalize_phone(v)
 
-    @field_validator("display_name")
+
+class SendCodeResponse(BaseModel):
+    phone: str
+    is_registered: bool
+    code_length: int
+    expires_in: int
+    resend_in: int
+    sent_to_app: bool  # also delivered to the user's other logged-in devices
+    dev_code: str | None = None  # only when DEV_SHOW_CODE=true
+
+
+class SignInRequest(PhoneRequest):
+    code: str = Field(min_length=3, max_length=8)
+
+    @field_validator("code")
     @classmethod
-    def validate_display_name(cls, v: str) -> str:
-        v = v.strip()
+    def digits(cls, v: str) -> str:
+        v = v.strip().replace(" ", "")
+        if not v.isdigit():
+            raise ValueError("The code must contain only digits")
+        return v
+
+
+class SignUpRequest(BaseModel):
+    signup_token: str = Field(min_length=10)
+    first_name: str = Field(min_length=1, max_length=64)
+    last_name: str = Field(default="", max_length=64)
+
+    @field_validator("first_name")
+    @classmethod
+    def first(cls, v: str) -> str:
+        v = clean_name(v)
         if not v:
-            raise ValueError("Display name cannot be empty")
+            raise ValueError("First name is required")
         return v
 
-    @field_validator("password")
+    @field_validator("last_name")
     @classmethod
-    def validate_password(cls, v: str) -> str:
-        if len(v.encode("utf-8")) > 72:
-            raise ValueError("Password is too long")
-        if v.strip() != v or not v.strip():
-            raise ValueError("Password must not start or end with spaces")
-        return v
+    def last(cls, v: str) -> str:
+        return clean_name(v)
 
 
-class LoginRequest(BaseModel):
-    username: str = Field(min_length=1, max_length=32)
-    password: str = Field(min_length=1, max_length=72)
+class TokenResponse(BaseModel):
+    access_token: str
+    refresh_token: str
+    token_type: str = "bearer"
+    user: UserOut
 
-    @field_validator("username")
-    @classmethod
-    def normalize(cls, v: str) -> str:
-        return v.strip().lower().lstrip("@")
+
+class SignInResponse(BaseModel):
+    """Either the user is logged in, or (new phone) they must enter their name."""
+
+    status: Literal["ok", "signup_required"]
+    auth: TokenResponse | None = None
+    signup_token: str | None = None
 
 
 class RefreshRequest(BaseModel):
@@ -57,10 +91,3 @@ class RefreshRequest(BaseModel):
 
 class LogoutRequest(BaseModel):
     refresh_token: str | None = None
-
-
-class TokenResponse(BaseModel):
-    access_token: str
-    refresh_token: str
-    token_type: str = "bearer"
-    user: UserOut

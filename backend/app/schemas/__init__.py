@@ -1,5 +1,14 @@
-from app.schemas.user import UserBrief, UserOut, UserUpdate
-from app.schemas.auth import LoginRequest, LogoutRequest, RefreshRequest, RegisterRequest, TokenResponse
+from app.schemas.user import UserBrief, UsernameCheck, UserOut, UserUpdate
+from app.schemas.auth import (
+    LogoutRequest,
+    PhoneRequest,
+    RefreshRequest,
+    SendCodeResponse,
+    SignInRequest,
+    SignInResponse,
+    SignUpRequest,
+    TokenResponse,
+)
 from app.schemas.chat import (
     ChatMemberOut,
     ChatOut,
@@ -22,10 +31,14 @@ __all__ = [
     "UserBrief",
     "UserOut",
     "UserUpdate",
-    "LoginRequest",
+    "UsernameCheck",
     "LogoutRequest",
+    "PhoneRequest",
     "RefreshRequest",
-    "RegisterRequest",
+    "SendCodeResponse",
+    "SignInRequest",
+    "SignInResponse",
+    "SignUpRequest",
     "TokenResponse",
     "ChatMemberOut",
     "ChatOut",

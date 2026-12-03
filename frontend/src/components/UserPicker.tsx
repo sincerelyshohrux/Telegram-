@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { usersApi } from '../api'
 import { errorMessage } from '../api/client'
 import type { User } from '../types'
+import { formatLastSeen } from '../utils/format'
 import Avatar from './Avatar'
 import { CheckIcon, CloseIcon, SearchIcon } from './Icons'
 import Spinner from './Spinner'
@@ -12,7 +13,7 @@ interface Props {
   excludeIds?: number[]
 }
 
-/** Search users by username and pick several of them (used for groups). */
+/** Search users by username, name or phone and pick several of them (used for groups). */
 export default function UserPicker({ selected, onChange, excludeIds = [] }: Props) {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<User[]>([])
@@ -60,7 +61,7 @@ export default function UserPicker({ selected, onChange, excludeIds = [] }: Prop
       )}
       <div className="relative px-4 pt-3">
         <SearchIcon width={18} height={18} className="pointer-events-none absolute left-7 top-[1.45rem] text-slate-400" />
-        <input className="input pl-10" placeholder="Search by username" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <input className="input pl-10" placeholder="Search by username, name or phone" value={query} onChange={(e) => setQuery(e.target.value)} />
       </div>
       <div className="min-h-[120px] px-2 py-2">
         {loading && <div className="flex justify-center py-4"><Spinner className="h-5 w-5 text-brand-500" /></div>}
@@ -68,7 +69,7 @@ export default function UserPicker({ selected, onChange, excludeIds = [] }: Prop
         {!loading && query.trim() && visible.length === 0 && !error && (
           <p className="px-3 py-3 text-sm text-slate-500">No users found</p>
         )}
-        {!query.trim() && <p className="px-3 py-3 text-sm text-slate-500 dark:text-slate-400">Type a username to find people</p>}
+        {!query.trim() && <p className="px-3 py-3 text-sm text-slate-500 dark:text-slate-400">Type a username, name or phone number to find people</p>}
         {!loading &&
           visible.map((u) => (
             <button key={u.id} onClick={() => toggle(u)}
@@ -76,7 +77,7 @@ export default function UserPicker({ selected, onChange, excludeIds = [] }: Prop
               <Avatar id={u.id} name={u.display_name} url={u.avatar_url} size={40} />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{u.display_name}</p>
-                <p className="truncate text-sm text-slate-500 dark:text-slate-400">@{u.username}</p>
+                <p className="truncate text-sm text-slate-500 dark:text-slate-400">{u.username ? `@${u.username}` : u.is_online ? 'online' : formatLastSeen(u.last_seen_at)}</p>
               </div>
               <span className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${
                 isSelected(u) ? 'border-brand-500 bg-brand-500 text-white' : 'border-slate-300 dark:border-night-600'}`}>

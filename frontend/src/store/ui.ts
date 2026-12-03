@@ -19,12 +19,23 @@ function applyTheme(theme: Theme) {
   document.documentElement.classList.toggle('dark', theme === 'dark')
 }
 
+export interface Toast {
+  id: number
+  title: string
+  text: string
+}
+
 interface UiState {
   theme: Theme
   connection: ConnectionStatus
+  toasts: Toast[]
   toggleTheme: () => void
   setConnection: (s: ConnectionStatus) => void
+  pushToast: (title: string, text: string, ttlMs?: number) => void
+  dismissToast: (id: number) => void
 }
+
+let toastSeq = 0
 
 export const useUiStore = create<UiState>((set, get) => {
   const theme = initialTheme()
@@ -32,6 +43,7 @@ export const useUiStore = create<UiState>((set, get) => {
   return {
     theme,
     connection: 'connecting',
+    toasts: [],
     toggleTheme: () => {
       const next: Theme = get().theme === 'dark' ? 'light' : 'dark'
       applyTheme(next)
@@ -43,5 +55,11 @@ export const useUiStore = create<UiState>((set, get) => {
       set({ theme: next })
     },
     setConnection: (connection) => set({ connection }),
+    pushToast: (title, text, ttlMs = 60_000) => {
+      const id = ++toastSeq
+      set((s) => ({ toasts: [...s.toasts, { id, title, text }] }))
+      setTimeout(() => get().dismissToast(id), ttlMs)
+    },
+    dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
   }
 })

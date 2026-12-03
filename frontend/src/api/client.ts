@@ -74,7 +74,7 @@ api.interceptors.response.use(
   async (error: AxiosError) => {
     const config = error.config as RetryConfig | undefined
     const url = config?.url || ''
-    const isAuthCall = /\/api\/auth\/(login|register|refresh)/.test(url)
+    const isAuthCall = /\/api\/auth\/(send-code|sign-in|sign-up|refresh)/.test(url)
     if (error.response?.status === 401 && config && !config._retried && !isAuthCall) {
       config._retried = true
       const access = await refreshAccessToken()
@@ -89,7 +89,10 @@ api.interceptors.response.use(
 export function errorMessage(err: unknown, fallback = 'Something went wrong'): string {
   if (err instanceof AxiosError) {
     if (!err.response) return 'Cannot reach the server. Check your connection.'
-    const detail = (err.response.data as { detail?: unknown } | undefined)?.detail
+    const data = err.response.data as { detail?: unknown; errors?: { message: string }[] } | undefined
+    // A single field error reads better without the "field:" prefix
+    if (data?.errors?.length === 1) return data.errors[0].message
+    const detail = data?.detail
     if (typeof detail === 'string') return detail
     if (Array.isArray(detail)) return detail.map((d) => d?.msg ?? String(d)).join('; ')
     if (err.response.status === 413) return 'File is too large'

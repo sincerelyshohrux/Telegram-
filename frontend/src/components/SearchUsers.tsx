@@ -4,6 +4,7 @@ import { chatsApi, usersApi } from '../api'
 import { errorMessage } from '../api/client'
 import { useChatsStore } from '../store/chats'
 import type { User } from '../types'
+import { formatLastSeen } from '../utils/format'
 import Avatar from './Avatar'
 import Spinner from './Spinner'
 
@@ -22,7 +23,7 @@ export default function SearchUsers({ query, onDone }: Props) {
   const chats = useChatsStore((s) => s.chats)
 
   useEffect(() => {
-    const q = query.trim().replace(/^@/, '')
+    const q = query.trim()
     if (!q) {
       setResults([])
       return
@@ -89,7 +90,9 @@ export default function SearchUsers({ query, onDone }: Props) {
             <Avatar id={u.id} name={u.display_name} url={u.avatar_url} size={44} online={u.is_online} />
             <div className="min-w-0">
               <p className="truncate font-medium">{u.display_name}</p>
-              <p className="truncate text-sm text-brand-500">@{u.username}</p>
+              <p className={`truncate text-sm ${u.username ? 'text-brand-500' : 'text-slate-500 dark:text-slate-400'}`}>
+                {u.username ? `@${u.username}` : u.is_online ? 'online' : formatLastSeen(u.last_seen_at)}
+              </p>
             </div>
           </button>
         ))}

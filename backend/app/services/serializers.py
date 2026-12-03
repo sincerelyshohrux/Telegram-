@@ -3,15 +3,19 @@ from app.schemas import MessageBrief, MessageOut, UserBrief, UserOut
 from app.websocket.manager import manager
 
 
-def user_out(user: User) -> UserOut:
+def user_out(user: User, *, include_phone: bool = False) -> UserOut:
+    """Public profile; the phone number is only shown to its owner."""
     return UserOut(
         id=user.id,
         username=user.username,
+        first_name=user.first_name,
+        last_name=user.last_name or "",
         display_name=user.display_name,
         avatar_url=user.avatar_url,
         bio=user.bio or "",
         last_seen_at=user.last_seen_at,
         is_online=manager.is_online(user.id),
+        phone=user.phone if include_phone else None,
     )
 
 

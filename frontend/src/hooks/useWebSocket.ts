@@ -76,6 +76,14 @@ function handleEvent(ev: ServerEvent) {
     case 'chat_updated':
       chats.upsert(ev.data)
       break
+    case 'login_code':
+      useUiStore
+        .getState()
+        .pushToast(
+          'Login code',
+          `${ev.data.code} — someone is signing in to your account. If it wasn't you, don't share this code.`,
+        )
+      break
     case 'chat_removed':
       chats.remove(ev.data.chat_id)
       messages.dropChat(ev.data.chat_id)

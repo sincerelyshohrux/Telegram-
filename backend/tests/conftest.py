@@ -8,6 +8,8 @@ os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{_TMP}/test.db"
 os.environ["UPLOAD_DIR"] = f"{_TMP}/uploads"
 os.environ["SECRET_KEY"] = "test-secret-key-that-is-long-enough-for-hs256"
 os.environ["AUTO_CREATE_TABLES"] = "false"
+os.environ["DEV_SHOW_CODE"] = "true"
+os.environ["LOGIN_CODE_RESEND_SECONDS"] = "0"
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -37,24 +39,52 @@ def pytest_sessionfinish(session, exitstatus):
     shutil.rmtree(_TMP, ignore_errors=True)
 
 
-def register(client: TestClient, username: str, password: str = "secret123", display_name: str | None = None):
+_phone_counter = 0
+
+
+def next_phone() -> str:
+    global _phone_counter
+    _phone_counter += 1
+    return f"+9989012{_phone_counter:05d}"
+
+
+def login_with_phone(client: TestClient, phone: str) -> dict:
+    """Run send-code + sign-in and return the sign-in response body."""
+    r = client.post("/api/auth/send-code", json={"phone": phone})
+    assert r.status_code == 200, r.text
+    code = r.json()["dev_code"]
+    r = client.post("/api/auth/sign-in", json={"phone": phone, "code": code})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def register(client: TestClient, name: str, last_name: str = "", username: str | None = None):
+    """Create an account the Telegram way: phone -> code -> name."""
+    phone = next_phone()
+    body = login_with_phone(client, phone)
+    assert body["status"] == "signup_required"
     r = client.post(
-        "/api/auth/register",
-        json={"username": username, "display_name": display_name or username.title(), "password": password},
+        "/api/auth/sign-up",
+        json={"signup_token": body["signup_token"], "first_name": name.title(), "last_name": last_name},
     )
     assert r.status_code == 201, r.text
-    body = r.json()
+    data = r.json()
+    headers = {"Authorization": f"Bearer {data['access_token']}"}
+    if username:
+        r = client.patch("/api/users/me", json={"username": username}, headers=headers)
+        assert r.status_code == 200, r.text
     return {
-        "id": body["user"]["id"],
-        "access": body["access_token"],
-        "refresh": body["refresh_token"],
-        "headers": {"Authorization": f"Bearer {body['access_token']}"},
+        "id": data["user"]["id"],
+        "phone": phone,
+        "access": data["access_token"],
+        "refresh": data["refresh_token"],
+        "headers": headers,
     }
 
 
 @pytest.fixture()
 def make_user(client):
-    def _make(username: str, **kw):
-        return register(client, username, **kw)
+    def _make(name: str, **kw):
+        return register(client, name, **kw)
 
     return _make

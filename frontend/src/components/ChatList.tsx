@@ -21,7 +21,7 @@ export default function ChatList({ activeChatId }: { activeChatId: number | null
     return (
       <div className="px-6 py-12 text-center text-slate-500 dark:text-slate-400">
         <p className="font-medium">No chats yet</p>
-        <p className="mt-1 text-sm">Search for a username above to start a conversation.</p>
+        <p className="mt-1 text-sm">Search by username, name or phone number above to start a conversation.</p>
       </div>
     )
   }

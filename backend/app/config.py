@@ -27,6 +27,18 @@ class Settings(BaseSettings):
     MAX_UPLOAD_SIZE_MB: int = 20
     MAX_AVATAR_SIZE_MB: int = 5
 
+    # Phone login codes
+    LOGIN_CODE_LENGTH: int = 5
+    LOGIN_CODE_TTL_SECONDS: int = 300
+    LOGIN_CODE_RESEND_SECONDS: int = 60
+    LOGIN_CODE_MAX_ATTEMPTS: int = 5
+    LOGIN_CODES_PER_HOUR: int = 5
+    SIGNUP_TOKEN_EXPIRE_MINUTES: int = 15
+    # "console" prints codes to the backend log. Add a real provider in app/services/sms.py
+    SMS_PROVIDER: str = "console"
+    # Return the login code in the API response (local/personal use only!)
+    DEV_SHOW_CODE: bool = False
+
     # Create tables on startup without Alembic (handy for quick local runs)
     AUTO_CREATE_TABLES: bool = False
 
