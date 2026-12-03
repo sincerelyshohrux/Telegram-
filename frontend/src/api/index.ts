@@ -2,6 +2,7 @@ import type { GcState } from '../store/groupCall'
 import type { AxiosProgressEvent } from 'axios'
 import { api } from './client'
 import type {
+  AdminRight,
   BotCommand,
   BotInfo,
   CallHistoryItem,
@@ -225,7 +226,10 @@ export const chatsApi = {
   createGroup: (title: string, member_ids: number[]) =>
     api.post<Chat>('/api/chats/group', { title, member_ids }).then((r) => r.data),
   rename: (id: number, title: string) => api.patch<Chat>(`/api/chats/${id}`, { title }).then((r) => r.data),
-  update: (id: number, data: { title?: string; description?: string; username?: string; forum?: boolean; comments?: boolean }) =>
+  update: (id: number, data: {
+    title?: string; description?: string; username?: string; forum?: boolean; comments?: boolean; signatures?: boolean
+    reactions_mode?: 'all' | 'some' | 'none'; reactions?: string[]; discussion_chat_id?: number; color?: number
+  }) =>
     api.patch<Chat>(`/api/chats/${id}`, data).then((r) => r.data),
   createChannel: (data: { title: string; description: string; username: string | null; member_ids: number[] }) =>
     api.post<Chat>('/api/chats/channel', data).then((r) => r.data),
@@ -244,8 +248,12 @@ export const chatsApi = {
     api.post<Chat>(`/api/chats/${id}/members`, { user_ids }).then((r) => r.data),
   removeMember: (id: number, userId: number) =>
     api.delete<Chat>(`/api/chats/${id}/members/${userId}`).then((r) => r.data),
-  setRole: (id: number, userId: number, role: Role) =>
-    api.patch<Chat>(`/api/chats/${id}/members/${userId}`, { role }).then((r) => r.data),
+  setRole: (id: number, userId: number, role: Role, rights?: AdminRight[], title?: string) =>
+    api.patch<Chat>(`/api/chats/${id}/members/${userId}`, { role, ...(rights ? { rights } : {}), ...(title !== undefined ? { title } : {}) }).then((r) => r.data),
+  banned: (id: number) => api.get<User[]>(`/api/chats/${id}/banned`).then((r) => r.data),
+  unban: (id: number, userId: number) => api.delete(`/api/chats/${id}/banned/${userId}`),
+  report: (id: number, reason: string, comment = '', message_ids: number[] = []) =>
+    api.post(`/api/chats/${id}/report`, { reason, comment, message_ids }),
   leave: (id: number) => api.post(`/api/chats/${id}/leave`),
   markRead: (id: number, message_id: number) =>
     api.post<ReadReceipt>(`/api/chats/${id}/read`, { message_id }).then((r) => r.data),

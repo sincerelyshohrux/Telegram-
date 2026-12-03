@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
-import { CloseIcon } from './Icons'
+import { BackIcon, CloseIcon } from './Icons'
 
 interface Props {
   title: string
@@ -7,16 +7,20 @@ interface Props {
   children: ReactNode
   footer?: ReactNode
   width?: string
+  /** Sub-pages: a back arrow instead of nothing on the left */
+  onBack?: () => void
+  /** Extra header button(s) next to Close, e.g. "Edit" / "Done" */
+  action?: ReactNode
 }
 
-export default function Modal({ title, onClose, children, footer, width = 'max-w-md' }: Props) {
+export default function Modal({ title, onClose, children, footer, width = 'max-w-md', onBack, action }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') (onBack ?? onClose)()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [onClose, onBack])
 
   return (
     <div
@@ -30,8 +34,14 @@ export default function Modal({ title, onClose, children, footer, width = 'max-w
         aria-label={title}
         className={`flex max-h-[92vh] w-full ${width} flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl dark:bg-night-800 sm:rounded-2xl`}
       >
-        <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-night-700">
-          <h2 className="text-lg font-semibold">{title}</h2>
+        <div className="flex items-center gap-1 border-b border-slate-200 px-4 py-3 dark:border-night-700">
+          {onBack && (
+            <button className="icon-btn -ml-2 h-9 w-9" onClick={onBack} aria-label="Back">
+              <BackIcon width={20} height={20} />
+            </button>
+          )}
+          <h2 className="min-w-0 flex-1 truncate text-lg font-semibold">{title}</h2>
+          {action}
           <button className="icon-btn h-9 w-9" onClick={onClose} aria-label="Close">
             <CloseIcon width={20} height={20} />
           </button>

@@ -10,7 +10,7 @@ import { useUiStore } from '../store/ui'
 import type { BotCommand, Message } from '../types'
 import { formatFileSize, messagePreview } from '../utils/format'
 import EmojiPanel from './EmojiPanel'
-import { BellOffIcon, ClockIcon, CloseIcon, EditIcon, BoldIcon, CodeIcon, FileIcon, ItalicIcon, LinkIcon, MicIcon, PaperclipIcon, PollIcon, SpoilerIcon, StrikeIcon, VideoNoteIcon, ReplyIcon, SendIcon, SmileIcon, TrashIcon } from './Icons'
+import { BellIcon, BellOffIcon, ClockIcon, CloseIcon, EditIcon, BoldIcon, CodeIcon, FileIcon, ItalicIcon, LinkIcon, MicIcon, PaperclipIcon, PollIcon, SpoilerIcon, StrikeIcon, VideoNoteIcon, ReplyIcon, SendIcon, SmileIcon, TrashIcon } from './Icons'
 import { formatDuration } from '../utils/format'
 import { useStickersStore } from '../store/stickers'
 import type { StickerItem } from '../types'
@@ -51,6 +51,34 @@ export default function MessageInput(props: Props) {
   const [pollOpen, setPollOpen] = useState(false)
   const [videoNoteOpen, setVideoNoteOpen] = useState(false)
   const isChannel = useChatsStore((s) => s.chats.find((c) => c.id === chatId)?.type === 'channel')
+  // Channels: posts can go out without a sound (remembered per channel), like Telegram's bell
+  const silentKey = `chatgram-silent-${chatId}`
+  const [silentPosts, setSilentPosts] = useState(() => {
+    try {
+      return localStorage.getItem(silentKey) === '1'
+    } catch {
+      return false
+    }
+  })
+  useEffect(() => {
+    try {
+      setSilentPosts(localStorage.getItem(silentKey) === '1')
+    } catch {
+      /* ignore */
+    }
+  }, [silentKey])
+  const toggleSilent = () => {
+    const next = !silentPosts
+    setSilentPosts(next)
+    try {
+      if (next) localStorage.setItem(silentKey, '1')
+      else localStorage.removeItem(silentKey)
+    } catch {
+      /* ignore */
+    }
+    useUiStore.getState().pushToast(next ? 'Silent posts' : 'Posts with sound', next
+      ? 'Subscribers will get your posts without a sound.' : 'Subscribers will be notified with a sound.', 2500)
+  }
   const [schedulePick, setSchedulePick] = useState(false)
   const [error, setError] = useState('')
   const [panelOpen, setPanelOpen] = useState(false)
@@ -244,6 +272,7 @@ export default function MessageInput(props: Props) {
 
   const send = async (opts: { silent?: boolean; at?: Date } = {}) => {
     if (sending) return
+    if (opts.silent === undefined && isChannel) opts = { ...opts, silent: silentPosts }
     const body = text.replace(/^\s+|\s+$/g, '')
     if (body.length > MAX_TEXT) {
       setError(`Message is too long (${body.length}/${MAX_TEXT})`)
@@ -619,9 +648,17 @@ export default function MessageInput(props: Props) {
             onSelect={updateFormatBar}
             onBlur={() => setTimeout(updateFormatBar, 150)}
             onPaste={onPaste}
-            placeholder={file || files.length ? 'Add a caption…' : 'Message'}
+            placeholder={file || files.length ? 'Add a caption…' : isChannel ? 'Broadcast a message…' : 'Message'}
             className="scroll-thin max-h-[180px] flex-1 resize-none bg-transparent px-1 py-2 text-[15px] outline-none placeholder:text-slate-400"
           />
+          {isChannel && !editing && (
+            <button className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition hover:bg-slate-100 dark:hover:bg-night-700 ${
+              silentPosts ? 'text-brand-500' : 'text-slate-500 dark:text-slate-400'}`}
+              onClick={toggleSilent} aria-label={silentPosts ? 'Silent posts on' : 'Silent posts off'} aria-pressed={silentPosts}
+              title={silentPosts ? 'Posts are sent without sound' : 'Posts are sent with sound'}>
+              {silentPosts ? <BellOffIcon width={22} height={22} /> : <BellIcon width={22} height={22} />}
+            </button>
+          )}
           {!canSend && !editing && !sending && (
             <button
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-brand-500 dark:text-slate-400 dark:hover:bg-night-700"

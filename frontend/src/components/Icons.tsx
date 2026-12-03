@@ -274,3 +274,18 @@ export const SpoilerIcon = (p: P) => (
 export const VideoNoteIcon = (p: P) => (
   <svg {...base(p)}><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="3.5" /></svg>
 )
+export const MoreHorizontalIcon = (p: P) => (
+  <svg {...base(p)}><circle cx="5" cy="12" r="1.3" /><circle cx="12" cy="12" r="1.3" /><circle cx="19" cy="12" r="1.3" /></svg>
+)
+export const FlagIcon = (p: P) => (
+  <svg {...base(p)}><path d="M5 21V4M5 4h11l-2 4 2 4H5" /></svg>
+)
+export const ShieldIcon = (p: P) => (
+  <svg {...base(p)}><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6l-7-3Z" /><path d="m9 12 2 2 4-4" /></svg>
+)
+export const PaletteIcon = (p: P) => (
+  <svg {...base(p)}><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.9 1.8-1.8 0-1.3-1-1.6-1-2.7 0-.9.7-1.5 1.6-1.5H16a5 5 0 0 0 5-5c0-3.9-4-7-9-7Z" /><circle cx="7.5" cy="11" r="1" /><circle cx="10" cy="7" r="1" /><circle cx="15" cy="7.5" r="1" /></svg>
+)
+export const SignatureIcon = (p: P) => (
+  <svg {...base(p)}><path d="M3 17c3-1 4-9 6-9s-1 9 2 9 3-5 5-5 1 4 3 4h2M3 21h18" /></svg>
+)

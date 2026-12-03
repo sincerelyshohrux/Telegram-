@@ -147,10 +147,17 @@ export interface MessagePage {
 
 export type Role = 'member' | 'admin'
 
+export type AdminRight =
+  | 'change_info' | 'post_messages' | 'edit_messages' | 'delete_messages' | 'ban_users'
+  | 'invite_users' | 'pin_messages' | 'manage_calls' | 'add_admins'
+
 export interface ChatMember {
   user: User
   role: Role
   joined_at: string
+  is_owner?: boolean
+  rights?: AdminRight[]
+  title?: string | null
 }
 
 export interface Chat {
@@ -177,6 +184,13 @@ export interface Chat {
   description: string
   username: string | null
   members_count: number
+  is_owner?: boolean
+  my_rights?: AdminRight[]
+  signatures?: boolean
+  allowed_reactions?: string[] | null
+  discussion_chat_id?: number | null
+  discussion_title?: string | null
+  color?: number | null
 }
 
 export interface PollOption {

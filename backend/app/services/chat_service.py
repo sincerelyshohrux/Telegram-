@@ -1,3 +1,4 @@
+import json
 from collections import defaultdict
 
 from fastapi import HTTPException, status
@@ -137,6 +138,30 @@ async def build_chats_out(db: AsyncSession, chats: list[Chat], me_id: int) -> li
 
     my_blocked = await blocked_ids(db, me_id)
 
+    from app.services import rights as rights_svc
+
+    disc_ids = {c.discussion_chat_id for c in chats if c.discussion_chat_id}
+    disc_titles: dict[int, str] = {}
+    if disc_ids:
+        dres = await db.execute(select(Chat.id, Chat.title).where(Chat.id.in_(disc_ids)))
+        disc_titles = {cid: t or "" for cid, t in dres.all()}
+
+    def member_out(chat: Chat, m: ChatMember) -> ChatMemberOut:
+        admin = m.role == MemberRole.ADMIN
+        return ChatMemberOut(
+            user=user_out(m.user), role=m.role, joined_at=m.joined_at,
+            is_owner=rights_svc.is_owner(chat, m), rights=rights_svc.rights_of(chat, m) if admin else [],
+            title=m.admin_title if admin else None,
+        )
+
+    def allowed_reactions(chat: Chat) -> list[str] | None:
+        if chat.reactions is None:
+            return None
+        try:
+            return [str(r) for r in json.loads(chat.reactions)]
+        except ValueError:
+            return None
+
     result: list[ChatOut] = []
     for chat in chats:
         members = members_by_chat.get(chat.id, [])
@@ -177,10 +202,7 @@ async def build_chats_out(db: AsyncSession, chats: list[Chat], me_id: int) -> li
                 created_at=chat.created_at,
                 created_by_id=chat.created_by_id,
                 peer=peer,
-                members=[
-                    ChatMemberOut(user=user_out(m.user), role=m.role, joined_at=m.joined_at)
-                    for m in visible_members
-                ],
+                members=[member_out(chat, m) for m in visible_members],
                 my_role=me.role,
                 last_message=message_out(last) if last else None,
                 unread_count=unread_by_chat.get(chat.id, 0),
@@ -196,6 +218,13 @@ async def build_chats_out(db: AsyncSession, chats: list[Chat], me_id: int) -> li
                 description=chat.description or "",
                 username=chat.username,
                 members_count=len(members),
+                is_owner=rights_svc.is_owner(chat, me),
+                my_rights=rights_svc.rights_of(chat, me),
+                signatures=bool(chat.signatures),
+                allowed_reactions=allowed_reactions(chat),
+                discussion_chat_id=chat.discussion_chat_id,
+                discussion_title=disc_titles.get(chat.discussion_chat_id) if chat.discussion_chat_id else None,
+                color=chat.color,
             )
         )
 

@@ -13,7 +13,7 @@ import { FormattedText, firstUrl, stripMarkup } from '../utils/markup'
 import { defaultTranslateTarget, translateText } from '../utils/translate'
 import { useUiStore } from '../store/ui'
 import Avatar from './Avatar'
-import { ChevronDownIcon, CopyIcon, DownloadIcon, EditIcon, EyeIcon, FileIcon, ForwardIcon, PinIcon, ReplyIcon, Ticks, TranslateIcon, TrashIcon } from './Icons'
+import { ChevronDownIcon, CopyIcon, FlagIcon, DownloadIcon, EditIcon, EyeIcon, FileIcon, ForwardIcon, PinIcon, ReplyIcon, Ticks, TranslateIcon, TrashIcon } from './Icons'
 import { AudioPlayer, VoicePlayer } from './MediaPlayers'
 
 interface Props {
@@ -51,6 +51,14 @@ interface Props {
   selected?: boolean
   onToggleSelect?: (m: Message) => void
   onStartSelect?: (m: Message) => void
+  /** Channel posts with signatures on: the author's name next to the time */
+  signature?: string
+  channelColor?: string
+  /** Reactions allowed in this chat (null/undefined = all) */
+  allowedReactions?: string[] | null
+  onReport?: (m: Message) => void
+  canEdit?: boolean
+  canDelete?: boolean
 }
 
 export const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🔥', '🎉', '👎']
@@ -130,6 +138,9 @@ function MessageBubble(props: Props) {
   const isSticker = m.file_type === 'sticker' && !!m.file_url
   const isVideo = !album && m.file_type === 'video' && !!m.file_url
   const myReaction = m.reactions.find((r) => r.user_ids.includes(props.myId))?.emoji ?? null
+  const allowed = props.allowedReactions
+  const quickReactions = allowed == null ? QUICK_REACTIONS : allowed.slice(0, 8)
+  const canReact = (e: string) => allowed == null || allowed.includes(e)
   // Stickers and emoji-only messages are drawn without a bubble, like Telegram
   const isVideoNote = m.file_type === 'video_note' && !!m.file_url
   const bare = isSticker || big || isVideoNote
@@ -142,6 +153,7 @@ function MessageBubble(props: Props) {
           <EyeIcon width={13} height={13} /> {m.views >= 1000 ? `${(m.views / 1000).toFixed(1)}K` : m.views}
         </span>
       )}
+      {props.signature && <span className="max-w-[120px] truncate">{props.signature}</span>}
       {m.edited_at && <span>edited</span>}
       {formatTime(m.created_at)}
       {mine && <Ticks read={read} className={onDark ? 'text-white' : read ? 'text-brand-500 dark:text-sky-300' : ''} />}
@@ -189,11 +201,13 @@ function MessageBubble(props: Props) {
             // Double-click = quick reaction, like Telegram Desktop
             if ((e.target as HTMLElement).closest('button, a, audio, video')) return
             window.getSelection()?.removeAllRanges()
-            props.onReact(m, myReaction === '❤️' ? null : '❤️')
+            const quick = canReact('❤️') ? '❤️' : quickReactions[0]
+            if (quick) props.onReact(m, myReaction === quick ? null : quick)
           }}
         >
           {props.channelTitle && showName && (
-            <p className={`mb-0.5 block text-sm font-semibold text-brand-500 ${bare ? 'rounded-full bg-white/90 px-2 dark:bg-night-800/90' : ''}`}>
+            <p className={`mb-0.5 block text-sm font-semibold text-brand-500 ${bare ? 'rounded-full bg-white/90 px-2 dark:bg-night-800/90' : ''}`}
+              style={props.channelColor ? { color: props.channelColor } : undefined}>
               {props.channelTitle}
             </p>
           )}
@@ -340,8 +354,9 @@ function MessageBubble(props: Props) {
 
         {menuOpen && (
           <div className={`absolute z-20 mt-1 w-56 overflow-hidden rounded-xl bg-white py-1 text-slate-800 shadow-xl ring-1 ring-black/5 dark:bg-night-700 dark:text-slate-100 ${mine ? 'right-0' : 'left-0'}`}>
+            {quickReactions.length > 0 && (
             <div className="flex justify-between border-b border-slate-100 px-2 pb-1.5 pt-0.5 dark:border-night-600">
-              {QUICK_REACTIONS.map((e) => (
+              {quickReactions.map((e) => (
                 <button key={e} onClick={() => { setMenuOpen(false); props.onReact(m, myReaction === e ? null : e) }}
                   className={`flex h-8 w-6 items-center justify-center rounded-full text-lg transition hover:scale-125 ${myReaction === e ? 'bg-brand-500/20' : ''}`}
                   aria-label={`React ${e}`}>
@@ -349,6 +364,7 @@ function MessageBubble(props: Props) {
                 </button>
               ))}
             </div>
+            )}
             {props.canReply !== false && (
               <button className="menu-item text-sm" onClick={() => { setMenuOpen(false); props.onReply(m) }}>
                 <ReplyIcon width={18} height={18} /> Reply
@@ -382,12 +398,17 @@ function MessageBubble(props: Props) {
                 <DownloadIcon width={18} height={18} /> Download
               </button>
             )}
-            {(props.canManage ?? mine) && !isSticker && (
+            {(props.canEdit ?? props.canManage ?? mine) && !isSticker && (
               <button className="menu-item text-sm" onClick={() => { setMenuOpen(false); props.onEdit(captioned) }}>
                 <EditIcon width={18} height={18} /> Edit
               </button>
             )}
-            {(props.canManage ?? mine) && (
+            {props.onReport && !mine && (
+              <button className="menu-item text-sm" onClick={() => { setMenuOpen(false); props.onReport!(lead) }}>
+                <FlagIcon width={18} height={18} /> Report
+              </button>
+            )}
+            {(props.canDelete ?? props.canManage ?? mine) && (
               <button className="menu-item text-sm text-red-500" onClick={() => { setMenuOpen(false); props.onDelete(lead) }}>
                 <TrashIcon width={18} height={18} /> Delete
               </button>

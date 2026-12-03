@@ -104,7 +104,9 @@ class InvitePreview(BaseModel):
 
 
 async def _admin_chat(db: DbSession, chat_id: int, user_id: int) -> Chat:
-    chat, _ = await chat_service.require_group_admin(db, chat_id, user_id)
+    from app.services.rights import require_right
+
+    chat, _ = await require_right(db, chat_id, user_id, "invite_users")
     return chat
 
 
@@ -162,6 +164,9 @@ async def invite_preview(token: str, db: DbSession, user: CurrentUser) -> Invite
 async def join_by_invite(token: str, db: DbSession, user: CurrentUser) -> ChatOut:
     invite, chat = await _valid_invite(db, token)
     if await chat_service.get_membership(db, chat.id, user.id) is None:
+        from app.routers.chats import ensure_not_banned
+
+        await ensure_not_banned(db, chat.id, user.id)
         db.add(ChatMember(chat_id=chat.id, user_id=user.id, role=MemberRole.MEMBER.value))
         invite.uses += 1
         await db.commit()

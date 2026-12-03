@@ -22,6 +22,8 @@ import ScheduledModal from './ScheduledModal'
 import MessageBubble from './MessageBubble'
 import MessageInput from './MessageInput'
 import ProfileModal from './ProfileModal'
+import ReportModal from './ReportModal'
+import { NAME_COLORS } from '../utils/theme'
 import StickerSetModal from './StickerSetModal'
 import ForwardModal from './ForwardModal'
 import Spinner from './Spinner'
@@ -54,6 +56,7 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
   const [forwarding, setForwarding] = useState<number[] | null>(null)
   const [modal, setModal] = useState<{ kind: 'user'; id: number } | { kind: 'group' } | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [reporting, setReporting] = useState<Message | null>(null)
   const botPeerId = chat?.type === 'private' && chat.peer?.is_bot ? chat.peer.id : null
   const isBotChat = botPeerId !== null
   const [botInfo, setBotInfo] = useState<BotInfo | null>(null)
@@ -484,7 +487,8 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
     }
     units.push({ m })
   }
-  const canPin = chat.type === 'private' || chat.my_role === 'admin'
+  const myRights = new Set(chat.my_rights ?? [])
+  const canPin = chat.type === 'private' || myRights.has('pin_messages')
   const canCall = chat.type === 'private' && !chat.is_saved && !!chat.peer && !chat.peer.is_bot
   const canGroupCall = chat.type === 'group' || chat.type === 'channel'
   const pinned = chat.pinned_message
@@ -695,6 +699,12 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
                     onStartSelect={startSelect}
                     mine={!isChannel && m.sender_id === myId}
                     canManage={isChannel ? chat.my_role === 'admin' : undefined}
+                    canEdit={isChannel ? (m.sender_id === myId ? myRights.has('post_messages') : myRights.has('edit_messages')) : undefined}
+                    canDelete={m.sender_id === myId || myRights.has('delete_messages')}
+                    signature={isChannel && chat.signatures ? m.sender?.display_name : undefined}
+                    channelColor={chat.color != null ? NAME_COLORS[chat.color]?.hex : undefined}
+                    allowedReactions={chat.allowed_reactions}
+                    onReport={chat.type !== 'private' ? setReporting : undefined}
                     canReply={canPost}
                     channelTitle={isChannel ? chat.title : undefined}
                     isGroup={isGroup}
@@ -804,7 +814,8 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
       {forwarding && <ForwardModal messageIds={forwarding} onClose={() => setForwarding(null)} />}
       {stickerId !== null && <StickerSetModal stickerId={stickerId} onClose={() => setStickerId(null)} />}
       {modal?.kind === 'user' && <ProfileModal userId={modal.id} onClose={() => setModal(null)} />}
-      {modal?.kind === 'group' && <GroupInfoModal chat={chat} onClose={() => setModal(null)} />}
+      {modal?.kind === 'group' && <GroupInfoModal chat={chat} onClose={() => setModal(null)} onSearch={() => setSearchOpen(true)} />}
+      {reporting && <ReportModal chatId={chat.id} messageIds={albumIds(reporting)} what="message" onClose={() => setReporting(null)} />}
     </div>
   )
 }

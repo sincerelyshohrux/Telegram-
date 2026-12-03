@@ -1,5 +1,5 @@
 from app.models.user import User
-from app.models.chat import ForumTopic, Chat, ChatMember, ChatType, MemberRole
+from app.models.chat import Chat, ChatBan, ChatMember, ChatReport, ChatType, ForumTopic, MemberRole
 from app.models.message import FileType, Message, MessageReaction
 from app.models.refresh_token import RefreshToken
 from app.models.login_code import LoginCode
@@ -42,6 +42,8 @@ __all__ = [
     "PollOption",
     "PollVote",
     "ForumTopic",
+    "ChatBan",
+    "ChatReport",
     "Bot",
     "BotUpdate",
     "PushSubscription",

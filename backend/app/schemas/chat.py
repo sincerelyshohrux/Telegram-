@@ -11,6 +11,9 @@ class ChatMemberOut(BaseModel):
     user: UserOut
     role: Literal["member", "admin"]
     joined_at: datetime
+    is_owner: bool = False
+    rights: list[str] = []  # admins only
+    title: str | None = None  # admin's custom title
 
 
 class ChatOut(BaseModel):
@@ -37,6 +40,13 @@ class ChatOut(BaseModel):
     description: str = ""
     username: str | None = None  # public channel link
     members_count: int = 0
+    is_owner: bool = False
+    my_rights: list[str] = []
+    signatures: bool = False  # channels: posts show their author
+    allowed_reactions: list[str] | None = None  # None = all
+    discussion_chat_id: int | None = None
+    discussion_title: str | None = None
+    color: int | None = None
 
 
 class PrivateChatCreate(BaseModel):
@@ -97,6 +107,12 @@ class ChatUpdate(BaseModel):
     username: str | None = Field(default=None, max_length=33)  # "" removes the public link
     forum: bool | None = None
     comments: bool | None = None
+    signatures: bool | None = None
+    # "all", "none" or "some" (then `reactions` lists the allowed ones)
+    reactions_mode: Literal["all", "some", "none"] | None = None
+    reactions: list[str] = Field(default_factory=list, max_length=50)
+    discussion_chat_id: int | None = None  # 0 unlinks
+    color: int | None = Field(default=None, ge=-1, le=6)  # -1 resets
 
     @field_validator("title")
     @classmethod
@@ -122,6 +138,15 @@ class MembersAdd(BaseModel):
 
 class MemberRoleUpdate(BaseModel):
     role: Literal["member", "admin"]
+    rights: list[str] | None = None  # admins: None = the usual set
+    title: str | None = Field(default=None, max_length=16)
+
+
+class ReportIn(BaseModel):
+    reason: Literal["spam", "violence", "child_abuse", "illegal_drugs", "personal_details", "pornography",
+                    "copyright", "fake", "other"]
+    comment: str = Field(default="", max_length=512)
+    message_ids: list[int] = Field(default_factory=list, max_length=100)
 
 
 class MuteRequest(BaseModel):

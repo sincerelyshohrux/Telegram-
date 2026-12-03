@@ -1,4 +1,5 @@
 import bisect
+import json
 import secrets
 
 from fastapi import HTTPException, status
@@ -162,8 +163,10 @@ async def ensure_can_post(
     db: AsyncSession, chat_id: int, membership: ChatMember, *, commenting: bool = False
 ) -> None:
     chat = await db.get(Chat, chat_id)
-    if chat is not None and chat.type == ChatType.CHANNEL and membership.role != MemberRole.ADMIN:
-        if not (commenting and chat.comments):
+    if chat is not None and chat.type == ChatType.CHANNEL and not (commenting and chat.comments):
+        from app.services.rights import has_right
+
+        if not has_right(chat, membership, "post_messages"):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only channel admins can post")
     if chat is not None and chat.type == ChatType.PRIVATE:
         from app.services.blocks import block_state
@@ -264,16 +267,24 @@ async def create_message(
     return out
 
 
-async def _get_own_message(db: AsyncSession, message_id: int, user: User) -> Message:
+async def _get_own_message(db: AsyncSession, message_id: int, user: User, admin_right: str | None = None) -> Message:
+    """The user's own message, or (with admin_right) anyone's in a group/channel where they hold that right."""
     msg = await load_message(db, message_id)
     if msg is None or msg.deleted:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Message not found")
     # membership check: a user who left a chat cannot touch its messages any more
     res = await db.execute(
-        select(ChatMember.id).where(ChatMember.chat_id == msg.chat_id, ChatMember.user_id == user.id)
+        select(ChatMember).where(ChatMember.chat_id == msg.chat_id, ChatMember.user_id == user.id)
     )
-    if res.scalar_one_or_none() is None:
+    membership = res.scalar_one_or_none()
+    if membership is None:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You are not a member of this chat")
+    if msg.sender_id != user.id and admin_right:
+        from app.services.rights import has_right
+
+        chat = await db.get(Chat, msg.chat_id)
+        if chat is not None and chat.type in (ChatType.GROUP, ChatType.CHANNEL) and has_right(chat, membership, admin_right):
+            return msg
     if msg.sender_id != user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail="You can only change your own messages"
@@ -282,7 +293,7 @@ async def _get_own_message(db: AsyncSession, message_id: int, user: User) -> Mes
 
 
 async def edit_message(db: AsyncSession, message_id: int, user: User, text: str) -> MessageOut:
-    msg = await _get_own_message(db, message_id, user)
+    msg = await _get_own_message(db, message_id, user, admin_right="edit_messages")
     if msg.file_type == FileType.STICKER:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Stickers can't be edited")
     if not text and not msg.file_url:
@@ -313,7 +324,7 @@ async def delete_messages(db: AsyncSession, chat_id: int, ids: list[int], user: 
 
 
 async def delete_message(db: AsyncSession, message_id: int, user: User) -> None:
-    msg = await _get_own_message(db, message_id, user)
+    msg = await _get_own_message(db, message_id, user, admin_right="delete_messages")
     chat_id = msg.chat_id
     file_key = msg.file_key
     if file_key:
@@ -350,6 +361,10 @@ async def set_reaction(db: AsyncSession, message_id: int, user: User, emoji: str
     if res.scalar_one_or_none() is None:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You are not a member of this chat")
     existing = next((r for r in msg.reactions if r.user_id == user.id), None)
+    if emoji is not None and not (existing and existing.emoji == emoji):
+        chat = await db.get(Chat, msg.chat_id)
+        if chat is not None and chat.reactions is not None and emoji not in json.loads(chat.reactions):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="This reaction isn't allowed in this chat")
     if emoji is None or (existing and existing.emoji == emoji):
         if existing:
             msg.reactions.remove(existing)
@@ -430,8 +445,10 @@ async def forward_messages(
 
 
 async def set_pinned(db: AsyncSession, chat: Chat, membership: ChatMember, message_id: int | None) -> None:
-    if chat.type == ChatType.GROUP and membership.role != MemberRole.ADMIN:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only group admins can pin messages")
+    from app.services.rights import has_right
+
+    if chat.type in (ChatType.GROUP, ChatType.CHANNEL) and not has_right(chat, membership, "pin_messages"):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only admins can pin messages")
     if message_id is not None:
         msg = await db.get(Message, message_id)
         if msg is None or msg.chat_id != chat.id or msg.deleted:

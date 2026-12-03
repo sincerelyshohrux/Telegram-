@@ -1,7 +1,18 @@
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import Boolean, CheckConstraint, false, true, ForeignKey, Index, Integer, String, UniqueConstraint
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    false,
+    true,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base, UTCDateTime, utcnow
@@ -36,6 +47,16 @@ class Chat(Base):
     # Groups: split into topics (forum). Channels: subscribers can comment on posts.
     forum: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
     comments: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=true())
+    # Channels: show who wrote each post
+    signatures: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
+    # Allowed reactions as a JSON list; NULL = all, "[]" = none
+    reactions: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Channels: a group linked for discussion (the "discuss" button)
+    discussion_chat_id: Mapped[int | None] = mapped_column(
+        ForeignKey("chats.id", ondelete="SET NULL", name="fk_chats_discussion_chat_id_chats"), nullable=True
+    )
+    # Accent colour index (like a profile name colour)
+    color: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # For private chats: "<min_user_id>:<max_user_id>" — guarantees one chat per pair
     private_key: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True)
     created_by_id: Mapped[int | None] = mapped_column(
@@ -68,10 +89,42 @@ class ChatMember(Base):
     archived: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
     # Notifications off until this moment (far future = forever)
     muted_until: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    # Admins: JSON list of rights (NULL = all rights), and a custom title like "Editor"
+    admin_rights: Mapped[str | None] = mapped_column(Text, nullable=True)
+    admin_title: Mapped[str | None] = mapped_column(String(16), nullable=True)
     joined_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)
 
     chat: Mapped[Chat] = relationship(back_populates="members")
     user: Mapped[User] = relationship()
+
+
+class ChatBan(Base):
+    """Users removed from a group or channel ("Removed users"): they can't come back by link."""
+
+    __tablename__ = "chat_bans"
+    __table_args__ = (UniqueConstraint("chat_id", "user_id", name="uq_chat_bans_chat_user"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    chat_id: Mapped[int] = mapped_column(ForeignKey("chats.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    banned_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)
+
+    user: Mapped[User] = relationship(foreign_keys=[user_id])
+
+
+class ChatReport(Base):
+    """A user's report about a chat or some of its messages."""
+
+    __tablename__ = "chat_reports"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    chat_id: Mapped[int] = mapped_column(ForeignKey("chats.id", ondelete="CASCADE"), nullable=False, index=True)
+    reporter_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    reason: Mapped[str] = mapped_column(String(32), nullable=False)
+    comment: Mapped[str] = mapped_column(String(512), nullable=False, default="", server_default="")
+    message_ids: Mapped[str] = mapped_column(Text, nullable=False, default="[]", server_default="[]")
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)
 
 
 class ForumTopic(Base):
