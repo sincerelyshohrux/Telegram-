@@ -11,6 +11,7 @@ from app.models.story import Story, StoryView
 from app.models.contact import Contact
 from app.models.poll import Poll, PollOption, PollVote
 from app.models.bot import Bot, BotUpdate
+from app.models.push import PushSubscription
 from app.models.extras import ChatInvite, ScheduledMessage, UserBlock
 
 __all__ = [
@@ -43,4 +44,5 @@ __all__ = [
     "ForumTopic",
     "Bot",
     "BotUpdate",
+    "PushSubscription",
 ]

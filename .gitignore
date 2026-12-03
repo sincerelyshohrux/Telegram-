@@ -13,6 +13,8 @@ venv/
 *.db-wal
 backend/uploads/
 backend/e2e_uploads/
+# Generated Web Push (VAPID) private key
+backend/data/
 
 # Node
 node_modules/

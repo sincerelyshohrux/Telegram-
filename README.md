@@ -54,6 +54,8 @@ React + Vite + TypeScript + Tailwind on the frontend, PostgreSQL in Docker (SQLi
 - Bots: BotFather creates bots and tokens; Telegram-compatible Bot API (long polling or webhooks),
   inline keyboards with callback buttons, bot command menu and `/` suggestions
 - Two-step verification (extra password after the login code), optional HTTPS via Caddy
+- Installable app (PWA) that opens offline, and push notifications for messages and calls
+  while the app is closed
 - Light / dark theme, responsive layout (one panel at a time on phones)
 
 ## Project layout
@@ -225,6 +227,31 @@ DATABASE_URL=postgresql://chatgram:chatgram@localhost:5432/chatgram
 - **Blank page or "Network Error"** — the backend in terminal 1 isn't running.
 - **Start over with an empty app** — stop the backend, delete
   `backend/chatgram.db` and `backend/uploads`, run `alembic upgrade head`.
+
+## Install as an app, push notifications
+
+**Install:** Chrome / Edge show an install icon in the address bar, and
+Settings shows **Install Chatgram App**. On iPhone/iPad: Safari → Share →
+**Add to Home Screen**. The installed app opens in its own window and starts
+even without a connection (it says "Waiting for network…" and catches up
+when you're back online).
+
+**Push notifications** (new messages and calls while Chatgram is closed):
+Settings → Notifications and Sounds → **Push Notifications**. They are sent
+only to devices that don't have Chatgram open, never for muted chats or
+silent messages, and turning off **Show Message Text** hides the text in
+them too. Logging out stops them for that browser.
+
+Requirements:
+- `https://` or `localhost` (see [HTTPS](#https)); plain `http://192.168…` won't work.
+- iPhone/iPad: iOS 16.4+, and only in the app added to the Home Screen.
+- The server must reach the browsers' push services on the internet
+  (Google, Mozilla, Microsoft, Apple).
+
+The server signs pushes with a VAPID key that is created on first use in
+`backend/data/vapid.json` (a Docker volume when using Compose). Keep that
+file: with a new key every browser has to turn push on again. You can also
+set `VAPID_PRIVATE_KEY` in `.env`, and `VAPID_SUBJECT=mailto:you@example.com`.
 
 ## Bots
 

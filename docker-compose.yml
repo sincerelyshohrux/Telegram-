@@ -21,8 +21,10 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-chatgram}:${POSTGRES_PASSWORD:-chatgram}@db:5432/${POSTGRES_DB:-chatgram}
       UPLOAD_DIR: /app/uploads
+      VAPID_KEY_FILE: /app/data/vapid.json
     volumes:
       - uploads:/app/uploads
+      - backend_data:/app/data
     depends_on:
       db:
         condition: service_healthy
@@ -61,6 +63,7 @@ services:
       - caddy_config:/config
 
 volumes:
+  backend_data:
   pgdata:
   uploads:
   caddy_data:

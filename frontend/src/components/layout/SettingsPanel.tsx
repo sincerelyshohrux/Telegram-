@@ -9,6 +9,7 @@ import { useNavigate } from 'react-router-dom'
 import { botsApi, chatsApi } from '../../api'
 import { useChatsStore } from '../../store/chats'
 import { IconTile, Row } from '../settings/ui'
+import { installApp, useCanInstall } from '../../utils/install'
 
 /** Left-panel Settings list; pages open on the right. */
 export default function SettingsPanel() {
@@ -17,6 +18,7 @@ export default function SettingsPanel() {
   const { settingsPage, openSettings } = useUiStore()
   const [sessions, setSessions] = useState<number | null>(null)
   const navigate = useNavigate()
+  const canInstall = useCanInstall()
   const openSaved = async () => {
     const chat = await chatsApi.openSaved()
     useChatsStore.getState().upsert(chat)
@@ -87,6 +89,10 @@ export default function SettingsPanel() {
         <div className="card mt-3 !bg-transparent [&>*]:rounded-xl">
           <Row icon={<IconTile bg="bg-cyan-500"><span className="text-base" aria-hidden>🤖</span></IconTile>} label="My Bots"
             onClick={() => void openBotFather()} />
+          {canInstall && (
+            <Row icon={<IconTile bg="bg-emerald-500"><span className="text-base" aria-hidden>⬇️</span></IconTile>} label="Install Chatgram App"
+              onClick={() => void installApp()} />
+          )}
         </div>
         <div className="card mt-3 !bg-transparent [&>*]:rounded-xl">
           <Row

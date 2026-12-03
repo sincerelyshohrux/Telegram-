@@ -148,6 +148,9 @@ class CallRegistry:
         live.timeout = asyncio.create_task(self._ring_timeout(live))
         await _send(ws, "call_ringing", {"call": payload, "peer": callee_info})
         await manager.send_to_user(callee_id, "call_incoming", {"call": payload, "peer": caller_info})
+        from app.services import push
+
+        push.notify_call(callee_id, caller_info.display_name, chat_id, bool(video))
 
     async def _ring_timeout(self, live: LiveCall) -> None:
         try:

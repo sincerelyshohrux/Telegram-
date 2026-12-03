@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSettings } from '../../store/settings'
 import { useUiStore } from '../../store/ui'
 import { usersApi } from '../../api'
@@ -6,6 +6,8 @@ import { LANGUAGES } from '../../utils/translate'
 import { useAuthStore } from '../../store/auth'
 import { ACCENTS, APP_ICONS, appIconSvg, COLOR_THEMES, FONTS, NAME_COLORS, nameColor, WALLPAPERS, type ColorTheme } from '../../utils/theme'
 import { notificationsSupported, playMessageSound } from '../../utils/notify'
+import { disablePush, enablePush, pushStatus, type PushStatus } from '../../utils/push'
+import { errorMessage } from '../../api/client'
 import { Ticks } from '../Icons'
 import { RadioRow, Row, Section, SettingsPage, ToggleRow } from './ui'
 
@@ -47,6 +49,15 @@ export function GeneralPage({ onBack }: { onBack: () => void }) {
   )
 }
 
+const PUSH_NOTES: Record<PushStatus, string> = {
+  on: 'You get notified about new messages and calls even when every Chatgram tab is closed. Muted chats stay quiet.',
+  off: 'Get notified about new messages and calls even when every Chatgram tab is closed.',
+  denied: 'Notifications are blocked for this site. Allow them in your browser settings first.',
+  unsupported: "This browser doesn't support push notifications. On iPhone and iPad, add Chatgram to the Home Screen first (Share → Add to Home Screen).",
+  insecure: 'Push notifications need a secure (https://) address. See "HTTPS" in the README.',
+  'server-off': 'Push notifications are turned off on this server (PUSH_ENABLED).',
+}
+
 export function NotificationsPage({ onBack }: { onBack: () => void }) {
   const s = useSettings()
   const supported = notificationsSupported()
@@ -57,6 +68,30 @@ export function NotificationsPage({ onBack }: { onBack: () => void }) {
   const ask = async () => {
     if (!supported) return
     setPermission(await Notification.requestPermission())
+  }
+
+  const [push, setPush] = useState<PushStatus | null>(null)
+  const [pushBusy, setPushBusy] = useState(false)
+  const [pushError, setPushError] = useState('')
+  useEffect(() => {
+    void pushStatus().then(setPush)
+  }, [])
+  const togglePush = async (on: boolean) => {
+    if (pushBusy) return
+    setPushBusy(true)
+    setPushError('')
+    try {
+      if (on) setPush(await enablePush(s.showMessageText))
+      else {
+        await disablePush()
+        setPush('off')
+      }
+      if (supported) setPermission(Notification.permission)
+    } catch (e) {
+      setPushError(errorMessage(e, 'Could not turn on push notifications'))
+    } finally {
+      setPushBusy(false)
+    }
   }
 
   return (
@@ -94,10 +129,23 @@ export function NotificationsPage({ onBack }: { onBack: () => void }) {
         footer="These settings apply only to this browser. Notifications appear when Chatgram is in the background or another chat is open."
       >
         <ToggleRow label="Notifications" checked={s.notifications} onChange={(v) => s.set('notifications', v)} />
-        <ToggleRow label="Show Message Text" checked={s.showMessageText} onChange={(v) => s.set('showMessageText', v)} />
+        <ToggleRow label="Show Message Text" checked={s.showMessageText} onChange={(v) => {
+          s.set('showMessageText', v)
+          if (push === 'on') void enablePush(v, { prompt: false }).catch(() => undefined)
+        }} />
         <ToggleRow label="Sound" checked={s.sound} onChange={(v) => s.set('sound', v)} />
         <Row label="Play test sound" onClick={() => playMessageSound()} chevron={false} />
       </Section>
+
+      <Section title="When Chatgram is closed" footer={PUSH_NOTES[push ?? 'off']}>
+        <ToggleRow
+          label="Push Notifications"
+          sub={pushBusy ? 'Setting up…' : push === 'on' ? 'On for this device' : undefined}
+          checked={push === 'on'}
+          onChange={(v) => void togglePush(v)}
+        />
+      </Section>
+      {pushError && <p className="px-4 pt-2 text-sm text-red-500">{pushError}</p>}
     </SettingsPage>
   )
 }

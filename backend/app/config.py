@@ -57,6 +57,18 @@ class Settings(BaseSettings):
     # Bot webhooks to private/LAN addresses (e.g. a bot running on the same machine)
     BOT_WEBHOOK_ALLOW_PRIVATE: bool = False
 
+    # Web Push (notifications when the app is closed). The key pair is generated into
+    # VAPID_KEY_FILE on first use unless VAPID_PRIVATE_KEY (base64url, 32 bytes) is set.
+    PUSH_ENABLED: bool = True
+    VAPID_PRIVATE_KEY: str = ""
+    VAPID_KEY_FILE: str = "data/vapid.json"
+    VAPID_SUBJECT: str = "mailto:admin@chatgram.local"
+    # Browsers' push services; the server only sends to these hosts (and their subdomains)
+    PUSH_SERVICE_HOSTS: str = (
+        "fcm.googleapis.com,android.googleapis.com,push.services.mozilla.com,"
+        "notify.windows.com,push.apple.com"
+    )
+
     # Create tables on startup without Alembic (handy for quick local runs)
     AUTO_CREATE_TABLES: bool = False
 

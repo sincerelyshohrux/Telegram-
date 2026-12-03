@@ -238,8 +238,11 @@ async def create_message(
     if poll is not None:
         await attach_polls(db, [out], None)
     await attach_comment_counts(db, chat_id, [out])
-    await manager.send_to_users(await member_ids(db, chat_id), "message_new", {"message": out})
-    from app.services import bots
+    recipients = await member_ids(db, chat_id)
+    await manager.send_to_users(recipients, "message_new", {"message": out})
+    from app.services import bots, push
+
+    push.notify_message(out, sender, recipients)
 
     await bots.dispatch_message(db, out, sender)
     return out

@@ -216,8 +216,8 @@ export function useWebSocket(enabled: boolean) {
         attempt = 0
         setConnection('online')
         pingTimer = setInterval(() => wsSend('ping'), PING_INTERVAL)
-        if (hadConnection) {
-          // We may have missed events while offline: resync
+        if (hadConnection || !useChatsStore.getState().loaded) {
+          // We may have missed events while offline (or started offline): resync
           useMessagesStore.getState().invalidateAll()
           void useChatsStore.getState().fetch()
           refetchStories()

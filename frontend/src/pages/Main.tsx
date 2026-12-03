@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { errorMessage } from '../api/client'
 import CallOverlay from '../components/CallOverlay'
 import GroupCallPanel from '../components/GroupCallPanel'
@@ -23,6 +23,7 @@ import { useStoriesStore } from '../store/stories'
 import { useContactsStore } from '../store/contacts'
 import { useSettings } from '../store/settings'
 import { purgeOldMedia } from '../components/settings/StoragePage'
+import { syncPush } from '../utils/push'
 import StoryCamera from '../components/stories/StoryCamera'
 import StoryViewer from '../components/stories/StoryViewer'
 
@@ -36,6 +37,28 @@ export default function Main() {
   const cameraOpen = useStoriesStore((s) => s.cameraOpen)
 
   useWebSocket(true)
+  const navigate = useNavigate()
+  const chatsLoaded = useChatsStore((s) => s.loaded)
+  useEffect(() => {
+    if (chatsLoaded) setError('') // e.g. back online after starting offline
+  }, [chatsLoaded])
+
+  // Push notifications: keep this browser registered; clicking a notification opens the chat
+  useEffect(() => {
+    void syncPush(useSettings.getState().showMessageText)
+    if (!('serviceWorker' in navigator)) return
+    const onMessage = (e: MessageEvent) => {
+      const msg = e.data as { type?: string; url?: string } | null
+      if (msg?.type === 'open-url' && typeof msg.url === 'string' && msg.url.startsWith('/')) {
+        useUiStore.getState().setLeftTab('chats')
+        navigate(msg.url)
+      } else if (msg?.type === 'push-resync') {
+        void syncPush(useSettings.getState().showMessageText)
+      }
+    }
+    navigator.serviceWorker.addEventListener('message', onMessage)
+    return () => navigator.serviceWorker.removeEventListener('message', onMessage)
+  }, [navigate])
 
   useEffect(() => {
     fetchChats().catch((e) => setError(errorMessage(e, 'Could not load chats')))
