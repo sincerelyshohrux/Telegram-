@@ -29,6 +29,7 @@ class ChatOut(BaseModel):
     others_read_up_to: int | None  # highest message id read by another member
     pinned_message: MessageBrief | None = None
     is_saved: bool = False  # "Saved Messages": a chat with yourself
+    archived: bool = False
     description: str = ""
     username: str | None = None  # public channel link
     members_count: int = 0
@@ -115,6 +116,10 @@ class MembersAdd(BaseModel):
 
 class MemberRoleUpdate(BaseModel):
     role: Literal["member", "admin"]
+
+
+class ArchiveRequest(BaseModel):
+    archived: bool
 
 
 class ReadRequest(BaseModel):

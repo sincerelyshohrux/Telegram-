@@ -5,7 +5,7 @@ import { useUiStore } from '../../store/ui'
 import ChatList from '../ChatList'
 import CreateGroupModal from '../CreateGroupModal'
 import CreateChannelModal from '../CreateChannelModal'
-import { BookmarkIcon, ChatBubbleIcon, CloseIcon, ComposeIcon, MegaphoneIcon, SearchIcon, UsersIcon } from '../Icons'
+import { ArchiveIcon, BackIcon, BookmarkIcon, ChatBubbleIcon, CloseIcon, ComposeIcon, MegaphoneIcon, SearchIcon, UsersIcon } from '../Icons'
 import { useNavigate } from 'react-router-dom'
 import { chatsApi } from '../../api'
 import SearchUsers from '../SearchUsers'
@@ -56,15 +56,44 @@ export default function ChatsPanel({ activeChatId, loadError }: { activeChatId: 
     if (activeFolder !== null && activeFolder > 0 && !folders.some((f) => f.id === activeFolder)) setActiveFolder(null)
   }, [folders, activeFolder, setActiveFolder])
 
-  const visible = filterChats(chats, activeFolder, folders)
+  const archiveOpen = useUiStore((s) => s.archiveOpen)
+  const setArchiveOpen = useUiStore((s) => s.setArchiveOpen)
+  const archived = chats.filter((c) => c.archived)
+  const visible = archiveOpen ? archived : filterChats(chats.filter((c) => !c.archived), activeFolder, folders)
+  const archiveRow = !archiveOpen && activeFolder === null && archived.length > 0 && (
+    <button onClick={() => setArchiveOpen(true)} data-testid="archive-row"
+      className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left hover:bg-slate-100 dark:hover:bg-night-700">
+      <span className="flex h-[54px] w-[54px] shrink-0 items-center justify-center rounded-full bg-slate-400 text-white dark:bg-night-500">
+        <ArchiveIcon width={24} height={24} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center justify-between">
+          <span className="font-semibold">Archived Chats</span>
+          {archived.some((c) => c.unread_count > 0) && (
+            <span className="rounded-full bg-slate-400 px-1.5 text-xs font-semibold text-white">
+              {archived.filter((c) => c.unread_count > 0).length}
+            </span>
+          )}
+        </span>
+        <span className="block truncate text-[15px] text-slate-500 dark:text-slate-400">{archived.map((c) => c.title).join(', ')}</span>
+      </span>
+    </button>
+  )
   const searching = query.trim().length > 0
   const isMac = navigator.platform.toLowerCase().includes('mac')
 
   return (
     <>
       <header className="relative flex h-14 shrink-0 items-center justify-center px-3">
+        {archiveOpen && (
+          <button className="icon-btn absolute left-2 text-brand-500" aria-label="Back to chats" onClick={() => setArchiveOpen(false)}>
+            <BackIcon width={22} height={22} />
+          </button>
+        )}
         <h2 className="text-[17px] font-semibold">
+          {archiveOpen ? 'Archive' : <>
           {connection === 'online' ? 'Chats' : connection === 'connecting' ? 'Connecting…' : 'Waiting for network…'}
+          </>}
         </h2>
         <div className="absolute right-2" ref={menuRef}>
           <button className="icon-btn text-brand-500 dark:text-brand-400" onClick={() => setMenuOpen((v) => !v)} aria-label="New chat">
@@ -127,7 +156,7 @@ export default function ChatsPanel({ activeChatId, loadError }: { activeChatId: 
         </div>
       )}
 
-      {!searching && <StoriesBar />}
+      {!searching && !archiveOpen && <StoriesBar />}
 
       {loadError && <p className="mx-3 mb-1 rounded-lg bg-red-50 px-3 py-1.5 text-sm text-red-600 dark:bg-red-500/10">{loadError}</p>}
 
@@ -135,7 +164,7 @@ export default function ChatsPanel({ activeChatId, loadError }: { activeChatId: 
         {searching ? (
           <SearchUsers query={query} onDone={() => setQuery('')} />
         ) : (
-          <ChatList chats={visible} activeChatId={activeChatId} inFolder={activeFolder !== null} />
+          <ChatList chats={visible} activeChatId={activeChatId} inFolder={activeFolder !== null} archive={archiveOpen} header={archiveRow || undefined} />
         )}
       </div>
 

@@ -52,6 +52,9 @@ async def call_history(
     if peer_ids:
         pres = await db.execute(select(User).where(User.id.in_(peer_ids)))
         peers = {u.id: u for u in pres.scalars().all()}
+    from app.services.contacts import contact_names
+
+    names = await contact_names(db, user.id, peer_ids)
     out = []
     for c in items:
         outgoing = c.caller_id == user.id
@@ -61,7 +64,8 @@ async def call_history(
             CallHistoryItem(
                 id=c.id,
                 chat_id=c.chat_id,
-                peer=user_out(peer) if peer else None,
+                peer=user_out(peer).model_copy(update={"display_name": names[peer.id]}) if peer and peer.id in names
+                else (user_out(peer) if peer else None),
                 direction="outgoing" if outgoing else "incoming",
                 is_video=c.is_video,
                 status=c.status,

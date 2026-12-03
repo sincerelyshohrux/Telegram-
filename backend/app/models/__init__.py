@@ -8,6 +8,7 @@ from app.models.qr_login import QrLogin
 from app.models.sticker import Sticker, StickerSet, UserStickerSet
 from app.models.call import Call
 from app.models.story import Story, StoryView
+from app.models.contact import Contact
 
 __all__ = [
     "User",
@@ -29,4 +30,5 @@ __all__ = [
     "Call",
     "Story",
     "StoryView",
+    "Contact",
 ]

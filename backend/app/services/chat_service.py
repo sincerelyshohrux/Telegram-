@@ -127,6 +127,11 @@ async def build_chats_out(db: AsyncSession, chats: list[Chat], me_id: int) -> li
     )
     unread_by_chat = {cid: cnt for cid, cnt in unread_res.all()}
 
+    from app.services.contacts import contact_names
+
+    peer_ids = {m.user_id for ms in members_by_chat.values() for m in ms if m.user_id != me_id}
+    saved_names = await contact_names(db, me_id, peer_ids)
+
     result: list[ChatOut] = []
     for chat in chats:
         members = members_by_chat.get(chat.id, [])
@@ -145,7 +150,7 @@ async def build_chats_out(db: AsyncSession, chats: list[Chat], me_id: int) -> li
             peer_member = others[0] if others else None
             if peer_member is not None:
                 peer = user_out(peer_member.user)
-                title = peer.display_name
+                title = saved_names.get(peer.id, peer.display_name)
                 avatar = peer.avatar_url
             else:
                 title = "Deleted account"
@@ -178,6 +183,7 @@ async def build_chats_out(db: AsyncSession, chats: list[Chat], me_id: int) -> li
                 others_read_up_to=max(read_positions) if read_positions else None,
                 pinned_message=message_brief(pinned) if pinned and not pinned.deleted else None,
                 is_saved=is_saved,
+                archived=me.archived,
                 description=chat.description or "",
                 username=chat.username,
                 members_count=len(members),

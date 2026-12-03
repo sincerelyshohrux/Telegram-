@@ -223,3 +223,12 @@ export const MegaphoneIcon = (p: P) => (
 export const LinkIcon = (p: P) => (
   <svg {...base(p)}><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" /><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" /></svg>
 )
+export const PersonAddIcon = (p: P) => (
+  <svg {...base(p)}><circle cx="10" cy="8" r="4" /><path d="M2 21a8 8 0 0 1 13.3-6M19 15v6M16 18h6" /></svg>
+)
+export const ArchiveIcon = (p: P) => (
+  <svg {...base(p)}><rect x="2" y="4" width="20" height="5" rx="1" /><path d="M4 9v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9M10 13h4" /></svg>
+)
+export const PhonePlusIcon = (p: P) => (
+  <svg {...base(p)}><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" /><path d="M18 2v6M15 5h6" /></svg>
+)

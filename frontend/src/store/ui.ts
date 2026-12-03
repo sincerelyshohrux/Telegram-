@@ -47,6 +47,8 @@ interface UiState {
   settingsPage: SettingsPage | null
   /** null = All Chats, -1 = Unread, otherwise a folder id */
   activeFolder: number | null
+  archiveOpen: boolean
+  setArchiveOpen: (open: boolean) => void
   setLeftTab: (tab: LeftTab) => void
   openSettings: (page: SettingsPage | null) => void
   setActiveFolder: (id: number | null) => void
@@ -69,6 +71,8 @@ export const useUiStore = create<UiState>((set, get) => {
     leftTab: 'chats',
     settingsPage: null,
     activeFolder: null,
+    archiveOpen: false,
+    setArchiveOpen: (archiveOpen) => set({ archiveOpen }),
     setLeftTab: (leftTab) => set({ leftTab, settingsPage: leftTab === 'settings' ? get().settingsPage : null }),
     openSettings: (settingsPage) => set({ leftTab: 'settings', settingsPage }),
     setActiveFolder: (activeFolder) => set({ activeFolder }),

@@ -2,6 +2,7 @@ import type { AxiosProgressEvent } from 'axios'
 import { api } from './client'
 import type {
   CallHistoryItem,
+  Contact,
   PublicChat,
   Story,
   StoryGroup,
@@ -106,6 +107,19 @@ export const storiesApi = {
   remove: (id: number) => api.delete(`/api/stories/${id}`),
 }
 
+export interface ContactInput {
+  first_name: string
+  last_name: string
+  note: string
+}
+
+export const contactsApi = {
+  list: () => api.get<Contact[]>('/api/contacts').then((r) => r.data),
+  add: (data: ContactInput & { phone?: string; user_id?: number }) => api.post<Contact>('/api/contacts', data).then((r) => r.data),
+  update: (userId: number, data: ContactInput) => api.put<Contact>(`/api/contacts/${userId}`, data).then((r) => r.data),
+  remove: (userId: number) => api.delete(`/api/contacts/${userId}`),
+}
+
 export const sessionsApi = {
   list: () => api.get<Session[]>('/api/sessions').then((r) => r.data),
   terminate: (id: string) => api.delete(`/api/sessions/${id}`),
@@ -128,6 +142,7 @@ export const chatsApi = {
   searchPublic: (q: string) => api.get<PublicChat[]>('/api/chats/public/search', { params: { q } }).then((r) => r.data),
   getPublic: (username: string) => api.get<PublicChat>(`/api/chats/public/${encodeURIComponent(username)}`).then((r) => r.data),
   join: (id: number) => api.post<Chat>(`/api/chats/${id}/join`).then((r) => r.data),
+  archive: (id: number, archived: boolean) => api.post<Chat>(`/api/chats/${id}/archive`, { archived }).then((r) => r.data),
   uploadAvatar: (id: number, file: File) => {
     const form = new FormData()
     form.append('file', file)

@@ -101,6 +101,7 @@ export const useChatsStore = create<ChatsState>((set, get) => ({
         ...chat,
         last_message: isNewer ? msg : chat.last_message,
         unread_count: !mine && !isViewing ? chat.unread_count + 1 : chat.unread_count,
+        archived: mine ? chat.archived : false,
         last_read_message_id: mine ? Math.max(msg.id, chat.last_read_message_id ?? 0) : chat.last_read_message_id,
       }
       return { chats: sortChats(s.chats.map((c) => (c.id === chat.id ? updated : c))) }

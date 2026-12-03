@@ -19,6 +19,7 @@ import { useFoldersStore } from '../store/folders'
 import { useMessagesStore } from '../store/messages'
 import { useUiStore } from '../store/ui'
 import { useStoriesStore } from '../store/stories'
+import { useContactsStore } from '../store/contacts'
 import StoryCamera from '../components/stories/StoryCamera'
 import StoryViewer from '../components/stories/StoryViewer'
 
@@ -37,6 +38,7 @@ export default function Main() {
     fetchChats().catch((e) => setError(errorMessage(e, 'Could not load chats')))
     fetchFolders().catch(() => undefined)
     useStoriesStore.getState().fetch().catch(() => undefined)
+    useContactsStore.getState().fetch().catch(() => undefined)
   }, [fetchChats, fetchFolders])
 
   // Clear cached data when the user logs out
@@ -48,7 +50,8 @@ export default function Main() {
           useMessagesStore.getState().reset()
           useFoldersStore.getState().reset()
           useStoriesStore.getState().reset()
-          useUiStore.setState({ leftTab: 'chats', settingsPage: null, activeFolder: null })
+          useContactsStore.getState().reset()
+          useUiStore.setState({ leftTab: 'chats', settingsPage: null, activeFolder: null, archiveOpen: false })
         }
       }),
     [],

@@ -131,9 +131,17 @@ export interface Chat {
   others_read_up_to: number | null
   pinned_message: MessageBrief | null
   is_saved: boolean
+  archived: boolean
   description: string
   username: string | null
   members_count: number
+}
+
+export interface Contact {
+  user: User
+  first_name: string
+  last_name: string
+  note: string
 }
 
 export interface PublicChat {

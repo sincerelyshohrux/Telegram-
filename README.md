@@ -16,6 +16,9 @@ React + Vite + TypeScript + Tailwind on the frontend, PostgreSQL in Docker (SQLi
 - Infinite scroll for history (cursor pagination), search inside a chat
 - Reactions (menu or double-click for ❤️), forward to any chat, pinned messages, Saved Messages
 - Voice messages (record in the browser), inline video and audio players
+- Contacts: add people by phone number under your own name, with private notes; saved names
+  are used in chat titles and call history
+- Archive: right-click a chat → Archive; a new message brings it back
 - Channels: broadcast chats where only admins post, subscribers read; description, public link
   (`/join/<link>`), channel search, view counters on posts
 - Stories: photo/video from the camera or gallery, captions, 24-hour expiry, viewers list, reactions and private replies, story rings in the chat list

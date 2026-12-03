@@ -4,6 +4,7 @@ from sqlalchemy import func, or_, select
 from app.config import settings
 from app.core.deps import CurrentUser, DbSession
 from app.models import Chat, ChatMember, ChatType, MemberRole, Message, User
+from app.schemas.chat import ArchiveRequest
 from app.schemas import (
     ChannelCreate,
     ChatOut,
@@ -317,6 +318,17 @@ async def leave_group(chat_id: int, db: DbSession, user: CurrentUser) -> None:
         await db.commit()
         await chat_service.broadcast_chat(db, chat_id, "chat_updated")
     await manager.send_to_user(user.id, "chat_removed", {"chat_id": chat_id})
+
+
+@router.post("/{chat_id}/archive", response_model=ChatOut)
+async def archive_chat(chat_id: int, data: ArchiveRequest, db: DbSession, user: CurrentUser) -> ChatOut:
+    """Move a chat to (or out of) your Archive. Only affects you."""
+    _, membership = await chat_service.require_member(db, chat_id, user.id)
+    membership.archived = data.archived
+    await db.commit()
+    out = await chat_service.build_chat_out(db, chat_id, user.id)
+    await manager.send_to_user(user.id, "chat_updated", out)
+    return out
 
 
 @router.post("/{chat_id}/read")

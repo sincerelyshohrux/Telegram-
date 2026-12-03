@@ -10,12 +10,16 @@ import { formatLastSeen } from '../utils/format'
 import Avatar from './Avatar'
 import Modal from './Modal'
 import Spinner from './Spinner'
+import ContactModal from './ContactModal'
+import { contactName, useContactsStore } from '../store/contacts'
 
 /** Another user's profile (your own lives in Settings → My Profile). */
 export default function ProfileModal({ userId, onClose }: { userId: number; onClose: () => void }) {
   const presence = useChatsStore((s) => s.presence[userId])
   const [user, setUser] = useState<User | null>(null)
   const [error, setError] = useState('')
+  const [editContact, setEditContact] = useState(false)
+  const contact = useContactsStore((s) => s.contacts.find((c) => c.user.id === userId))
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -50,7 +54,7 @@ export default function ProfileModal({ userId, onClose }: { userId: number; onCl
         <div className="p-5">
           <div className="flex flex-col items-center">
             <Avatar id={user.id} name={user.display_name} url={user.avatar_url} size={120} />
-            <h3 className="mt-3 text-xl font-semibold">{user.display_name}</h3>
+            <h3 className="mt-3 text-xl font-semibold">{contact ? contactName(contact) : user.display_name}</h3>
             <p className={`text-sm ${online ? 'text-brand-500' : 'text-slate-500 dark:text-slate-400'}`}>
               {online ? 'online' : formatLastSeen(lastSeen)}
             </p>
@@ -68,6 +72,12 @@ export default function ProfileModal({ userId, onClose }: { userId: number; onCl
                 <p className="text-[15px] text-brand-500">@{user.username}</p>
               </div>
             )}
+            {contact?.note && (
+              <div className="px-4 py-3">
+                <p className="text-[13px] text-slate-500 dark:text-slate-400">notes (only you see this)</p>
+                <p className="whitespace-pre-wrap break-words text-[15px]">{contact.note}</p>
+              </div>
+            )}
             {user.bio && (
               <div className="px-4 py-3">
                 <p className="text-[13px] text-slate-500 dark:text-slate-400">bio</p>
@@ -77,8 +87,12 @@ export default function ProfileModal({ userId, onClose }: { userId: number; onCl
           </div>
           {error && <p className="mt-3 text-sm text-red-500">{error}</p>}
           <button className="btn-primary mt-5 h-12 w-full rounded-xl" onClick={message}>Send Message</button>
+          <button className="mt-2 h-11 w-full rounded-xl font-medium text-brand-500 hover:bg-brand-500/10" onClick={() => setEditContact(true)}>
+            {contact ? 'Edit Contact' : 'Add to Contacts'}
+          </button>
         </div>
       )}
+      {editContact && user && <ContactModal user={contact ? undefined : user} contact={contact} onClose={() => setEditContact(false)} />}
     </Modal>
   )
 }

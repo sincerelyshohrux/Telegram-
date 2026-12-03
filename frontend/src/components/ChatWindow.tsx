@@ -353,11 +353,11 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
           {canCall && !searchOpen && (
             <>
               <button className="icon-btn h-10 w-10" aria-label="Voice call" title="Call"
-                onClick={() => void startCall(chat.id, chat.peer!, false)}>
+                onClick={() => void startCall(chat.id, { ...chat.peer!, display_name: chat.title }, false)}>
                 <PhoneIcon width={20} height={20} />
               </button>
               <button className="icon-btn h-10 w-10" aria-label="Video call" title="Video call"
-                onClick={() => void startCall(chat.id, chat.peer!, true)}>
+                onClick={() => void startCall(chat.id, { ...chat.peer!, display_name: chat.title }, true)}>
                 <VideoIcon width={21} height={21} />
               </button>
             </>

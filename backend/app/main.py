@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
 from app.database import create_all
-from app.routers import auth, calls, chats, files, folders, messages, qr, sessions, stickers, stories, users, ws
+from app.routers import auth, calls, chats, contacts, files, folders, messages, qr, sessions, stickers, stories, users, ws
 
 logging.basicConfig(level=logging.DEBUG if settings.DEBUG else logging.INFO)
 
@@ -67,6 +67,7 @@ app.include_router(sessions.router)
 app.include_router(stickers.router)
 app.include_router(calls.router)
 app.include_router(stories.router)
+app.include_router(contacts.router)
 app.include_router(ws.router)
 
 Path(settings.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)

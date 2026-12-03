@@ -7,7 +7,7 @@ import { ChatsIcon, PersonCircleIcon, PhoneIcon } from '../Icons'
 /** Floating tab bar at the bottom of the left panel: Contacts · Calls · Chats · Settings */
 export default function BottomTabs() {
   const user = useAuthStore((s) => s.user)
-  const unread = useChatsStore((s) => s.chats.filter((c) => c.unread_count > 0).length)
+  const unread = useChatsStore((s) => s.chats.filter((c) => c.unread_count > 0 && !c.archived).length)
   const { leftTab, setLeftTab } = useUiStore()
   if (!user) return null
 

@@ -1,6 +1,6 @@
 import bisect
 from fastapi import HTTPException, status
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -128,6 +128,12 @@ async def create_message(
     await db.flush()
     # Your own message means you've read the chat up to here
     membership.last_read_message_id = msg.id
+    # A new message brings the chat back from the others' Archive (like Telegram for unmuted chats)
+    await db.execute(
+        update(ChatMember)
+        .where(ChatMember.chat_id == chat_id, ChatMember.user_id != sender.id, ChatMember.archived.is_(True))
+        .values(archived=False)
+    )
     await db.commit()
 
     loaded = await load_message(db, msg.id)
