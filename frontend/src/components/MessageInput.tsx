@@ -17,6 +17,7 @@ import type { StickerItem } from '../types'
 import Spinner from './Spinner'
 import { ScheduleTimeModal } from './ScheduledModal'
 import CreatePollModal from './CreatePollModal'
+import ImageEditor from './ImageEditor'
 import { VideoNoteRecorder } from './VideoNote'
 import { wrapSelection } from '../utils/markup'
 
@@ -43,6 +44,8 @@ export default function MessageInput(props: Props) {
   // Several files picked at once: photos/videos go as albums, other files one by one
   const [files, setFiles] = useState<File[]>([])
   const [thumbs, setThumbs] = useState<(string | null)[]>([])
+  // Photo editor: -1 = the single picked file, otherwise an index into `files`
+  const [editImage, setEditImage] = useState<number | null>(null)
   const [progress, setProgress] = useState<number | null>(null)
   const [sending, setSending] = useState(false)
   const [sendMenu, setSendMenu] = useState(false)
@@ -546,7 +549,11 @@ export default function MessageInput(props: Props) {
             <div className="scroll-thin flex gap-2 overflow-x-auto pb-1">
               {files.map((f, i) => (
                 <div key={`${f.name}-${i}`} className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-slate-100 dark:bg-night-700" title={f.name}>
-                  {thumbs[i] ? <img src={thumbs[i]!} alt="" className="h-full w-full object-cover" /> : (
+                  {thumbs[i] ? (
+                    <button className="h-full w-full" onClick={() => !sending && setEditImage(i)} aria-label={`Edit ${f.name}`}>
+                      <img src={thumbs[i]!} alt="" className="h-full w-full object-cover" />
+                    </button>
+                  ) : (
                     <span className="flex h-full w-full flex-col items-center justify-center gap-0.5 p-1 text-[10px] text-slate-500">
                       {f.type.startsWith('video/') ? '🎬' : <FileIcon width={18} height={18} />}
                       <span className="w-full truncate text-center">{f.name}</span>
@@ -567,7 +574,12 @@ export default function MessageInput(props: Props) {
         {file && (
           <div className="flex items-center gap-3 border-b border-slate-100 px-3 py-2 dark:border-night-700">
             {preview ? (
-              <img src={preview} alt="" className="h-14 w-14 rounded-lg object-cover" />
+              <button className="group relative shrink-0" onClick={() => !sending && setEditImage(-1)} aria-label="Edit photo" title="Edit photo">
+                <img src={preview} alt="" className="h-14 w-14 rounded-lg object-cover" />
+                <span className="absolute inset-0 flex items-center justify-center rounded-lg bg-black/40 text-white opacity-0 transition group-hover:opacity-100">
+                  <EditIcon width={18} height={18} />
+                </span>
+              </button>
             ) : (
               <span className="flex h-14 w-14 items-center justify-center rounded-lg bg-brand-500 text-white"><FileIcon /></span>
             )}
@@ -731,6 +743,14 @@ export default function MessageInput(props: Props) {
       {videoNoteOpen && (
         <VideoNoteRecorder chatId={chatId} replyToId={replyTo?.id ?? null} onClose={() => setVideoNoteOpen(false)}
           onSent={(m) => { applyNewMessage(m); props.onClearReply(); props.onSent() }} />
+      )}
+      {editImage !== null && (editImage === -1 ? file : files[editImage]) && (
+        <ImageEditor file={(editImage === -1 ? file : files[editImage])!} onCancel={() => setEditImage(null)}
+          onDone={(edited) => {
+            if (editImage === -1) setFile(edited)
+            else setFiles((fs) => fs.map((f, j) => (j === editImage ? edited : f)))
+            setEditImage(null)
+          }} />
       )}
       {pollOpen && (
         <CreatePollModal chatId={chatId} isChannel={isChannel} onClose={() => setPollOpen(false)}
