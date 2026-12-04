@@ -10,40 +10,41 @@ import { disablePush, enablePush, pushStatus, type PushStatus } from '../../util
 import { errorMessage } from '../../api/client'
 import { Ticks } from '../Icons'
 import { RadioRow, Row, Section, SettingsPage, ToggleRow } from './ui'
+import { tr } from '../../i18n'
 
 export function GeneralPage({ onBack }: { onBack: () => void }) {
   const s = useSettings()
   return (
-    <SettingsPage title="General Settings" onBack={onBack}>
-      <Section title="Keyboard">
-        <RadioRow label="Send with Enter" sub="Shift+Enter for a new line" checked={s.sendWithEnter} onSelect={() => s.set('sendWithEnter', true)} />
-        <RadioRow label="Send with Ctrl+Enter" sub="Enter for a new line (⌘+Enter on Mac)" checked={!s.sendWithEnter} onSelect={() => s.set('sendWithEnter', false)} />
+    <SettingsPage title={tr("General Settings")} onBack={onBack}>
+      <Section title={tr("Keyboard")}>
+        <RadioRow label={tr("Send with Enter")} sub={tr("Shift+Enter for a new line")} checked={s.sendWithEnter} onSelect={() => s.set('sendWithEnter', true)} />
+        <RadioRow label={tr("Send with Ctrl+Enter")} sub={tr("Enter for a new line (⌘+Enter on Mac)")} checked={!s.sendWithEnter} onSelect={() => s.set('sendWithEnter', false)} />
       </Section>
-      <Section title="Emoji">
-        <ToggleRow label="Large Emoji" sub="Show messages with only a few emoji in a big size" checked={s.largeEmoji} onChange={(v) => s.set('largeEmoji', v)} />
+      <Section title={tr("Emoji")}>
+        <ToggleRow label={tr("Large Emoji")} sub={tr("Show messages with only a few emoji in a big size")} checked={s.largeEmoji} onChange={(v) => s.set('largeEmoji', v)} />
       </Section>
-      <Section title="Translate messages" footer="Right-click a message and choose Translate.">
+      <Section title={tr("Translate messages")} footer={tr("Right-click a message and choose Translate.")}>
         <label className="flex items-center gap-3 px-4 py-3">
-          <span className="flex-1 text-[15px]">Translate to</span>
-          <select value={s.translateTo} onChange={(e) => s.set('translateTo', e.target.value)} aria-label="Translate to"
+          <span className="flex-1 text-[15px]">{tr("Translate to")}</span>
+          <select value={s.translateTo} onChange={(e) => s.set('translateTo', e.target.value)} aria-label={tr("Translate to")}
             className="rounded-lg bg-transparent text-[15px] text-brand-500 outline-none">
-            <option value="">Browser language</option>
+            <option value="">{tr("Browser language")}</option>
             {LANGUAGES.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
           </select>
         </label>
       </Section>
-      <Section title="Text formatting" footer="Select text in the message box to format it, or type the markers yourself.">
-        <Row label="Bold" value={<kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-xs dark:bg-night-600">Ctrl+B · **text**</kbd>} />
-        <Row label="Italic" value={<kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-xs dark:bg-night-600">Ctrl+I · __text__</kbd>} />
-        <Row label="Strikethrough" value={<kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-xs dark:bg-night-600">Ctrl+Shift+X · ~~text~~</kbd>} />
-        <Row label="Monospace" value={<kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-xs dark:bg-night-600">Ctrl+Shift+M · `text`</kbd>} />
-        <Row label="Spoiler" value={<kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-xs dark:bg-night-600">Ctrl+Shift+P · ||text||</kbd>} />
-        <Row label="Link" value={<kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-xs dark:bg-night-600">Ctrl+Shift+K · [text](url)</kbd>} />
+      <Section title={tr("Text formatting")} footer={tr("Select text in the message box to format it, or type the markers yourself.")}>
+        <Row label={tr("Bold")} value={<kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-xs dark:bg-night-600">{tr("Ctrl+B · **text**")}</kbd>} />
+        <Row label={tr("Italic")} value={<kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-xs dark:bg-night-600">{tr("Ctrl+I · __text__")}</kbd>} />
+        <Row label={tr("Strikethrough")} value={<kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-xs dark:bg-night-600">{tr("Ctrl+Shift+X · ~~text~~")}</kbd>} />
+        <Row label={tr("Monospace")} value={<kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-xs dark:bg-night-600">{tr("Ctrl+Shift+M · `text`")}</kbd>} />
+        <Row label={tr("Spoiler")} value={<kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-xs dark:bg-night-600">{tr("Ctrl+Shift+P · ||text||")}</kbd>} />
+        <Row label={tr("Link")} value={<kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-xs dark:bg-night-600">{tr("Ctrl+Shift+K · [text](url)")}</kbd>} />
       </Section>
-      <Section title="Shortcuts" footer="These work anywhere in the app.">
-        <Row label="Search chats" value={<kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-xs dark:bg-night-600">⌘/Ctrl + K</kbd>} />
-        <Row label="Edit your last message" value={<kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-xs dark:bg-night-600">↑</kbd>} />
-        <Row label="Cancel reply / edit" value={<kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-xs dark:bg-night-600">Esc</kbd>} />
+      <Section title={tr("Shortcuts")} footer={tr("These work anywhere in the app.")}>
+        <Row label={tr("Search chats")} value={<kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-xs dark:bg-night-600">{tr("⌘/Ctrl + K")}</kbd>} />
+        <Row label={tr("Edit your last message")} value={<kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-xs dark:bg-night-600">↑</kbd>} />
+        <Row label={tr("Cancel reply / edit")} value={<kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-xs dark:bg-night-600">{tr("Esc")}</kbd>} />
       </Section>
     </SettingsPage>
   )
@@ -95,52 +96,52 @@ export function NotificationsPage({ onBack }: { onBack: () => void }) {
   }
 
   return (
-    <SettingsPage title="Notifications" onBack={onBack}>
+    <SettingsPage title={tr("Notifications")} onBack={onBack}>
       {permission !== 'granted' && (
         <div className="card mt-4">
           <div className="px-4 py-3">
             <p className="flex items-center gap-2 font-medium">
               <span className="flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-xs text-white">!</span>
-              Allow Notifications
+              {tr("Allow Notifications")}
             </p>
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
               {permission === 'unsupported'
-                ? "This browser doesn't support notifications."
+                ? tr("This browser doesn't support notifications.")
                 : permission === 'denied'
-                  ? 'Notifications are blocked. Allow them for this site in your browser settings.'
-                  : "Don't miss important messages from your family and friends."}
+                  ? tr("Notifications are blocked. Allow them for this site in your browser settings.")
+                  : tr("Don't miss important messages from your family and friends.")}
             </p>
           </div>
           {permission === 'default' && (
             <button className="w-full border-t border-slate-100 px-4 py-3 text-left text-brand-500 hover:bg-slate-50 dark:border-night-600 dark:hover:bg-night-600/60" onClick={ask}>
-              Allow in browser
+              {tr("Allow in browser")}
             </button>
           )}
         </div>
       )}
 
-      <Section title="Message notifications">
-        <ToggleRow label="Private Chats" checked={s.notifyPrivate} onChange={(v) => s.set('notifyPrivate', v)} />
-        <ToggleRow label="Group Chats" checked={s.notifyGroups} onChange={(v) => s.set('notifyGroups', v)} />
+      <Section title={tr("Message notifications")}>
+        <ToggleRow label={tr("Private Chats")} checked={s.notifyPrivate} onChange={(v) => s.set('notifyPrivate', v)} />
+        <ToggleRow label={tr("Group Chats")} checked={s.notifyGroups} onChange={(v) => s.set('notifyGroups', v)} />
       </Section>
 
       <Section
-        title="On this device"
-        footer="These settings apply only to this browser. Notifications appear when Chatgram is in the background or another chat is open."
+        title={tr("On this device")}
+        footer={tr("These settings apply only to this browser. Notifications appear when Chatgram is in the background or another chat is open.")}
       >
-        <ToggleRow label="Notifications" checked={s.notifications} onChange={(v) => s.set('notifications', v)} />
-        <ToggleRow label="Show Message Text" checked={s.showMessageText} onChange={(v) => {
+        <ToggleRow label={tr("Notifications")} checked={s.notifications} onChange={(v) => s.set('notifications', v)} />
+        <ToggleRow label={tr("Show Message Text")} checked={s.showMessageText} onChange={(v) => {
           s.set('showMessageText', v)
           if (push === 'on') void enablePush(v, { prompt: false }).catch(() => undefined)
         }} />
-        <ToggleRow label="Sound" checked={s.sound} onChange={(v) => s.set('sound', v)} />
-        <Row label="Play test sound" onClick={() => playMessageSound()} chevron={false} />
+        <ToggleRow label={tr("Sound")} checked={s.sound} onChange={(v) => s.set('sound', v)} />
+        <Row label={tr("Play test sound")} onClick={() => playMessageSound()} chevron={false} />
       </Section>
 
-      <Section title="When Chatgram is closed" footer={PUSH_NOTES[push ?? 'off']}>
+      <Section title={tr("When Chatgram is closed")} footer={PUSH_NOTES[push ?? 'off']}>
         <ToggleRow
-          label="Push Notifications"
-          sub={pushBusy ? 'Setting up…' : push === 'on' ? 'On for this device' : undefined}
+          label={tr("Push Notifications")}
+          sub={pushBusy ? tr("Setting up…") : push === 'on' ? tr("On for this device") : undefined}
           checked={push === 'on'}
           onChange={(v) => void togglePush(v)}
         />
@@ -169,7 +170,7 @@ export function AppearancePage({ onBack }: { onBack: () => void }) {
 
   if (sub === 'font') {
     return (
-      <SettingsPage title="Font" onBack={() => setSub(null)}>
+      <SettingsPage title={tr("Font")} onBack={() => setSub(null)}>
         <Section>
           {FONTS.map((f) => (
             <RadioRow key={f.id} label={f.name} checked={s.font === f.id} onSelect={() => s.set('font', f.id)} />
@@ -180,11 +181,11 @@ export function AppearancePage({ onBack }: { onBack: () => void }) {
   }
   if (sub === 'autonight') {
     return (
-      <SettingsPage title="Auto-Night Mode" onBack={() => setSub(null)}>
-        <Section footer="Switch to the night theme automatically. Only used when the color theme is Day Classic or Day.">
-          <RadioRow label="Disabled" checked={s.autoNight === 'off'} onSelect={() => s.set('autoNight', 'off')} />
-          <RadioRow label="System" sub="Follow your device's dark mode" checked={s.autoNight === 'system'} onSelect={() => s.set('autoNight', 'system')} />
-          <RadioRow label="Scheduled" sub="From 22:00 to 07:00" checked={s.autoNight === 'scheduled'} onSelect={() => s.set('autoNight', 'scheduled')} />
+      <SettingsPage title={tr("Auto-Night Mode")} onBack={() => setSub(null)}>
+        <Section footer={tr("Switch to the night theme automatically. Only used when the color theme is Day Classic or Day.")}>
+          <RadioRow label={tr("Disabled")} checked={s.autoNight === 'off'} onSelect={() => s.set('autoNight', 'off')} />
+          <RadioRow label={tr("System")} sub={tr("Follow your device's dark mode")} checked={s.autoNight === 'system'} onSelect={() => s.set('autoNight', 'system')} />
+          <RadioRow label={tr("Scheduled")} sub={tr("From 22:00 to 07:00")} checked={s.autoNight === 'scheduled'} onSelect={() => s.set('autoNight', 'scheduled')} />
         </Section>
       </SettingsPage>
     )
@@ -192,12 +193,12 @@ export function AppearancePage({ onBack }: { onBack: () => void }) {
   if (sub === 'namecolor' && me) {
     const current = me.name_color ?? null
     return (
-      <SettingsPage title="Your Name Color" onBack={() => setSub(null)}>
+      <SettingsPage title={tr("Your Name Color")} onBack={() => setSub(null)}>
         <div className="card mt-4 p-4">
           <div className="chat-bg rounded-xl p-4">
             <span className="text-msg inline-block max-w-[80%] rounded-2xl rounded-bl-md bg-bubble-in px-3 py-1.5 shadow-sm dark:bg-bubble-indark">
               <span className="block text-sm font-semibold" style={{ color: nameColor(me.id, current) }}>{me.display_name}</span>
-              Hi! This is how your name looks in groups.
+              {tr("Hi! This is how your name looks in groups.")}
             </span>
           </div>
           <div className="mt-4 flex flex-wrap gap-3">
@@ -207,7 +208,7 @@ export function AppearancePage({ onBack }: { onBack: () => void }) {
                 style={{ background: c.hex, ['--tw-ring-color' as string]: c.hex }} />
             ))}
             <button className="rounded-full px-3 text-sm text-slate-500 hover:bg-slate-100 dark:hover:bg-night-600" disabled={nameBusy}
-              onClick={() => void setNameColor(null)}>Automatic</button>
+              onClick={() => void setNameColor(null)}>{tr("Automatic")}</button>
           </div>
         </div>
       </SettingsPage>
@@ -227,26 +228,26 @@ export function AppearancePage({ onBack }: { onBack: () => void }) {
   }
 
   return (
-    <SettingsPage title="Appearance" onBack={onBack}>
-      <h3 className="section-title">Color theme</h3>
+    <SettingsPage title={tr("Appearance")} onBack={onBack}>
+      <h3 className="section-title">{tr("Color theme")}</h3>
       <div className="card">
         <div className="chat-bg space-y-2 p-4">
           <div className="flex justify-end">
             <span className="text-msg rounded-2xl rounded-br-md bg-bubble-out px-3 py-1.5 shadow-sm dark:bg-bubble-outdark">
-              Good morning! 👋 <span className="ml-1 inline-flex items-center gap-0.5 text-[11px] text-emerald-700/80 dark:text-sky-200/70">09:18 <Ticks read className="text-brand-500 dark:text-sky-300" /></span>
+              {tr("Good morning! 👋")} <span className="ml-1 inline-flex items-center gap-0.5 text-[11px] text-emerald-700/80 dark:text-sky-200/70">09:18 <Ticks read className="text-brand-500 dark:text-sky-300" /></span>
             </span>
           </div>
           <div className="flex">
             <span className="text-msg max-w-[80%] rounded-2xl rounded-bl-md bg-bubble-in px-3 py-1.5 shadow-sm dark:bg-bubble-indark">
               <span className="mb-1 block rounded-md border-l-[3px] border-brand-500 bg-brand-500/10 px-2 py-0.5 text-sm">
-                <span className="block font-medium text-brand-600 dark:text-brand-400">You</span>Good morning! 👋
+                <span className="block font-medium text-brand-600 dark:text-brand-400">{tr("You")}</span>{tr("Good morning! 👋")}
               </span>
-              Do you know what time it is? <span className="ml-1 text-[11px] text-slate-400">09:20</span>
+              {tr("Do you know what time it is?")} <span className="ml-1 text-[11px] text-slate-400">09:20</span>
             </span>
           </div>
           <div className="flex justify-end">
             <span className="text-msg rounded-2xl rounded-br-md bg-bubble-out px-3 py-1.5 shadow-sm dark:bg-bubble-outdark">
-              It's morning in Tokyo 😎 <span className="ml-1 text-[11px] text-emerald-700/80 dark:text-sky-200/70">09:22</span>
+              {tr("It's morning in Tokyo 😎")} <span className="ml-1 text-[11px] text-emerald-700/80 dark:text-sky-200/70">09:22</span>
             </span>
           </div>
         </div>
@@ -276,15 +277,15 @@ export function AppearancePage({ onBack }: { onBack: () => void }) {
       </div>
 
       <Section>
-        <ToggleRow label="Dark Mode" checked={theme === 'dark'} onChange={(v) => setTheme(v ? 'dark' : 'light')} />
-        <ToggleRow label="Bubble Mode" checked={s.bubbleMode} onChange={(v) => s.set('bubbleMode', v)} />
+        <ToggleRow label={tr("Dark Mode")} checked={theme === 'dark'} onChange={(v) => setTheme(v ? 'dark' : 'light')} />
+        <ToggleRow label={tr("Bubble Mode")} checked={s.bubbleMode} onChange={(v) => s.set('bubbleMode', v)} />
         {me && (
-          <Row label="Your Name Color" onClick={() => setSub('namecolor')}
+          <Row label={tr("Your Name Color")} onClick={() => setSub('namecolor')}
             value={<span className="inline-block h-6 w-6 rounded-full" style={{ background: nameColor(me.id, me.name_color) }} />} />
         )}
       </Section>
 
-      <Section title="Chat wallpaper">
+      <Section title={tr("Chat wallpaper")}>
         <div className="grid grid-cols-4 gap-3 p-4">
           {WALLPAPERS.map((w) => (
             <button key={w.id} onClick={() => s.set('wallpaper', w.id)} className="text-center">
@@ -298,26 +299,26 @@ export function AppearancePage({ onBack }: { onBack: () => void }) {
         </div>
       </Section>
 
-      <Section title="Text size">
+      <Section title={tr("Text size")}>
         <div className="flex items-center gap-4 px-4 py-4">
           <span className="text-sm">A</span>
           <div className="relative flex-1">
             <input type="range" min={13} max={20} step={1} value={s.textSize} onChange={(e) => s.set('textSize', Number(e.target.value))}
-              className="w-full accent-[rgb(var(--brand-500))]" aria-label="Message text size" list="text-size-ticks" />
+              className="w-full accent-[rgb(var(--brand-500))]" aria-label={tr("Message text size")} list="text-size-ticks" />
             <datalist id="text-size-ticks">{[13, 14, 15, 16, 17, 18, 19, 20].map((v) => <option key={v} value={v} />)}</datalist>
           </div>
           <span className="text-xl">A</span>
-          <span className="w-10 text-right text-sm text-slate-500">{s.textSize}px</span>
+          <span className="w-10 text-right text-sm text-slate-500">{s.textSize}{tr("px")}</span>
         </div>
-        <Row label="Font" value={FONTS.find((f) => f.id === s.font)?.name} onClick={() => setSub('font')} />
+        <Row label={tr("Font")} value={FONTS.find((f) => f.id === s.font)?.name} onClick={() => setSub('font')} />
       </Section>
 
-      <Section title="Auto-Night Mode">
-        <Row label="Auto-Night Mode" onClick={() => setSub('autonight')}
-          value={s.autoNight === 'off' ? 'Disabled' : s.autoNight === 'system' ? 'System' : 'Scheduled'} />
+      <Section title={tr("Auto-Night Mode")}>
+        <Row label={tr("Auto-Night Mode")} onClick={() => setSub('autonight')}
+          value={s.autoNight === 'off' ? tr("Disabled") : s.autoNight === 'system' ? tr("System") : tr("Scheduled")} />
       </Section>
 
-      <Section title="App icon" footer="Changes the icon of the browser tab.">
+      <Section title={tr("App icon")} footer={tr("Changes the icon of the browser tab.")}>
         <div className="grid grid-cols-6 gap-3 p-4">
           {APP_ICONS.map((i) => (
             <button key={i.id} title={i.name} aria-label={`App icon ${i.name}`} onClick={() => s.set('appIcon', i.id)}

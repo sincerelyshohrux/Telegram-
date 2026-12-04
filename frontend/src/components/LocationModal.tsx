@@ -6,6 +6,7 @@ import { startLiveLocation } from '../utils/liveLocation'
 import { MapPreview } from './LocationMap'
 import Modal from './Modal'
 import Spinner from './Spinner'
+import { tr } from '../i18n'
 
 const LIVE: [string, number][] = [['15 minutes', 900], ['1 hour', 3600], ['8 hours', 28800]]
 
@@ -52,7 +53,7 @@ export default function LocationModal({ chatId, replyToId, onSent, onClose }: {
   }
 
   return (
-    <Modal title="Location" onClose={onClose}>
+    <Modal title={tr("Location")} onClose={onClose}>
       <div className="flex justify-center bg-slate-100 dark:bg-night-900">
         {pos ? <MapPreview lat={pos.lat} lng={pos.lng} zoom={16} width={448} height={220} /> : (
           <div className="flex h-[220px] items-center justify-center">{!error && <Spinner className="h-6 w-6 text-brand-500" />}</div>
@@ -62,29 +63,29 @@ export default function LocationModal({ chatId, replyToId, onSent, onClose }: {
         {error && (
           <div className="mb-2 flex items-center gap-2 rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-500">
             <span className="flex-1">{error}</span>
-            <button className="font-semibold hover:underline" onClick={locate}>Try again</button>
+            <button className="font-semibold hover:underline" onClick={locate}>{tr("Try again")}</button>
           </div>
         )}
         <button className="menu-item rounded-xl" disabled={!pos || busy} onClick={() => void send()}>
           <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-500 text-lg text-white">📍</span>
           <span className="text-left">
-            <span className="block font-semibold">Send my current location</span>
-            <span className="block text-xs text-slate-500">{pos ? `Accurate to ${Math.round(pos.accuracy)} m` : 'Locating…'}</span>
+            <span className="block font-semibold">{tr("Send my current location")}</span>
+            <span className="block text-xs text-slate-500">{pos ? `Accurate to ${Math.round(pos.accuracy)} m` : tr("Locating…")}</span>
           </span>
           {busy && <Spinner className="ml-auto h-4 w-4" />}
         </button>
         <button className="menu-item rounded-xl" disabled={!pos || busy} onClick={() => setLiveOpen((v) => !v)} aria-expanded={liveOpen}>
           <span className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500 text-lg text-white">📡</span>
           <span className="text-left">
-            <span className="block font-semibold">Share my live location for…</span>
-            <span className="block text-xs text-slate-500">Updated while Chatgram is open</span>
+            <span className="block font-semibold">{tr("Share my live location for…")}</span>
+            <span className="block text-xs text-slate-500">{tr("Updated while Chatgram is open")}</span>
           </span>
         </button>
         {liveOpen && (
           <div className="flex gap-2 px-2 pb-1 pt-1">
             {LIVE.map(([label, sec]) => (
               <button key={sec} className="flex-1 rounded-full bg-emerald-500/10 py-2 text-sm font-semibold text-emerald-600 hover:bg-emerald-500/20 dark:text-emerald-400"
-                disabled={busy} onClick={() => void send(sec)}>{label}</button>
+                disabled={busy} onClick={() => void send(sec)}>{tr(label)}</button>
             ))}
           </div>
         )}

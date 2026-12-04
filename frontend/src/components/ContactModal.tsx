@@ -4,6 +4,7 @@ import { useContactsStore } from '../store/contacts'
 import type { Contact, User } from '../types'
 import { CloseIcon } from './Icons'
 import Spinner from './Spinner'
+import { tr } from '../i18n'
 
 /**
  * Telegram's "Add Contact" sheet. Pass `user` to add someone you already know
@@ -56,30 +57,30 @@ export default function ContactModal({ onClose, user, contact }: { onClose: () =
   const field = 'w-full bg-transparent px-4 py-3.5 outline-none placeholder:text-slate-400'
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-label={editing ? 'Edit Contact' : 'Add Contact'}
+      <div role="dialog" aria-label={editing ? tr("Edit Contact") : tr("Add Contact")}
         className="w-full max-w-sm rounded-3xl bg-white p-4 shadow-2xl dark:bg-night-800">
         <div className="mb-4 flex items-center">
-          <button className="icon-btn" aria-label="Close" onClick={onClose}><CloseIcon width={22} height={22} /></button>
-          <h2 className="flex-1 pr-10 text-center text-[17px] font-semibold">{editing ? 'Edit Contact' : 'Add Contact'}</h2>
+          <button className="icon-btn" aria-label={tr("Close")} onClick={onClose}><CloseIcon width={22} height={22} /></button>
+          <h2 className="flex-1 pr-10 text-center text-[17px] font-semibold">{editing ? tr("Edit Contact") : tr("Add Contact")}</h2>
         </div>
         <div className="divide-y divide-slate-200 overflow-hidden rounded-2xl bg-slate-100 dark:divide-night-600 dark:bg-night-900">
-          <input className={field} placeholder="First Name" value={first} maxLength={64} autoFocus onChange={(e) => setFirst(e.target.value)} />
-          <input className={field} placeholder="Last Name" value={last} maxLength={64} onChange={(e) => setLast(e.target.value)} />
-          <input className={`${field} ${editing || user ? 'text-slate-500' : ''}`} placeholder="Phone Number" value={phone}
+          <input className={field} placeholder={tr("First Name")} value={first} maxLength={64} autoFocus onChange={(e) => setFirst(e.target.value)} />
+          <input className={field} placeholder={tr("Last Name")} value={last} maxLength={64} onChange={(e) => setLast(e.target.value)} />
+          <input className={`${field} ${editing || user ? 'text-slate-500' : ''}`} placeholder={tr("Phone Number")} value={phone}
             readOnly={editing || !!user} inputMode="tel" onChange={(e) => setPhone(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && void submit()} />
         </div>
         <input className="mt-4 w-full rounded-2xl bg-slate-100 px-4 py-3.5 outline-none placeholder:text-slate-400 dark:bg-night-900"
-          placeholder="Add notes only visible to you" value={note} maxLength={255} onChange={(e) => setNote(e.target.value)}
+          placeholder={tr("Add notes only visible to you")} value={note} maxLength={255} onChange={(e) => setNote(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && void submit()} />
         {error && <p className="mt-3 px-1 text-sm text-red-500">{error}</p>}
         <button className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-brand-500 py-3 font-semibold text-white hover:bg-brand-600 disabled:opacity-70"
           onClick={() => void submit()} disabled={busy}>
-          {busy && <Spinner className="h-4 w-4" />} {editing ? 'Save' : 'Create'}
+          {busy && <Spinner className="h-4 w-4" />} {editing ? tr("Save") : tr("Create")}
         </button>
         {editing && (
           <button className="mt-2 w-full rounded-2xl py-2.5 font-medium text-red-500 hover:bg-red-500/10" onClick={() => void remove()} disabled={busy}>
-            Delete Contact
+            {tr("Delete Contact")}
           </button>
         )}
       </div>

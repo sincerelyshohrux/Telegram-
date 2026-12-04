@@ -1,4 +1,5 @@
 import { forwardRef, type InputHTMLAttributes } from 'react'
+import { tr } from '../i18n'
 
 type Props = InputHTMLAttributes<HTMLInputElement> & { label: string; error?: boolean }
 
@@ -19,7 +20,7 @@ const FloatInput = forwardRef<HTMLInputElement, Props>(function FloatInput({ lab
           dark:bg-night-800 ${error ? 'text-red-500' : 'text-slate-500 peer-focus:text-brand-500'}
           peer-focus:top-0 peer-focus:text-xs peer-[:not(:placeholder-shown)]:top-0 peer-[:not(:placeholder-shown)]:text-xs`}
       >
-        {label}
+        {tr(label)}
       </span>
     </label>
   )

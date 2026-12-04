@@ -12,6 +12,7 @@ import { useUiStore } from '../store/ui'
 import { NAME_COLORS } from '../utils/theme'
 import { BellOffIcon, MegaphoneIcon, Ticks, UsersIcon } from './Icons'
 import { isMuted } from '../utils/notify'
+import { tr } from '../i18n'
 
 interface Props {
   chat: Chat
@@ -65,7 +66,7 @@ function ChatItem({ chat, myId, active, onClick }: Props) {
           {chat.type === 'group' && <UsersIcon width={15} height={15} className={`shrink-0 ${sub}`} />}
           {chat.type === 'channel' && <MegaphoneIcon width={16} height={16} className={`shrink-0 ${sub}`} />}
           <span className="truncate font-semibold">{chat.title}</span>
-          {muted && <BellOffIcon width={14} height={14} className={`shrink-0 ${sub}`} aria-label="Muted" />}
+          {muted && <BellOffIcon width={14} height={14} className={`shrink-0 ${sub}`} aria-label={tr("Muted")} />}
           <span className={`ml-auto flex shrink-0 items-center gap-1 text-xs ${sub}`}>
             {mine && !chat.is_saved && <Ticks read={read} className={active ? 'text-white' : 'text-brand-500'} />}
             {last ? formatChatListTime(last.created_at) : ''}
@@ -75,11 +76,11 @@ function ChatItem({ chat, myId, active, onClick }: Props) {
           <span className={`truncate text-[15px] ${sub}`}>
             {typing.length > 0 ? (
               <span className={active ? 'text-white' : 'text-brand-500'}>
-                {chat.type === 'group' ? `${typing[0]} is typing…` : 'typing…'}
+                {chat.type === 'group' ? tr('{name} is typing…', { name: typing[0] }) : tr('typing…')}
               </span>
             ) : chat.draft && !active ? (
               <>
-                <span className="text-red-500">Draft: </span>
+                <span className="text-red-500">{tr("Draft:")} </span>
                 {stripMarkup(chat.draft.text)}
               </>
             ) : last ? (
@@ -88,7 +89,7 @@ function ChatItem({ chat, myId, active, onClick }: Props) {
                 {messagePreview(last)}
               </>
             ) : (
-              <span className="italic">{chat.type === 'group' ? 'Group created' : 'No messages yet'}</span>
+              <span className="italic">{chat.type === 'group' ? tr('Group created') : tr('No messages yet')}</span>
             )}
           </span>
           {chat.unread_count > 0 && (

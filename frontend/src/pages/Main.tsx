@@ -27,6 +27,7 @@ import { syncPush } from '../utils/push'
 import { runLiveLocationUpdater } from '../utils/liveLocation'
 import StoryCamera from '../components/stories/StoryCamera'
 import StoryViewer from '../components/stories/StoryViewer'
+import { tr } from '../i18n'
 
 export default function Main() {
   const { chatId, username, invite } = useParams()
@@ -119,7 +120,7 @@ export default function Main() {
         ) : (
           <div className="flex flex-1 items-center justify-center">
             <span className="rounded-full bg-black/25 px-4 py-1.5 text-sm font-medium text-white">
-              {leftTab === 'settings' ? 'Choose a setting on the left' : 'Select a chat to start messaging'}
+              {leftTab === 'settings' ? tr("Choose a setting on the left") : tr("Select a chat to start messaging")}
             </span>
           </div>
         )}
@@ -140,7 +141,7 @@ export default function Main() {
               <p className="font-semibold">{t.title}</p>
               <p className="text-sm text-white/80">{t.text}</p>
             </div>
-            <button onClick={() => dismissToast(t.id)} aria-label="Dismiss" className="text-white/60 hover:text-white">
+            <button onClick={() => dismissToast(t.id)} aria-label={tr("Dismiss")} className="text-white/60 hover:text-white">
               <CloseIcon width={18} height={18} />
             </button>
           </div>

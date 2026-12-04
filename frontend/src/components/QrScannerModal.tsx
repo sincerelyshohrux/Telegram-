@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Modal from './Modal'
+import { tr } from '../i18n'
 
 interface DetectedCode {
   rawValue: string
@@ -83,7 +84,7 @@ export default function QrScannerModal({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Modal title="Link Desktop Device" onClose={onClose}>
+    <Modal title={tr("Link Desktop Device")} onClose={onClose}>
       <div className="p-5">
         {!error ? (
           <div className="overflow-hidden rounded-2xl bg-black">
@@ -94,16 +95,15 @@ export default function QrScannerModal({ onClose }: { onClose: () => void }) {
             {error === 'unsupported' && 'This browser cannot scan QR codes itself. '}
             {error === 'camera' && 'Camera access was blocked. '}
             {error === 'link' && "That doesn't look like a Chatgram login link. "}
-            Open your phone's <b>camera app</b> and point it at the QR code — it opens the confirmation page
-            directly. Or paste the link below.
+            {tr("Open your phone's")} <b>{tr("camera app")}</b> {tr("and point it at the QR code — it opens the confirmation page directly. Or paste the link below.")}
           </div>
         )}
         <p className="mt-4 text-center text-sm text-slate-500 dark:text-slate-400">
-          Open Chatgram on your computer and scan the QR code shown on the login screen.
+          {tr("Open Chatgram on your computer and scan the QR code shown on the login screen.")}
         </p>
         <div className="mt-4 flex gap-2">
-          <input className="input" placeholder="…/qr-login?token=…" value={pasted} onChange={(e) => setPasted(e.target.value)} />
-          <button className="btn-primary" onClick={usePasted} disabled={!pasted.trim()}>Open</button>
+          <input className="input" placeholder={tr("…/qr-login?token=…")} value={pasted} onChange={(e) => setPasted(e.target.value)} />
+          <button className="btn-primary" onClick={usePasted} disabled={!pasted.trim()}>{tr("Open")}</button>
         </div>
       </div>
     </Modal>

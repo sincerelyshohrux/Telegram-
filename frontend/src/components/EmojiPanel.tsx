@@ -6,6 +6,7 @@ import type { GifItem, StickerItem } from '../types'
 import { EMOJI_CATEGORIES, pushRecentEmoji, recentEmoji } from '../utils/emoji'
 import { GearIcon } from './Icons'
 import Spinner from './Spinner'
+import { tr } from '../i18n'
 
 type Tab = 'emoji' | 'stickers' | 'gifs'
 
@@ -86,7 +87,7 @@ export default function EmojiPanel({ onEmoji, onSticker, onGif, onClose }: {
               </button>
             ))}
         {tab === 'stickers' && (
-          <button onClick={() => { onClose(); useUiStore.getState().openSettings('stickers') }} className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-night-700" title="Manage sticker sets" aria-label="Manage sticker sets">
+          <button onClick={() => { onClose(); useUiStore.getState().openSettings('stickers') }} className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-night-700" title={tr("Manage sticker sets")} aria-label={tr("Manage sticker sets")}>
             <GearIcon width={18} height={18} />
           </button>
         )}
@@ -114,7 +115,7 @@ export default function EmojiPanel({ onEmoji, onSticker, onGif, onClose }: {
               <section key={s.id} id={`panel-${s.id}`}>
                 <h4 className="sticky top-0 z-[1] bg-white/95 px-1 py-1.5 text-xs font-medium text-slate-500 backdrop-blur dark:bg-night-800/95">{s.title}</h4>
                 {s.stickers.length === 0 ? (
-                  <p className="px-1 pb-2 text-xs text-slate-400">No stickers yet — add some in Settings → Stickers.</p>
+                  <p className="px-1 pb-2 text-xs text-slate-400">{tr("No stickers yet — add some in Settings → Stickers.")}</p>
                 ) : (
                   <div className="grid grid-cols-4 gap-1 sm:grid-cols-5">
                     {s.stickers.map((st) => (
@@ -135,7 +136,7 @@ export default function EmojiPanel({ onEmoji, onSticker, onGif, onClose }: {
       <div className="flex shrink-0 justify-center gap-1 border-t border-slate-100 p-1.5 dark:border-night-700">
         {((onGif ? ['emoji', 'stickers', 'gifs'] : ['emoji', 'stickers']) as Tab[]).map((t) => (
           <button key={t} onClick={() => setTab(t)} className={`rounded-full px-4 py-1 text-sm font-medium capitalize ${tab === t ? 'bg-brand-500/15 text-brand-500' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-night-700'}`}>
-            {t === 'gifs' ? 'GIFs' : t}
+            {t === 'gifs' ? tr("GIFs") : t}
           </button>
         ))}
       </div>
@@ -181,27 +182,27 @@ function GifTab({ onGif }: { onGif: (g: { saved_gif_id?: number; tenor_url?: str
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-testid="gif-tab">
       <div className="shrink-0 p-2">
-        <input className="input h-9 py-1" placeholder={searchOff ? 'GIF search is off on this server' : 'Search GIFs'} value={query}
-          disabled={searchOff} onChange={(e) => setQuery(e.target.value)} aria-label="Search GIFs" />
+        <input className="input h-9 py-1" placeholder={searchOff ? tr("GIF search is off on this server") : tr("Search GIFs")} value={query}
+          disabled={searchOff} onChange={(e) => setQuery(e.target.value)} aria-label={tr("Search GIFs")} />
       </div>
       <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-2 pb-2">
         {list === null || busy ? <div className="flex justify-center py-10"><Spinner className="h-6 w-6 text-brand-500" /></div>
           : list.length === 0 ? (
             <p className="px-3 py-8 text-center text-sm text-slate-500">
-              {results ? 'Nothing found.' : 'No saved GIFs yet. Right-click a GIF in a chat and choose "Save GIF".'}
+              {results ? tr("Nothing found.") : tr("No saved GIFs yet. Right-click a GIF in a chat and choose \"Save GIF\".")}
             </p>
           ) : (
             <div className="grid grid-cols-2 gap-1">
               {list.map((g) => (
                 <div key={g.id ?? g.url} className="group relative aspect-video overflow-hidden rounded-lg bg-slate-100 dark:bg-night-700">
-                  <button className="h-full w-full" aria-label="Send GIF"
+                  <button className="h-full w-full" aria-label={tr("Send GIF")}
                     onClick={() => onGif(g.id ? { saved_gif_id: g.id } : { tenor_url: g.url })}>
                     {g.preview_url || /\.gif$/i.test(g.url) ? <img src={g.preview_url || g.url} alt="" className="h-full w-full object-cover" loading="lazy" />
                       : <video src={g.url} autoPlay loop muted playsInline className="h-full w-full object-cover" />}
                   </button>
                   {g.id && !results && (
                     <button className="absolute right-1 top-1 hidden h-6 w-6 items-center justify-center rounded-full bg-black/50 text-xs text-white group-hover:flex"
-                      onClick={() => void remove(g)} aria-label="Remove from saved GIFs">✕</button>
+                      onClick={() => void remove(g)} aria-label={tr("Remove from saved GIFs")}>✕</button>
                   )}
                 </div>
               ))}

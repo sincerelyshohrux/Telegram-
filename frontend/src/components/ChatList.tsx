@@ -6,6 +6,7 @@ import { useChatsStore } from '../store/chats'
 import type { Chat } from '../types'
 import ChatItem from './ChatItem'
 import Spinner from './Spinner'
+import { tr } from '../i18n'
 
 export default function ChatList({ chats, activeChatId, inFolder, archive = false, header }: {
   chats: Chat[]
@@ -40,13 +41,13 @@ export default function ChatList({ chats, activeChatId, inFolder, archive = fals
   if (chats.length === 0) {
     return (
       <>{header}<div className="px-6 py-12 text-center text-slate-500 dark:text-slate-400">
-        <p className="font-medium">{archive ? 'Archive is empty' : inFolder ? 'No chats in this folder' : 'No chats yet'}</p>
+        <p className="font-medium">{archive ? tr("Archive is empty") : inFolder ? tr("No chats in this folder") : tr("No chats yet")}</p>
         <p className="mt-1 text-sm">
           {archive
-            ? 'Right-click a chat and choose Archive to move it here.'
+            ? tr("Right-click a chat and choose Archive to move it here.")
             : inFolder
-            ? 'Chats that match this folder will appear here.'
-            : 'Search by username, name or phone number above to start a conversation.'}
+            ? tr("Chats that match this folder will appear here.")
+            : tr("Search by username, name or phone number above to start a conversation.")}
         </p>
       </div></>
     )

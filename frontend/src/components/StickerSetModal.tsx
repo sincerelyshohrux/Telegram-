@@ -5,6 +5,7 @@ import { useStickersStore } from '../store/stickers'
 import type { StickerSet } from '../types'
 import Modal from './Modal'
 import Spinner from './Spinner'
+import { tr } from '../i18n'
 
 /** Shown when tapping a sticker in a chat: preview its set and add/remove it. */
 export default function StickerSetModal({ stickerId, onClose }: { stickerId: number; onClose: () => void }) {
@@ -40,12 +41,12 @@ export default function StickerSetModal({ stickerId, onClose }: { stickerId: num
 
   return (
     <Modal
-      title={set?.title ?? 'Stickers'}
+      title={set?.title ?? tr("Stickers")}
       onClose={onClose}
       footer={
         set && !set.is_default && !set.is_mine ? (
           <button className={`w-full ${set.installed ? 'btn-ghost text-red-500' : 'btn-primary'}`} onClick={toggle} disabled={busy}>
-            {busy ? <Spinner className="h-4 w-4" /> : set.installed ? 'Remove stickers' : `Add ${set.stickers.length} stickers`}
+            {busy ? <Spinner className="h-4 w-4" /> : set.installed ? tr("Remove stickers") : `Add ${set.stickers.length} stickers`}
           </button>
         ) : undefined
       }
@@ -57,7 +58,7 @@ export default function StickerSetModal({ stickerId, onClose }: { stickerId: num
           {set.stickers.map((s) => (
             <img key={s.id} src={s.url} alt={s.emoji} title={s.emoji} className="aspect-square w-full object-contain" />
           ))}
-          {set.stickers.length === 0 && <p className="col-span-4 py-6 text-center text-sm text-slate-500">This set is empty.</p>}
+          {set.stickers.length === 0 && <p className="col-span-4 py-6 text-center text-sm text-slate-500">{tr("This set is empty.")}</p>}
         </div>
       )}
     </Modal>

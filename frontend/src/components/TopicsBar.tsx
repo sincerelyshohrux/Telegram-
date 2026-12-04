@@ -6,6 +6,7 @@ import { useUiStore } from '../store/ui'
 import type { Chat, Topic } from '../types'
 import { PlusIcon } from './Icons'
 import Modal from './Modal'
+import { tr } from '../i18n'
 
 const TOPIC_ICONS = ['💬', '📢', '❓', '💡', '🐞', '🎉', '📚', '💼', '🎮', '🎵', '📸', '🍔', '⚽', '🚀', '🔧', '❤️']
 
@@ -25,7 +26,7 @@ export default function TopicsBar({ chat, topics, active, onSelect }: {
     <button key={key} onClick={onClick} {...extra}
       className={`shrink-0 rounded-full px-3 py-1 text-sm font-medium shadow-sm transition ${
         on ? 'bg-brand-500 text-white' : 'bg-white/90 text-slate-700 hover:bg-white dark:bg-night-800/90 dark:text-slate-200'}`}>
-      {label}
+      {typeof label === 'string' ? tr(label) : label}
     </button>
   )
 
@@ -51,9 +52,9 @@ export default function TopicsBar({ chat, topics, active, onSelect }: {
           },
         }),
       )}
-      <button onClick={() => setEditing('new')} aria-label="New topic"
+      <button onClick={() => setEditing('new')} aria-label={tr("New topic")}
         className="flex shrink-0 items-center gap-1 rounded-full bg-white/90 px-3 py-1 text-sm font-medium text-brand-500 shadow-sm hover:bg-white dark:bg-night-800/90">
-        <PlusIcon width={14} height={14} /> Topic
+        <PlusIcon width={14} height={14} /> {tr("Topic")}
       </button>
 
       {menu && (
@@ -61,9 +62,9 @@ export default function TopicsBar({ chat, topics, active, onSelect }: {
           <div className="fixed inset-0 z-40" onClick={() => setMenu(null)} />
           <div className="fixed z-50 w-44 overflow-hidden rounded-xl bg-white py-1 shadow-xl ring-1 ring-black/5 dark:bg-night-700"
             style={{ left: menu.x, top: menu.y }}>
-            <button className="menu-item text-sm" onClick={() => { setEditing(menu.topic); setMenu(null) }}>Edit topic</button>
+            <button className="menu-item text-sm" onClick={() => { setEditing(menu.topic); setMenu(null) }}>{tr("Edit topic")}</button>
             <button className="menu-item text-sm" onClick={() => void act(() => topicsApi.update(menu.topic.id, { closed: !menu.topic.closed }))}>
-              {menu.topic.closed ? 'Reopen topic' : 'Close topic'}
+              {menu.topic.closed ? tr("Reopen topic") : tr("Close topic")}
             </button>
             <button className="menu-item text-sm text-red-500" onClick={() => {
               if (!window.confirm(`Delete "${menu.topic.title}" and all its messages?`)) return
@@ -71,7 +72,7 @@ export default function TopicsBar({ chat, topics, active, onSelect }: {
                 await topicsApi.remove(menu.topic.id)
                 if (active === menu.topic.id) onSelect('all')
               })
-            }}>Delete topic</button>
+            }}>{tr("Delete topic")}</button>
           </div>
         </>
       )}
@@ -96,11 +97,11 @@ function TopicModal({ chatId, topic, onClose, onSaved }: { chatId: number; topic
     }
   }
   return (
-    <Modal title={topic ? 'Edit Topic' : 'New Topic'} onClose={onClose}>
+    <Modal title={topic ? tr("Edit Topic") : tr("New Topic")} onClose={onClose}>
       <div className="space-y-3 p-4">
         <div className="flex items-center gap-2">
           <span className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-2xl dark:bg-night-900">{icon}</span>
-          <input className="input" autoFocus maxLength={128} placeholder="Topic name" value={title} aria-label="Topic name"
+          <input className="input" autoFocus maxLength={128} placeholder={tr("Topic name")} value={title} aria-label={tr("Topic name")}
             onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void save()} />
         </div>
         <div className="grid grid-cols-8 gap-1">
@@ -109,7 +110,7 @@ function TopicModal({ chatId, topic, onClose, onSaved }: { chatId: number; topic
           ))}
         </div>
         {error && <p className="text-sm text-red-500">{error}</p>}
-        <button className="btn-primary w-full justify-center" onClick={() => void save()}>{topic ? 'Save' : 'Create Topic'}</button>
+        <button className="btn-primary w-full justify-center" onClick={() => void save()}>{topic ? tr("Save") : tr("Create Topic")}</button>
       </div>
     </Modal>
   )

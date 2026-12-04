@@ -13,6 +13,7 @@ import Spinner from './Spinner'
 import ContactModal from './ContactModal'
 import SharedMedia from './SharedMedia'
 import { contactName, useContactsStore } from '../store/contacts'
+import { tr } from '../i18n'
 
 /** Another user's profile (your own lives in Settings → My Profile). */
 export default function ProfileModal({ userId, onClose }: { userId: number; onClose: () => void }) {
@@ -61,7 +62,7 @@ export default function ProfileModal({ userId, onClose }: { userId: number; onCl
   const lastSeen = presence?.last_seen_at ?? user?.last_seen_at ?? null
 
   return (
-    <Modal title="User Info" onClose={onClose}>
+    <Modal title={tr("User Info")} onClose={onClose}>
       {!user ? (
         <div className="flex justify-center py-12">
           {error ? <p className="text-red-500">{error}</p> : <Spinner className="h-6 w-6 text-brand-500" />}
@@ -78,42 +79,42 @@ export default function ProfileModal({ userId, onClose }: { userId: number; onCl
           <div className="card mt-5 divide-y divide-slate-100 !bg-slate-50 dark:divide-night-600/70 dark:!bg-night-700/60">
             {user.phone && (
               <div className="px-4 py-3">
-                <p className="text-[13px] text-slate-500 dark:text-slate-400">phone</p>
+                <p className="text-[13px] text-slate-500 dark:text-slate-400">{tr("phone")}</p>
                 <p className="text-[15px]">{prettyPhone(user.phone)}</p>
               </div>
             )}
             {user.username && (
               <div className="px-4 py-3">
-                <p className="text-[13px] text-slate-500 dark:text-slate-400">username</p>
+                <p className="text-[13px] text-slate-500 dark:text-slate-400">{tr("username")}</p>
                 <p className="text-[15px] text-brand-500">@{user.username}</p>
               </div>
             )}
             {contact?.note && (
               <div className="px-4 py-3">
-                <p className="text-[13px] text-slate-500 dark:text-slate-400">notes (only you see this)</p>
+                <p className="text-[13px] text-slate-500 dark:text-slate-400">{tr("notes (only you see this)")}</p>
                 <p className="whitespace-pre-wrap break-words text-[15px]">{contact.note}</p>
               </div>
             )}
             {user.birthday && (
               <div className="px-4 py-3">
-                <p className="text-[13px] text-slate-500 dark:text-slate-400">birthday</p>
+                <p className="text-[13px] text-slate-500 dark:text-slate-400">{tr("birthday")}</p>
                 <p className="text-[15px]">{formatBirthday(user.birthday)}</p>
               </div>
             )}
             {user.bio && (
               <div className="px-4 py-3">
-                <p className="text-[13px] text-slate-500 dark:text-slate-400">bio</p>
+                <p className="text-[13px] text-slate-500 dark:text-slate-400">{tr("bio")}</p>
                 <p className="whitespace-pre-wrap break-words text-[15px]">{user.bio}</p>
               </div>
             )}
           </div>
           {error && <p className="mt-3 text-sm text-red-500">{error}</p>}
-          <button className="btn-primary mt-5 h-12 w-full rounded-xl" onClick={message}>Send Message</button>
+          <button className="btn-primary mt-5 h-12 w-full rounded-xl" onClick={message}>{tr("Send Message")}</button>
           <button className="mt-2 h-11 w-full rounded-xl font-medium text-brand-500 hover:bg-brand-500/10" onClick={() => setEditContact(true)}>
-            {contact ? 'Edit Contact' : 'Add to Contacts'}
+            {contact ? tr("Edit Contact") : tr("Add to Contacts")}
           </button>
           <button className="h-11 w-full rounded-xl font-medium text-red-500 hover:bg-red-500/10" onClick={() => void toggleBlock()}>
-            {blocked ? 'Unblock User' : 'Block User'}
+            {blocked ? tr("Unblock User") : tr("Block User")}
           </button>
         </div>
       )}

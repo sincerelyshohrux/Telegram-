@@ -6,6 +6,7 @@ import { useChatsStore } from '../store/chats'
 import type { MessageContact } from '../types'
 import Avatar from './Avatar'
 import ProfileModal from './ProfileModal'
+import { tr } from '../i18n'
 
 /** A shared contact: who it is, and buttons to message them or open their profile. */
 export default function ContactCard({ contact }: { contact: MessageContact }) {
@@ -28,8 +29,8 @@ export default function ContactCard({ contact }: { contact: MessageContact }) {
       </button>
       {contact.user_id !== myId && (
         <div className="mt-1 flex border-t border-current/10 pt-1">
-          <button className="flex-1 rounded-lg py-1.5 text-sm font-semibold text-brand-500 hover:bg-brand-500/10" onClick={() => void open()}>Message</button>
-          <button className="flex-1 rounded-lg py-1.5 text-sm font-semibold text-brand-500 hover:bg-brand-500/10" onClick={() => setProfile(true)}>View</button>
+          <button className="flex-1 rounded-lg py-1.5 text-sm font-semibold text-brand-500 hover:bg-brand-500/10" onClick={() => void open()}>{tr("Message")}</button>
+          <button className="flex-1 rounded-lg py-1.5 text-sm font-semibold text-brand-500 hover:bg-brand-500/10" onClick={() => setProfile(true)}>{tr("View")}</button>
         </div>
       )}
       {profile && <ProfileModal userId={contact.user_id} onClose={() => setProfile(false)} />}

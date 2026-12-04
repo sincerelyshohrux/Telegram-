@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
 import { CheckIcon, CloseIcon, EditIcon, FlipIcon } from './Icons'
 import Spinner from './Spinner'
+import { tr } from '../i18n'
 
 type Tool = 'crop' | 'draw'
 type Rect = { x: number; y: number; w: number; h: number } // fractions of the image
@@ -280,19 +281,19 @@ export default function ImageEditor({ file, onDone, onCancel }: {
     `flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition ${active ? 'bg-white text-slate-900' : 'text-white hover:bg-white/10'}`
 
   return (
-    <div className="fixed inset-0 z-[60] flex flex-col bg-black/95 text-white" role="dialog" aria-label="Edit photo">
+    <div className="fixed inset-0 z-[60] flex flex-col bg-black/95 text-white" role="dialog" aria-label={tr("Edit photo")}>
       <div className="flex items-center gap-2 p-3">
-        <button className="icon-btn h-10 w-10 text-white hover:bg-white/10" onClick={onCancel} aria-label="Cancel editing"><CloseIcon /></button>
+        <button className="icon-btn h-10 w-10 text-white hover:bg-white/10" onClick={onCancel} aria-label={tr("Cancel editing")}><CloseIcon /></button>
         <div className="flex flex-1 justify-center gap-1">
-          <button className={btn(tool === 'crop')} onClick={() => switchTool('crop')} aria-pressed={tool === 'crop'}>✂︎ Crop</button>
+          <button className={btn(tool === 'crop')} onClick={() => switchTool('crop')} aria-pressed={tool === 'crop'}>{tr("✂︎ Crop")}</button>
           <button className={btn(tool === 'draw')} onClick={() => switchTool('draw')} aria-pressed={tool === 'draw'}>
-            <EditIcon width={16} height={16} /> Draw
+            <EditIcon width={16} height={16} /> {tr("Draw")}
           </button>
         </div>
-        <button className="rounded-full px-3 py-2 text-sm font-medium hover:bg-white/10 disabled:opacity-40" onClick={undo} disabled={!canUndo}>Undo</button>
+        <button className="rounded-full px-3 py-2 text-sm font-medium hover:bg-white/10 disabled:opacity-40" onClick={undo} disabled={!canUndo}>{tr("Undo")}</button>
         <button className="flex h-10 items-center gap-1.5 rounded-full bg-brand-500 px-4 font-semibold hover:bg-brand-600" onClick={() => void done()}
-          disabled={!base || saving} aria-label="Done editing">
-          {saving ? <Spinner className="h-4 w-4" /> : <CheckIcon width={18} height={18} />} Done
+          disabled={!base || saving} aria-label={tr("Done editing")}>
+          {saving ? <Spinner className="h-4 w-4" /> : <CheckIcon width={18} height={18} />} {tr("Done")}
         </button>
       </div>
 
@@ -327,8 +328,8 @@ export default function ImageEditor({ file, onDone, onCancel }: {
       <div className="flex flex-wrap items-center justify-center gap-2 p-3 pb-5">
         {tool === 'crop' ? (
           <>
-            <button className={btn(false)} onClick={() => transform('rotate')} aria-label="Rotate">⟳ Rotate</button>
-            <button className={btn(false)} onClick={() => transform('flip')} aria-label="Flip"><FlipIcon width={16} height={16} /> Flip</button>
+            <button className={btn(false)} onClick={() => transform('rotate')} aria-label={tr("Rotate")}>{tr("⟳ Rotate")}</button>
+            <button className={btn(false)} onClick={() => transform('flip')} aria-label={tr("Flip")}><FlipIcon width={16} height={16} /> {tr("Flip")}</button>
             <span className="mx-1 h-6 w-px bg-white/20" />
             {ASPECTS.map(([label, a]) => (
               <button key={label} className={btn(aspect === a)} onClick={() => applyAspect(a)} aria-pressed={aspect === a}>{label}</button>
@@ -341,8 +342,8 @@ export default function ImageEditor({ file, onDone, onCancel }: {
                 className={`h-8 w-8 rounded-full border-2 ${color === c ? 'border-brand-400 ring-2 ring-white' : 'border-white/40'}`} style={{ background: c }} />
             ))}
             <label className="ml-2 flex items-center gap-2 text-sm">
-              Size
-              <input type="range" min={2} max={40} value={size} onChange={(e) => setSize(Number(e.target.value))} aria-label="Brush size" />
+              {tr("Size")}
+              <input type="range" min={2} max={40} value={size} onChange={(e) => setSize(Number(e.target.value))} aria-label={tr("Brush size")} />
             </label>
           </>
         )}

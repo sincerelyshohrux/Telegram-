@@ -7,6 +7,7 @@ import type { User } from '../types'
 import { BackIcon, CameraIcon, CloseIcon } from './Icons'
 import Spinner from './Spinner'
 import UserPicker from './UserPicker'
+import { tr } from '../i18n'
 
 type Step = 'intro' | 'info' | 'link' | 'members'
 
@@ -95,10 +96,10 @@ export default function CreateChannelModal({ onClose }: { onClose: () => void })
   const action =
     step === 'intro' ? null : step === 'members' ? (
       <button className="rounded-full px-4 py-1.5 font-semibold text-brand-500 hover:bg-brand-500/10 disabled:opacity-50" onClick={() => void create()} disabled={busy}>
-        {busy ? <Spinner className="h-4 w-4" /> : 'Create'}
+        {busy ? <Spinner className="h-4 w-4" /> : tr("Create")}
       </button>
     ) : (
-      <button className="rounded-full px-4 py-1.5 font-semibold text-brand-500 hover:bg-brand-500/10" onClick={next}>Next</button>
+      <button className="rounded-full px-4 py-1.5 font-semibold text-brand-500 hover:bg-brand-500/10" onClick={next}>{tr("Next")}</button>
     )
 
   return (
@@ -107,7 +108,7 @@ export default function CreateChannelModal({ onClose }: { onClose: () => void })
       <div role="dialog" aria-label={titles[step]}
         className="flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl dark:bg-night-800 sm:rounded-2xl">
         <header className="flex h-14 shrink-0 items-center gap-2 px-2">
-          <button className="icon-btn" aria-label={step === 'intro' ? 'Close' : 'Back'} onClick={step === 'intro' ? onClose : back}>
+          <button className="icon-btn" aria-label={step === 'intro' ? tr("Close") : tr("Back")} onClick={step === 'intro' ? onClose : back}>
             {step === 'intro' ? <CloseIcon width={22} height={22} /> : <BackIcon width={22} height={22} />}
           </button>
           <h2 className="flex-1 text-center text-[17px] font-semibold">{titles[step]}</h2>
@@ -118,24 +119,24 @@ export default function CreateChannelModal({ onClose }: { onClose: () => void })
           {step === 'intro' && (
             <div className="flex flex-col items-center px-8 pb-8 pt-4 text-center">
               <ChannelIllustration />
-              <h3 className="mt-6 text-lg font-semibold">What is a Channel?</h3>
+              <h3 className="mt-6 text-lg font-semibold">{tr("What is a Channel?")}</h3>
               <p className="mt-2 text-[15px] text-slate-500 dark:text-slate-400">
-                Channels are a one-to-many tool for broadcasting your messages to unlimited audiences.
+                {tr("Channels are a one-to-many tool for broadcasting your messages to unlimited audiences.")}
               </p>
-              <button className="mt-6 font-semibold text-brand-500 hover:underline" onClick={() => setStep('info')}>Create Channel</button>
+              <button className="mt-6 font-semibold text-brand-500 hover:underline" onClick={() => setStep('info')}>{tr("Create Channel")}</button>
             </div>
           )}
 
           {step === 'info' && (
             <div className="space-y-5 p-4">
               <div>
-                <p className="mb-1.5 px-2 text-xs font-semibold uppercase text-slate-500">Channel name</p>
+                <p className="mb-1.5 px-2 text-xs font-semibold uppercase text-slate-500">{tr("Channel name")}</p>
                 <div className="flex items-center gap-3 rounded-2xl bg-slate-100 p-3 dark:bg-night-900">
-                  <button aria-label="Channel photo" onClick={() => fileRef.current?.click()}
+                  <button aria-label={tr("Channel photo")} onClick={() => fileRef.current?.click()}
                     className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-slate-300 text-slate-500 dark:border-night-500">
                     {photoUrl ? <img src={photoUrl} alt="" className="h-full w-full object-cover" /> : <CameraIcon width={26} height={26} />}
                   </button>
-                  <input autoFocus value={title} maxLength={128} onChange={(e) => setTitle(e.target.value)} placeholder="Channel Name"
+                  <input autoFocus value={title} maxLength={128} onChange={(e) => setTitle(e.target.value)} placeholder={tr("Channel Name")}
                     onKeyDown={(e) => e.key === 'Enter' && next()}
                     className="min-w-0 flex-1 bg-transparent text-[16px] outline-none" />
                 </div>
@@ -149,10 +150,10 @@ export default function CreateChannelModal({ onClose }: { onClose: () => void })
                 }} />
               </div>
               <div>
-                <p className="mb-1.5 px-2 text-xs font-semibold uppercase text-slate-500">Description</p>
-                <textarea value={description} maxLength={255} rows={2} onChange={(e) => setDescription(e.target.value)} placeholder="Description"
+                <p className="mb-1.5 px-2 text-xs font-semibold uppercase text-slate-500">{tr("Description")}</p>
+                <textarea value={description} maxLength={255} rows={2} onChange={(e) => setDescription(e.target.value)} placeholder={tr("Description")}
                   className="w-full resize-none rounded-2xl bg-slate-100 px-4 py-3 outline-none dark:bg-night-900" />
-                <p className="px-2 text-sm text-slate-500">You can provide an optional description for your channel.</p>
+                <p className="px-2 text-sm text-slate-500">{tr("You can provide an optional description for your channel.")}</p>
               </div>
             </div>
           )}
@@ -175,15 +176,15 @@ export default function CreateChannelModal({ onClose }: { onClose: () => void })
               </div>
               {isPublic && (
                 <div>
-                  <p className="mb-1.5 px-2 text-xs font-semibold uppercase text-slate-500">Public link</p>
+                  <p className="mb-1.5 px-2 text-xs font-semibold uppercase text-slate-500">{tr("Public link")}</p>
                   <div className="flex items-center rounded-2xl bg-slate-100 px-4 py-3 dark:bg-night-900">
-                    <span className="text-slate-500">{window.location.host}/join/</span>
+                    <span className="text-slate-500">{window.location.host}{tr("/join/")}</span>
                     <input autoFocus value={username} maxLength={32} onChange={(e) => setUsername(e.target.value.replace(/\s/g, ''))}
-                      placeholder="link" aria-label="Public link" onKeyDown={(e) => e.key === 'Enter' && next()}
+                      placeholder={tr("link")} aria-label={tr("Public link")} onKeyDown={(e) => e.key === 'Enter' && next()}
                       className="min-w-0 flex-1 bg-transparent outline-none" />
                   </div>
                   {check && <p className={`px-2 pt-1 text-sm ${check.ok ? 'text-emerald-600' : 'text-red-500'}`}>{check.message}</p>}
-                  <p className="px-2 pt-1 text-sm text-slate-500">People can share this link with others and find your channel using search.</p>
+                  <p className="px-2 pt-1 text-sm text-slate-500">{tr("People can share this link with others and find your channel using search.")}</p>
                 </div>
               )}
             </div>
@@ -192,7 +193,7 @@ export default function CreateChannelModal({ onClose }: { onClose: () => void })
           {step === 'members' && (
             <div className="pb-4">
               <p className="px-4 pt-3 text-sm text-slate-500">
-                {members.length ? `${members.length} selected` : 'Add people to your channel (optional).'}
+                {members.length ? `${members.length} selected` : tr("Add people to your channel (optional).")}
               </p>
               <UserPicker selected={members} onChange={setMembers} />
             </div>
@@ -217,10 +218,10 @@ function ChannelIllustration() {
         </g>
       ))}
       <circle cx="75" cy="30" r="26" className="fill-white" />
-      <text x="75" y="30" textAnchor="middle" fontSize="11" fontWeight="600" className="fill-slate-800">Channel</text>
-      <text x="75" y="42" textAnchor="middle" fontSize="7" className="fill-slate-500">57k members</text>
+      <text x="75" y="30" textAnchor="middle" fontSize="11" fontWeight="600" className="fill-slate-800">{tr("Channel")}</text>
+      <text x="75" y="42" textAnchor="middle" fontSize="7" className="fill-slate-500">{tr("57k members")}</text>
       <circle cx="118" cy="104" r="22" className="fill-white" />
-      <text x="118" y="101" textAnchor="middle" fontSize="8" className="fill-slate-400">views</text>
+      <text x="118" y="101" textAnchor="middle" fontSize="8" className="fill-slate-400">{tr("views")}</text>
       <text x="118" y="113" textAnchor="middle" fontSize="10" fontWeight="600" className="fill-slate-400">👁 9k</text>
     </svg>
   )

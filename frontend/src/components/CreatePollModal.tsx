@@ -6,6 +6,7 @@ import { CheckIcon, CloseIcon, PlusIcon } from './Icons'
 import Modal from './Modal'
 import Spinner from './Spinner'
 import { ToggleRow } from './settings/ui'
+import { tr } from '../i18n'
 
 /** "New Poll" sheet: question, up to 10 options, anonymous / multiple answers / quiz. */
 export default function CreatePollModal({ chatId, isChannel, onClose, onCreated }: {
@@ -52,11 +53,11 @@ export default function CreatePollModal({ chatId, isChannel, onClose, onCreated 
   }
 
   return (
-    <Modal title={quiz ? 'New Quiz' : 'New Poll'} onClose={onClose}>
+    <Modal title={quiz ? tr("New Quiz") : tr("New Poll")} onClose={onClose}>
       <div className="max-h-[70vh] overflow-y-auto p-4">
-        <p className="mb-1 text-xs font-semibold uppercase text-slate-500">Question</p>
-        <input className="input" autoFocus maxLength={300} placeholder="Ask a question" value={question} onChange={(e) => setQuestion(e.target.value)} />
-        <p className="mb-1 mt-4 text-xs font-semibold uppercase text-slate-500">Options{quiz && ' — tap the correct one'}</p>
+        <p className="mb-1 text-xs font-semibold uppercase text-slate-500">{tr("Question")}</p>
+        <input className="input" autoFocus maxLength={300} placeholder={tr("Ask a question")} value={question} onChange={(e) => setQuestion(e.target.value)} />
+        <p className="mb-1 mt-4 text-xs font-semibold uppercase text-slate-500">{tr("Options")}{quiz && ' — tap the correct one'}</p>
         <div className="space-y-2">
           {options.map((o, i) => (
             <div key={i} className="flex items-center gap-2">
@@ -66,10 +67,10 @@ export default function CreatePollModal({ chatId, isChannel, onClose, onCreated 
                   {correct === i && <CheckIcon width={14} height={14} />}
                 </button>
               )}
-              <input className="input" maxLength={100} placeholder={i < 2 ? `Option ${i + 1}` : 'Add an option'} value={o}
+              <input className="input" maxLength={100} placeholder={i < 2 ? `Option ${i + 1}` : tr("Add an option")} value={o}
                 aria-label={`Option ${i + 1}`} onChange={(e) => setOption(i, e.target.value)} />
               {options.length > 2 && o && (
-                <button className="icon-btn h-8 w-8" aria-label="Remove option" onClick={() => setOptions(options.filter((_, j) => j !== i))}>
+                <button className="icon-btn h-8 w-8" aria-label={tr("Remove option")} onClick={() => setOptions(options.filter((_, j) => j !== i))}>
                   <CloseIcon width={16} height={16} />
                 </button>
               )}
@@ -77,21 +78,21 @@ export default function CreatePollModal({ chatId, isChannel, onClose, onCreated 
           ))}
           {options.length < 10 && options[options.length - 1] && (
             <button className="flex items-center gap-1 text-sm font-medium text-brand-500" onClick={() => setOptions([...options, ''])}>
-              <PlusIcon width={16} height={16} /> Add an option
+              <PlusIcon width={16} height={16} /> {tr("Add an option")}
             </button>
           )}
         </div>
         <div className="card mt-4 overflow-hidden">
-          {!isChannel && <ToggleRow label="Anonymous voting" checked={anonymous} onChange={setAnonymous} />}
-          {!quiz && <ToggleRow label="Multiple answers" checked={multiple} onChange={setMultiple} />}
-          <ToggleRow label="Quiz mode" checked={quiz} onChange={(v) => { setQuiz(v); if (v) setMultiple(false) }} />
+          {!isChannel && <ToggleRow label={tr("Anonymous voting")} checked={anonymous} onChange={setAnonymous} />}
+          {!quiz && <ToggleRow label={tr("Multiple answers")} checked={multiple} onChange={setMultiple} />}
+          <ToggleRow label={tr("Quiz mode")} checked={quiz} onChange={(v) => { setQuiz(v); if (v) setMultiple(false) }} />
         </div>
         {quiz && (
-          <input className="input mt-3" maxLength={200} placeholder="Explanation (optional)" value={explanation} onChange={(e) => setExplanation(e.target.value)} />
+          <input className="input mt-3" maxLength={200} placeholder={tr("Explanation (optional)")} value={explanation} onChange={(e) => setExplanation(e.target.value)} />
         )}
         {error && <p className="mt-3 text-sm text-red-500">{error}</p>}
         <button className="btn-primary mt-4 w-full justify-center" onClick={() => void submit()} disabled={busy}>
-          {busy && <Spinner className="h-4 w-4" />} Create
+          {busy && <Spinner className="h-4 w-4" />} {tr("Create")}
         </button>
       </div>
     </Modal>

@@ -10,6 +10,7 @@ import Avatar from '../Avatar'
 import { ArrowDownIcon, ArrowUpIcon, CheckIcon, CloseIcon, FolderFilledIcon, MegaphoneIcon, PersonCircleIcon, PlusIcon, SearchIcon, SmileIcon, UsersIcon } from '../Icons'
 import Spinner from '../Spinner'
 import { IconTile, Row, Section, SettingsPage, ToggleRow } from './ui'
+import { tr } from '../../i18n'
 
 const RECOMMENDED: { name: string; description: string; input: FolderInput }[] = [
   {
@@ -61,15 +62,15 @@ export function FoldersPage({ onBack }: { onBack: () => void }) {
   const recommended = RECOMMENDED.filter((r) => !folders.some((f) => f.name.toLowerCase() === r.name.toLowerCase()))
 
   return (
-    <SettingsPage title="Chat Folders" onBack={onBack} action={busy ? <Spinner className="h-5 w-5 text-brand-500" /> : undefined}>
+    <SettingsPage title={tr("Chat Folders")} onBack={onBack} action={busy ? <Spinner className="h-5 w-5 text-brand-500" /> : undefined}>
       <div className="flex flex-col items-center pt-2 text-center">
         <span className="text-[72px] leading-none" aria-hidden>📂</span>
         <p className="mt-3 max-w-md text-[15px] text-slate-500 dark:text-slate-400">
-          Create folders for different groups of chats and quickly switch between them.
+          {tr("Create folders for different groups of chats and quickly switch between them.")}
         </p>
       </div>
 
-      <Section title="Folders" footer="Use the arrows to change the order.">
+      <Section title={tr("Folders")} footer={tr("Use the arrows to change the order.")}>
         {folders.map((f, i) => (
           <div key={f.id} className="flex items-center">
             <div className="min-w-0 flex-1">
@@ -93,14 +94,14 @@ export function FoldersPage({ onBack }: { onBack: () => void }) {
         {folders.length < 10 && (
           <Row
             icon={<PlusIcon width={22} height={22} className="text-brand-500" />}
-            label={<span className="text-brand-500">Add a Custom Folder</span>}
+            label={<span className="text-brand-500">{tr("Add a Custom Folder")}</span>}
             onClick={() => openSettings('folder-new')}
           />
         )}
       </Section>
 
       {recommended.length > 0 && (
-        <Section title="Recommended">
+        <Section title={tr("Recommended")}>
           {recommended.map((r) => (
             <div key={r.name} className="flex items-center gap-3 px-4 py-3">
               <div className="min-w-0 flex-1">
@@ -115,7 +116,7 @@ export function FoldersPage({ onBack }: { onBack: () => void }) {
                   setAll([...useFoldersStore.getState().folders.filter((f) => f.id !== created.id), created])
                 })}
               >
-                Add
+                {tr("Add")}
               </button>
             </div>
           ))}
@@ -145,8 +146,8 @@ export function FolderEditPage({ folderId, onBack }: { folderId: number | null; 
 
   if (folderId !== null && !existing) {
     return (
-      <SettingsPage title="Folder" onBack={onBack}>
-        <p className="py-12 text-center text-slate-500">This folder no longer exists.</p>
+      <SettingsPage title={tr("Folder")} onBack={onBack}>
+        <p className="py-12 text-center text-slate-500">{tr("This folder no longer exists.")}</p>
       </SettingsPage>
     )
   }
@@ -193,11 +194,11 @@ export function FolderEditPage({ folderId, onBack }: { folderId: number | null; 
 
   return (
     <SettingsPage
-      title={existing ? 'Edit Folder' : 'New Folder'}
+      title={existing ? tr("Edit Folder") : tr("New Folder")}
       onBack={onBack}
       action={
         <button className="btn-primary rounded-full px-5 py-2" onClick={save} disabled={busy}>
-          {busy && <Spinner className="h-4 w-4" />} {existing ? 'Save' : 'Create'}
+          {busy && <Spinner className="h-4 w-4" />} {existing ? tr("Save") : tr("Create")}
         </button>
       }
     >
@@ -207,11 +208,11 @@ export function FolderEditPage({ folderId, onBack }: { folderId: number | null; 
           {emoji || <FolderFilledIcon width={56} height={56} className="text-brand-500" style={color !== null ? { color: NAME_COLORS[color].hex } : undefined} />}
         </span>
       </div>
-      <h3 className="section-title">Folder name</h3>
+      <h3 className="section-title">{tr("Folder name")}</h3>
       <div className="card relative flex items-center gap-2 p-3">
-        <input value={name} maxLength={24} autoFocus={!existing} onChange={(e) => setName(e.target.value)} placeholder="Folder Name"
-          aria-label="Folder name" className="min-w-0 flex-1 bg-transparent px-1 text-[16px] outline-none" />
-        <button className="icon-btn h-9 w-9 text-xl" aria-label="Folder icon" onClick={() => setEmojiOpen((v) => !v)}>
+        <input value={name} maxLength={24} autoFocus={!existing} onChange={(e) => setName(e.target.value)} placeholder={tr("Folder Name")}
+          aria-label={tr("Folder name")} className="min-w-0 flex-1 bg-transparent px-1 text-[16px] outline-none" />
+        <button className="icon-btn h-9 w-9 text-xl" aria-label={tr("Folder icon")} onClick={() => setEmojiOpen((v) => !v)}>
           {emoji || <SmileIcon width={22} height={22} />}
         </button>
         {emojiOpen && (
@@ -220,41 +221,41 @@ export function FolderEditPage({ folderId, onBack }: { folderId: number | null; 
               <button key={e} className="rounded-lg p-1 text-xl hover:bg-slate-100 dark:hover:bg-night-600" onClick={() => { setEmoji(e); setEmojiOpen(false) }}>{e}</button>
             ))}
             <button className="col-span-8 mt-1 rounded-lg py-1 text-sm text-slate-500 hover:bg-slate-100 dark:hover:bg-night-600" onClick={() => { setEmoji(''); setEmojiOpen(false) }}>
-              Default icon
+              {tr("Default icon")}
             </button>
           </div>
         )}
       </div>
 
-      <Section title="Included chats" footer="Choose chats or types of chats that will appear in this folder.">
-        <ToggleRow icon={<IconTile bg="bg-blue-500"><PersonCircleIcon width={20} height={20} /></IconTile>} label="Private chats" checked={includePrivate} onChange={setIncludePrivate} />
-        <ToggleRow icon={<IconTile bg="bg-emerald-500"><UsersIcon width={18} height={18} /></IconTile>} label="Groups" checked={includeGroups} onChange={setIncludeGroups} />
-        <ToggleRow icon={<IconTile bg="bg-orange-500"><MegaphoneIcon width={18} height={18} /></IconTile>} label="Channels" checked={includeChannels} onChange={setIncludeChannels} />
-        <ChatPicker chats={chats} selected={chatIds} onChange={setChatIds} label="Add Chats" />
+      <Section title={tr("Included chats")} footer={tr("Choose chats or types of chats that will appear in this folder.")}>
+        <ToggleRow icon={<IconTile bg="bg-blue-500"><PersonCircleIcon width={20} height={20} /></IconTile>} label={tr("Private chats")} checked={includePrivate} onChange={setIncludePrivate} />
+        <ToggleRow icon={<IconTile bg="bg-emerald-500"><UsersIcon width={18} height={18} /></IconTile>} label={tr("Groups")} checked={includeGroups} onChange={setIncludeGroups} />
+        <ToggleRow icon={<IconTile bg="bg-orange-500"><MegaphoneIcon width={18} height={18} /></IconTile>} label={tr("Channels")} checked={includeChannels} onChange={setIncludeChannels} />
+        <ChatPicker chats={chats} selected={chatIds} onChange={setChatIds} label={tr("Add Chats")} />
       </Section>
 
-      <Section title="Excluded chats" footer="Choose chats that will not appear in this folder.">
-        <ChatPicker chats={chats} selected={excludedIds} onChange={setExcludedIds} label="Add Chats" />
+      <Section title={tr("Excluded chats")} footer={tr("Choose chats that will not appear in this folder.")}>
+        <ChatPicker chats={chats} selected={excludedIds} onChange={setExcludedIds} label={tr("Add Chats")} />
       </Section>
 
-      <Section title="Folder color" footer="This color will be used for the folder's tag in the chat list.">
+      <Section title={tr("Folder color")} footer={tr("This color will be used for the folder's tag in the chat list.")}>
         <div className="flex flex-wrap items-center gap-3 px-4 py-3">
           {NAME_COLORS.map((c, i) => (
             <button key={c.name} aria-label={`Folder color ${c.name}`} onClick={() => setColor(color === i ? null : i)}
               className={`h-10 w-10 rounded-full transition ${color === i ? 'ring-2 ring-offset-2 ring-offset-white dark:ring-offset-night-700' : ''}`}
               style={{ background: c.hex, ['--tw-ring-color' as string]: c.hex }} />
           ))}
-          {color !== null && <button className="text-sm text-slate-500 hover:underline" onClick={() => setColor(null)}>No tag</button>}
+          {color !== null && <button className="text-sm text-slate-500 hover:underline" onClick={() => setColor(null)}>{tr("No tag")}</button>}
         </div>
       </Section>
 
-      <Section footer="Hide chats without unread messages from this folder.">
-        <ToggleRow label="Only unread chats" checked={excludeRead} onChange={setExcludeRead} />
+      <Section footer={tr("Hide chats without unread messages from this folder.")}>
+        <ToggleRow label={tr("Only unread chats")} checked={excludeRead} onChange={setExcludeRead} />
       </Section>
 
       {existing && (
         <Section>
-          <Row label="Delete Folder" danger chevron={false} onClick={remove} />
+          <Row label={tr("Delete Folder")} danger chevron={false} onClick={remove} />
         </Section>
       )}
       {error && <p className="px-4 pt-3 text-sm text-red-500">{error}</p>}
@@ -288,7 +289,7 @@ function ChatPicker({ chats, selected, onChange, label }: { chats: Chat[]; selec
         <div className="px-2 pb-2">
           <div className="relative px-2 py-2">
             <SearchIcon width={16} height={16} className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search chats"
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Search chats")}
               className="w-full rounded-lg bg-slate-100 py-2 pl-9 pr-3 outline-none dark:bg-night-900" />
           </div>
           <div className="scroll-thin max-h-72 overflow-y-auto">
@@ -301,7 +302,7 @@ function ChatPicker({ chats, selected, onChange, label }: { chats: Chat[]; selec
                 </span>
               </button>
             ))}
-            {pickable.length === 0 && <p className="px-3 py-3 text-sm text-slate-500">No chats found</p>}
+            {pickable.length === 0 && <p className="px-3 py-3 text-sm text-slate-500">{tr("No chats found")}</p>}
           </div>
         </div>
       )}

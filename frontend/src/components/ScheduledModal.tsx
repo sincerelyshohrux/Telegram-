@@ -5,6 +5,7 @@ import type { ScheduledMessage } from '../types'
 import { BellOffIcon, SendIcon, TrashIcon } from './Icons'
 import Modal from './Modal'
 import Spinner from './Spinner'
+import { tr } from '../i18n'
 
 function when(iso: string): string {
   return new Date(iso).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -34,22 +35,22 @@ export default function ScheduledModal({ chatId, onClose }: { chatId: number; on
   }
 
   return (
-    <Modal title="Scheduled Messages" onClose={onClose}>
+    <Modal title={tr("Scheduled Messages")} onClose={onClose}>
       <div className="max-h-[60vh] overflow-y-auto p-3">
         {items === null && <div className="flex justify-center py-6"><Spinner className="h-5 w-5 text-brand-500" /></div>}
-        {items?.length === 0 && <p className="py-6 text-center text-sm text-slate-500">No scheduled messages</p>}
+        {items?.length === 0 && <p className="py-6 text-center text-sm text-slate-500">{tr("No scheduled messages")}</p>}
         {items?.map((m) => (
           <div key={m.id} className="mb-2 rounded-xl bg-slate-100 p-3 dark:bg-night-900">
             <p className="flex items-center gap-1 text-xs font-medium text-brand-500">
-              Will be sent {when(m.send_at)} {m.silent && <BellOffIcon width={12} height={12} />}
+              {tr("Will be sent")} {when(m.send_at)} {m.silent && <BellOffIcon width={12} height={12} />}
             </p>
             <p className="mt-1 whitespace-pre-wrap break-words">{m.text}</p>
             <div className="mt-2 flex justify-end gap-1">
               <button className="btn-ghost h-8 px-3 text-sm" onClick={() => void act(() => scheduledApi.sendNow(m.id))}>
-                <SendIcon width={15} height={15} /> Send now
+                <SendIcon width={15} height={15} /> {tr("Send now")}
               </button>
               <button className="btn-ghost h-8 px-3 text-sm text-red-500" onClick={() => void act(() => scheduledApi.remove(m.id))}>
-                <TrashIcon width={15} height={15} /> Delete
+                <TrashIcon width={15} height={15} /> {tr("Delete")}
               </button>
             </div>
           </div>
@@ -73,20 +74,20 @@ export function ScheduleTimeModal({ onPick, onClose }: { onPick: (date: Date) =>
   const date = new Date(value)
   const valid = !isNaN(date.getTime()) && date.getTime() > Date.now() + 15_000
   return (
-    <Modal title="Schedule Message" onClose={onClose}>
+    <Modal title={tr("Schedule Message")} onClose={onClose}>
       <div className="space-y-3 p-4">
         <div className="flex flex-wrap gap-2">
           {quick.map((q) => (
             <button key={q.label} className="rounded-full bg-slate-100 px-3 py-1.5 text-sm hover:bg-slate-200 dark:bg-night-900 dark:hover:bg-night-600"
               onClick={() => onPick(q.at ? q.at() : new Date(Date.now() + q.ms!))}>
-              {q.label}
+              {tr(q.label)}
             </button>
           ))}
         </div>
-        <input type="datetime-local" className="input" value={value} min={toLocal(new Date())} aria-label="Send at"
+        <input type="datetime-local" className="input" value={value} min={toLocal(new Date())} aria-label={tr("Send at")}
           onChange={(e) => setValue(e.target.value)} />
         <button className="btn-primary w-full justify-center" disabled={!valid} onClick={() => onPick(date)}>
-          {valid ? `Send ${date.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'Pick a future time'}
+          {valid ? `Send ${date.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : tr("Pick a future time")}
         </button>
       </div>
     </Modal>

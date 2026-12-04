@@ -5,6 +5,7 @@ import { useStoriesStore } from '../../store/stories'
 import { useUiStore } from '../../store/ui'
 import { formatDuration } from '../../utils/format'
 import { CloseIcon, FlipIcon, GalleryIcon } from '../Icons'
+import { tr } from '../../i18n'
 
 const MAX_VIDEO_SECONDS = 60
 
@@ -190,18 +191,18 @@ export default function StoryCamera() {
               className={`h-full w-full object-cover ${facing === 'user' ? '[transform:scaleX(-1)]' : ''}`} />
           ) : (
             <div className="flex h-full items-center justify-center px-8 text-center text-sm text-white/70">
-              {camError || 'Opening camera…'}
+              {camError || tr("Opening camera…")}
             </div>
           )}
 
           <div className="absolute right-3 top-3 flex gap-2">
             {!draft && stream && (
-              <button aria-label="Switch camera" onClick={() => setFacing((f) => (f === 'user' ? 'environment' : 'user'))}
+              <button aria-label={tr("Switch camera")} onClick={() => setFacing((f) => (f === 'user' ? 'environment' : 'user'))}
                 className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40 hover:bg-black/60">
                 <FlipIcon width={20} height={20} />
               </button>
             )}
-            <button aria-label="Close" onClick={() => (draft ? setDraft(null) : close())}
+            <button aria-label={tr("Close")} onClick={() => (draft ? setDraft(null) : close())}
               className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40 hover:bg-black/60">
               <CloseIcon width={22} height={22} />
             </button>
@@ -215,7 +216,7 @@ export default function StoryCamera() {
 
           {!draft && stream && (
             <button
-              aria-label={mode === 'photo' ? 'Take photo' : recording ? 'Stop recording' : 'Start recording'}
+              aria-label={mode === 'photo' ? tr("Take photo") : recording ? tr("Stop recording") : tr("Start recording")}
               onClick={() => (mode === 'photo' ? takePhoto() : recording ? stopRecording() : startRecording())}
               className="absolute bottom-5 left-1/2 flex h-[74px] w-[74px] -translate-x-1/2 items-center justify-center rounded-full border-4 border-white"
             >
@@ -225,29 +226,29 @@ export default function StoryCamera() {
             </button>
           )}
           {dragging && (
-            <div className="absolute inset-0 flex items-center justify-center bg-brand-500/40 text-lg font-semibold">Drop to import</div>
+            <div className="absolute inset-0 flex items-center justify-center bg-brand-500/40 text-lg font-semibold">{tr("Drop to import")}</div>
           )}
         </div>
 
         {draft ? (
           <div className="space-y-3 px-4 pb-4">
-            <input value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={1024} placeholder="Add a caption…"
+            <input value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={1024} placeholder={tr("Add a caption…")}
               className="w-full rounded-full bg-white/10 px-4 py-2.5 outline-none placeholder:text-white/50 focus:ring-2 focus:ring-brand-500" />
             {error && <p className="text-sm text-red-400">{error}</p>}
             <div className="flex gap-2">
               <button className="flex-1 rounded-full bg-white/10 py-2.5 font-medium hover:bg-white/15" onClick={() => setDraft(null)}
                 disabled={progress !== null}>
-                Retake
+                {tr("Retake")}
               </button>
               <button className="flex-[2] rounded-full bg-brand-500 py-2.5 font-semibold hover:bg-brand-600 disabled:opacity-70"
                 onClick={() => void share()} disabled={progress !== null}>
-                {progress !== null ? `Uploading ${Math.round(progress * 100)}%` : 'Share Story'}
+                {progress !== null ? `Uploading ${Math.round(progress * 100)}%` : tr("Share Story")}
               </button>
             </div>
           </div>
         ) : (
           <div className="flex items-center justify-between px-4 pb-2">
-            <button aria-label="Choose from gallery" onClick={() => fileRef.current?.click()}
+            <button aria-label={tr("Choose from gallery")} onClick={() => fileRef.current?.click()}
               className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 hover:bg-white/15">
               <GalleryIcon width={22} height={22} />
             </button>
@@ -262,7 +263,7 @@ export default function StoryCamera() {
             <span className="w-11" />
           </div>
         )}
-        {!draft && <p className="pb-3 text-center text-xs text-white/60">{error || 'Drop media to import'}</p>}
+        {!draft && <p className="pb-3 text-center text-xs text-white/60">{error || tr("Drop media to import")}</p>}
         <input ref={fileRef} type="file" accept="image/*,video/*" hidden
           onChange={(e) => { void importFile(e.target.files?.[0]); e.target.value = '' }} />
       </div>

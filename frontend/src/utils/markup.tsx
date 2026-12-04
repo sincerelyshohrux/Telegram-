@@ -4,6 +4,7 @@
  * Plain URLs become links too.
  */
 import { useState, type ReactNode } from 'react'
+import { tr } from '../i18n'
 
 export const URL_RE = /(https?:\/\/[^\s<]+[^\s<.,:;"')\]!?])/g
 
@@ -15,7 +16,7 @@ function Spoiler({ children }: { children: ReactNode }) {
     <span
       role="button"
       tabIndex={0}
-      aria-label={shown ? undefined : 'Spoiler, click to reveal'}
+      aria-label={shown ? undefined : tr("Spoiler, click to reveal")}
       onClick={(e) => { e.stopPropagation(); setShown(true) }}
       className={shown ? 'rounded bg-black/5 dark:bg-white/10' : 'spoiler cursor-pointer rounded'}
     >

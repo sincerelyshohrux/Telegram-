@@ -9,6 +9,7 @@ import Avatar from '../Avatar'
 import { CheckIcon, FileIcon, MicIcon } from '../Icons'
 import Spinner from '../Spinner'
 import { Section, SettingsPage } from './ui'
+import { tr } from '../../i18n'
 
 type Category = 'video' | 'other' | 'image' | 'file' | 'audio' | 'voice'
 
@@ -148,10 +149,10 @@ export function StoragePage({ onBack }: { onBack: () => void }) {
 
   const list = entries ?? []
   return (
-    <SettingsPage title="Storage Usage" onBack={onBack}>
+    <SettingsPage title={tr("Storage Usage")} onBack={onBack}>
       {!supported && (
         <p className="mx-4 mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
-          The media cache needs a secure connection (HTTPS or localhost). Open Chatgram that way to keep media on this device.
+          {tr("The media cache needs a secure connection (HTTPS or localhost). Open Chatgram that way to keep media on this device.")}
         </p>
       )}
       <div className="flex flex-col items-center pt-2 text-center">
@@ -160,11 +161,11 @@ export function StoragePage({ onBack }: { onBack: () => void }) {
         ) : (
           <Donut total={shownTotal} parts={CATEGORIES.filter((c) => selected.has(c.id)).map((c) => ({ value: totals[c.id], color: c.color }))} />
         )}
-        <h3 className="mt-2 text-lg font-semibold">Storage Usage</h3>
+        <h3 className="mt-2 text-lg font-semibold">{tr("Storage Usage")}</h3>
         {estimate && (
           <>
             <p className="text-[15px] text-slate-500 dark:text-slate-400">
-              Chatgram uses {((estimate.usage / estimate.quota) * 100).toFixed(2)}% of the storage available to this browser.
+              {tr("Chatgram uses")} {((estimate.usage / estimate.quota) * 100).toFixed(2)}{tr("% of the storage available to this browser.")}
             </p>
             <div className="mt-2 h-1 w-64 overflow-hidden rounded-full bg-slate-200 dark:bg-night-600">
               <div className="h-full bg-brand-500" style={{ width: `${Math.max(1, (estimate.usage / estimate.quota) * 100)}%` }} />
@@ -193,15 +194,15 @@ export function StoragePage({ onBack }: { onBack: () => void }) {
         <div className="p-3">
           <button className="btn-primary h-12 w-full justify-center rounded-xl" disabled={busy || shownTotal === 0}
             onClick={() => void clear(list.filter((e) => selected.has(e.category)).map((e) => e.path))}>
-            {busy && <Spinner className="h-4 w-4" />} {allSelected ? 'Clear Entire Cache' : 'Clear Selected'} {formatFileSize(shownTotal)}
+            {busy && <Spinner className="h-4 w-4" />} {allSelected ? tr("Clear Entire Cache") : tr("Clear Selected")} {formatFileSize(shownTotal)}
           </button>
         </div>
       </div>
       <p className="px-4 pt-2 text-[13px] text-slate-500 dark:text-slate-400">
-        All media will stay in the Chatgram cloud and can be downloaded again if you need it.
+        {tr("All media will stay in the Chatgram cloud and can be downloaded again if you need it.")}
       </p>
 
-      <Section title="Keep media" footer="Photos, videos and other files from cloud chats that you have not accessed during this period will be removed from this device to save disk space.">
+      <Section title={tr("Keep media")} footer={tr("Photos, videos and other files from cloud chats that you have not accessed during this period will be removed from this device to save disk space.")}>
         {([
           ['private', 'Private Chats'],
           ['groups', 'Groups'],
@@ -209,11 +210,11 @@ export function StoragePage({ onBack }: { onBack: () => void }) {
           ['stories', 'Stories'],
         ] as const).map(([key, label]) => (
           <label key={key} className="flex items-center gap-3 px-4 py-3">
-            <span className="flex-1 text-[15px]">{label}</span>
+            <span className="flex-1 text-[15px]">{tr(label)}</span>
             <select value={keepMedia[key]} aria-label={`Keep media: ${label}`}
               onChange={(e) => setSetting('keepMedia', { ...keepMedia, [key]: Number(e.target.value) })}
               className="rounded-lg bg-transparent text-[15px] text-brand-500 outline-none">
-              {KEEP_OPTIONS.map((o) => <option key={o.days} value={o.days}>{o.label}</option>)}
+              {KEEP_OPTIONS.map((o) => <option key={o.days} value={o.days}>{tr(o.label)}</option>)}
             </select>
           </label>
         ))}
@@ -235,11 +236,11 @@ export function StoragePage({ onBack }: { onBack: () => void }) {
             const chat = chats.find((c) => c.id === chatId)
             return (
               <button key={chatId} className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-slate-50 dark:hover:bg-night-600/60"
-                title="Clear this chat's cache"
+                title={tr("Clear this chat's cache")}
                 onClick={() => window.confirm(`Clear cached media of ${chat?.title ?? 'this chat'}?`) &&
                   void clear(list.filter((e) => e.item?.chat_id === chatId).map((e) => e.path))}>
                 <Avatar id={chatId} name={chat?.title ?? 'Chat'} url={chat?.avatar_url} size={40} group={chat?.type === 'group'} saved={chat?.is_saved} />
-                <span className="min-w-0 flex-1 truncate font-medium">{chat?.title ?? 'Chat'}</span>
+                <span className="min-w-0 flex-1 truncate font-medium">{chat?.title ?? tr("Chat")}</span>
                 <span className="text-[15px] text-slate-500">{formatFileSize(size)}</span>
               </button>
             )
@@ -275,5 +276,5 @@ export function StoragePage({ onBack }: { onBack: () => void }) {
 }
 
 function Empty() {
-  return <p className="px-4 py-8 text-center text-sm text-slate-500">Nothing cached on this device yet.</p>
+  return <p className="px-4 py-8 text-center text-sm text-slate-500">{tr("Nothing cached on this device yet.")}</p>
 }

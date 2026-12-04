@@ -12,6 +12,7 @@ import Avatar from '../Avatar'
 import ContactModal from '../ContactModal'
 import { CloseIcon, EditIcon, PersonAddIcon, SearchIcon } from '../Icons'
 import SearchUsers from '../SearchUsers'
+import { tr } from '../../i18n'
 
 /** Telegram's Contacts tab: your saved contacts, then other people you chat with. */
 export default function ContactsPanel() {
@@ -77,17 +78,17 @@ export default function ContactsPanel() {
   return (
     <>
       <header className="relative flex h-14 shrink-0 items-center justify-center px-3">
-        <h2 className="text-[17px] font-semibold">Contacts</h2>
-        <button className="icon-btn absolute right-2 text-brand-500" aria-label="Add contact" onClick={() => setModal({})}>
+        <h2 className="text-[17px] font-semibold">{tr("Contacts")}</h2>
+        <button className="icon-btn absolute right-2 text-brand-500" aria-label={tr("Add contact")} onClick={() => setModal({})}>
           <PersonAddIcon width={22} height={22} />
         </button>
       </header>
       <div className="relative px-3 pb-2">
         <SearchIcon width={18} height={18} className="pointer-events-none absolute left-6 top-[calc(50%-4px)] -translate-y-1/2 text-slate-400" />
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by name, username or phone"
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tr("Search by name, username or phone")}
           className="w-full rounded-full bg-slate-100 py-2.5 pl-10 pr-9 text-[15px] outline-none ring-brand-500 focus:ring-2 dark:bg-night-900" />
         {query && (
-          <button className="absolute right-5 top-[calc(50%-4px)] -translate-y-1/2 text-slate-400" onClick={() => setQuery('')} aria-label="Clear">
+          <button className="absolute right-5 top-[calc(50%-4px)] -translate-y-1/2 text-slate-400" onClick={() => setQuery('')} aria-label={tr("Clear")}>
             <CloseIcon width={18} height={18} />
           </button>
         )}
@@ -101,9 +102,9 @@ export default function ContactsPanel() {
             <button className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-brand-500 hover:bg-slate-100 dark:hover:bg-night-700"
               onClick={() => setModal({})}>
               <span className="flex h-[46px] w-[46px] items-center justify-center"><PersonAddIcon width={24} height={24} /></span>
-              <span className="font-medium">Add Contact</span>
+              <span className="font-medium">{tr("Add Contact")}</span>
             </button>
-            {sortedSaved.length > 0 && <p className="section-title !pt-2">{sortedSaved.length} contacts</p>}
+            {sortedSaved.length > 0 && <p className="section-title !pt-2">{sortedSaved.length} {tr("contacts")}</p>}
             {sortedSaved.map((c) =>
               row(c.user, contactName(c), c.note || null,
                 <button className="icon-btn mr-1 h-9 w-9 opacity-0 transition group-hover:opacity-100 max-sm:opacity-60" aria-label={`Edit ${contactName(c)}`}
@@ -111,7 +112,7 @@ export default function ContactsPanel() {
                   <EditIcon width={17} height={17} />
                 </button>),
             )}
-            {others.length > 0 && <p className="section-title !pt-3">People you chat with</p>}
+            {others.length > 0 && <p className="section-title !pt-3">{tr("People you chat with")}</p>}
             {others.map((u) =>
               row(u, u.display_name, null,
                 <button className="icon-btn mr-1 h-9 w-9 text-brand-500 opacity-0 transition group-hover:opacity-100 max-sm:opacity-60" aria-label={`Add ${u.display_name} to contacts`}
@@ -121,7 +122,7 @@ export default function ContactsPanel() {
             )}
             {sortedSaved.length === 0 && others.length === 0 && (
               <p className="px-6 py-10 text-center text-sm text-slate-500 dark:text-slate-400">
-                Add a contact by phone number, or search above to find someone.
+                {tr("Add a contact by phone number, or search above to find someone.")}
               </p>
             )}
           </div>

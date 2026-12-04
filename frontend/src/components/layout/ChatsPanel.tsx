@@ -10,6 +10,7 @@ import { useNavigate } from 'react-router-dom'
 import { chatsApi } from '../../api'
 import SearchUsers from '../SearchUsers'
 import StoriesBar from '../stories/StoriesBar'
+import { tr } from '../../i18n'
 
 export default function ChatsPanel({ activeChatId, loadError }: { activeChatId: number | null; loadError: string }) {
   const connection = useUiStore((s) => s.connection)
@@ -68,7 +69,7 @@ export default function ChatsPanel({ activeChatId, loadError }: { activeChatId: 
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center justify-between">
-          <span className="font-semibold">Archived Chats</span>
+          <span className="font-semibold">{tr("Archived Chats")}</span>
           {archived.some((c) => c.unread_count > 0) && (
             <span className="rounded-full bg-slate-400 px-1.5 text-xs font-semibold text-white">
               {archived.filter((c) => c.unread_count > 0).length}
@@ -86,32 +87,32 @@ export default function ChatsPanel({ activeChatId, loadError }: { activeChatId: 
     <>
       <header className="relative flex h-14 shrink-0 items-center justify-center px-3">
         {archiveOpen && (
-          <button className="icon-btn absolute left-2 text-brand-500" aria-label="Back to chats" onClick={() => setArchiveOpen(false)}>
+          <button className="icon-btn absolute left-2 text-brand-500" aria-label={tr("Back to chats")} onClick={() => setArchiveOpen(false)}>
             <BackIcon width={22} height={22} />
           </button>
         )}
         <h2 className="text-[17px] font-semibold">
-          {archiveOpen ? 'Archive' : <>
-          {connection === 'online' ? 'Chats' : connection === 'connecting' ? 'Connecting…' : 'Waiting for network…'}
+          {archiveOpen ? tr("Archive") : <>
+          {connection === 'online' ? tr("Chats") : connection === 'connecting' ? tr("Connecting…") : tr("Waiting for network…")}
           </>}
         </h2>
         <div className="absolute right-2" ref={menuRef}>
-          <button className="icon-btn text-brand-500 dark:text-brand-400" onClick={() => setMenuOpen((v) => !v)} aria-label="New chat">
+          <button className="icon-btn text-brand-500 dark:text-brand-400" onClick={() => setMenuOpen((v) => !v)} aria-label={tr("New chat")}>
             <ComposeIcon width={22} height={22} />
           </button>
           {menuOpen && (
             <div className="absolute right-0 top-11 z-30 w-52 overflow-hidden rounded-xl bg-white py-1 shadow-xl ring-1 ring-black/5 dark:bg-night-700">
               <button className="menu-item" onClick={() => { setMenuOpen(false); setGroupOpen(true) }}>
-                <UsersIcon width={20} height={20} className="text-slate-500" /> New Group
+                <UsersIcon width={20} height={20} className="text-slate-500" /> {tr("New Group")}
               </button>
               <button className="menu-item" onClick={() => { setMenuOpen(false); setChannelOpen(true) }}>
-                <MegaphoneIcon width={20} height={20} className="text-slate-500" /> New Channel
+                <MegaphoneIcon width={20} height={20} className="text-slate-500" /> {tr("New Channel")}
               </button>
               <button className="menu-item" onClick={() => { setMenuOpen(false); setLeftTab('contacts') }}>
-                <ChatBubbleIcon width={20} height={20} className="text-slate-500" /> New Message
+                <ChatBubbleIcon width={20} height={20} className="text-slate-500" /> {tr("New Message")}
               </button>
               <button className="menu-item" onClick={() => void openSaved()}>
-                <BookmarkIcon width={20} height={20} className="text-slate-500" /> Saved Messages
+                <BookmarkIcon width={20} height={20} className="text-slate-500" /> {tr("Saved Messages")}
               </button>
             </div>
           )}
@@ -125,12 +126,12 @@ export default function ChatsPanel({ activeChatId, loadError }: { activeChatId: 
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
-          placeholder={`Search (${isMac ? '⌘' : 'Ctrl+'}K)`}
+          placeholder={`${tr('Search')} (${isMac ? '⌘' : 'Ctrl+'}K)`}
           className="w-full rounded-full bg-slate-100 py-2.5 pl-10 pr-9 text-[15px] outline-none ring-brand-500 transition focus:ring-2 dark:bg-night-900"
         />
         {searching && (
           <button className="absolute right-5 top-[calc(50%-4px)] -translate-y-1/2 text-slate-400 hover:text-slate-600"
-            onClick={() => setQuery('')} aria-label="Clear search">
+            onClick={() => setQuery('')} aria-label={tr("Clear search")}>
             <CloseIcon width={18} height={18} />
           </button>
         )}

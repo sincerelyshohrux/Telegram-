@@ -27,6 +27,7 @@ import { NAME_COLORS } from '../utils/theme'
 import StickerSetModal from './StickerSetModal'
 import ForwardModal from './ForwardModal'
 import Spinner from './Spinner'
+import { tr } from '../i18n'
 
 const NEAR_BOTTOM_PX = 150
 const GROUP_GAP_MS = 5 * 60 * 1000
@@ -430,8 +431,8 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
   if (notFound) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-3">
-        <span className="rounded-full bg-black/25 px-4 py-1.5 text-sm text-white">Chat not found</span>
-        <button className="btn-primary" onClick={() => navigate('/')}>Back to chats</button>
+        <span className="rounded-full bg-black/25 px-4 py-1.5 text-sm text-white">{tr("Chat not found")}</span>
+        <button className="btn-primary" onClick={() => navigate('/')}>{tr("Back to chats")}</button>
       </div>
     )
   }
@@ -454,21 +455,21 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
   if (typing.length > 0) {
     status = isGroup
       ? typing.length === 1
-        ? `${typing[0]} is typing…`
-        : `${typing.length} people are typing…`
-      : 'typing…'
+        ? tr('{name} is typing…', { name: typing[0] })
+        : tr('{n} people are typing…', { n: typing.length })
+      : tr('typing…')
     statusAccent = true
   } else if (isChannel) {
-    status = `${chat.members_count} subscriber${chat.members_count === 1 ? '' : 's'}`
+    status = chat.members_count === 1 ? tr('1 subscriber') : tr('{n} subscribers', { n: chat.members_count })
   } else if (isGroup) {
-    status = `${chat.members.length} member${chat.members.length === 1 ? '' : 's'}${onlineCount ? `, ${onlineCount} online` : ''}`
+    status = (chat.members.length === 1 ? tr('1 member') : tr('{n} members', { n: chat.members.length })) + (onlineCount ? tr(', {n} online', { n: onlineCount }) : '')
   } else if (chat.is_saved) {
-    status = 'your cloud notes'
+    status = tr('your cloud notes')
   } else if (chat.peer?.is_bot) {
-    status = 'bot'
+    status = tr('bot')
   } else if (chat.peer) {
     const online = peerPresence?.is_online ?? chat.peer.is_online
-    status = online ? 'online' : formatLastSeen(peerPresence?.last_seen_at ?? chat.peer.last_seen_at)
+    status = online ? tr('online') : formatLastSeen(peerPresence?.last_seen_at ?? chat.peer.last_seen_at)
     statusAccent = online
   } else {
     status = ''
@@ -509,25 +510,25 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
       {selected && (
         <div className="absolute inset-x-0 top-0 z-20 flex items-center gap-2 p-2 sm:p-3" data-testid="selection-bar">
           <div className="flex flex-1 items-center gap-1 rounded-full border border-slate-200/80 bg-white/95 p-1 shadow-sm backdrop-blur dark:border-night-600 dark:bg-night-800/95">
-            <button className="icon-btn h-9 w-9" onClick={() => setSelected(null)} aria-label="Cancel selection"><CloseIcon width={20} height={20} /></button>
-            <span className="flex-1 px-1 font-semibold">{selected.size} selected</span>
-            <button className="rounded-full px-3 py-1.5 text-sm font-semibold text-brand-500 hover:bg-brand-500/10" onClick={() => void copySelected()}>Copy</button>
+            <button className="icon-btn h-9 w-9" onClick={() => setSelected(null)} aria-label={tr("Cancel selection")}><CloseIcon width={20} height={20} /></button>
+            <span className="flex-1 px-1 font-semibold">{selected.size} {tr("selected")}</span>
+            <button className="rounded-full px-3 py-1.5 text-sm font-semibold text-brand-500 hover:bg-brand-500/10" onClick={() => void copySelected()}>{tr("Copy")}</button>
             <button className="rounded-full px-3 py-1.5 text-sm font-semibold text-brand-500 hover:bg-brand-500/10"
-              onClick={() => { setForwarding([...selected].sort((a, b) => a - b)); setSelected(null) }}>Forward</button>
-            <button className="rounded-full px-3 py-1.5 text-sm font-semibold text-red-500 hover:bg-red-500/10" onClick={() => void deleteSelected()}>Delete</button>
+              onClick={() => { setForwarding([...selected].sort((a, b) => a - b)); setSelected(null) }}>{tr("Forward")}</button>
+            <button className="rounded-full px-3 py-1.5 text-sm font-semibold text-red-500 hover:bg-red-500/10" onClick={() => void deleteSelected()}>{tr("Delete")}</button>
           </div>
         </div>
       )}
       {/* Header: floating pills over the wallpaper, like Telegram Desktop */}
       <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center gap-2 p-2 sm:p-3">
         <div className="pointer-events-auto flex min-w-0 flex-1 items-center gap-1 rounded-full border border-slate-200/80 bg-white/90 py-1 pl-1 pr-3 shadow-sm backdrop-blur dark:border-night-600 dark:bg-night-800/90 sm:max-w-md sm:flex-none">
-          <button className="icon-btn h-9 w-9 md:hidden" onClick={() => navigate('/')} aria-label="Back">
+          <button className="icon-btn h-9 w-9 md:hidden" onClick={() => navigate('/')} aria-label={tr("Back")}>
             <BackIcon width={20} height={20} />
           </button>
           {searchOpen ? (
             <div className="relative flex-1 sm:w-80">
               <SearchIcon width={18} height={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input autoFocus value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search messages"
+              <input autoFocus value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder={tr("Search messages")}
                 onKeyDown={(e) => e.key === 'Escape' && closeSearch()}
                 className="w-full rounded-full bg-transparent py-2 pl-10 pr-3 outline-none" />
             </div>
@@ -546,29 +547,29 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
         <div className="pointer-events-auto flex items-center rounded-full border border-slate-200/80 bg-white/90 p-1 shadow-sm backdrop-blur dark:border-night-600 dark:bg-night-800/90">
           {canCall && !searchOpen && (
             <>
-              <button className="icon-btn h-10 w-10" aria-label="Voice call" title="Call"
+              <button className="icon-btn h-10 w-10" aria-label={tr("Voice call")} title={tr("Call")}
                 onClick={() => void startCall(chat.id, { ...chat.peer!, display_name: chat.title }, false)}>
                 <PhoneIcon width={20} height={20} />
               </button>
-              <button className="icon-btn h-10 w-10" aria-label="Video call" title="Video call"
+              <button className="icon-btn h-10 w-10" aria-label={tr("Video call")} title={tr("Video call")}
                 onClick={() => void startCall(chat.id, { ...chat.peer!, display_name: chat.title }, true)}>
                 <VideoIcon width={21} height={21} />
               </button>
             </>
           )}
           <button className="icon-btn h-10 w-10" onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
-            aria-label={searchOpen ? 'Close search' : 'Search in chat'}>
+            aria-label={searchOpen ? tr("Close search") : tr("Search in chat")}>
             {searchOpen ? <CloseIcon width={20} height={20} /> : <SearchIcon width={20} height={20} />}
           </button>
           {canGroupCall && !searchOpen && (
-            <button className="icon-btn h-10 w-10" aria-label={gcRoom?.active ? 'Join group call' : 'Start group call'}
-              title={gcRoom?.active ? 'Join voice chat' : 'Start voice chat'} onClick={() => void joinGroupCall(chat.id, false)}>
+            <button className="icon-btn h-10 w-10" aria-label={gcRoom?.active ? tr("Join group call") : tr("Start group call")}
+              title={gcRoom?.active ? tr("Join voice chat") : tr("Start voice chat")} onClick={() => void joinGroupCall(chat.id, false)}>
               <PhoneIcon width={20} height={20} />
             </button>
           )}
           {!searchOpen && !chat.is_saved && (
             <div className="relative">
-              <button className="icon-btn h-10 w-10" aria-label="More actions" onClick={(e) => { e.stopPropagation(); setMenuOpen((v) => !v) }}>
+              <button className="icon-btn h-10 w-10" aria-label={tr("More actions")} onClick={(e) => { e.stopPropagation(); setMenuOpen((v) => !v) }}>
                 <MoreVerticalIcon width={20} height={20} />
               </button>
               {menuOpen && (
@@ -586,7 +587,7 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
         <div className="absolute inset-x-0 top-[60px] z-[11] flex justify-center">
           <button onClick={() => void joinGroupCall(chat.id, false)} data-testid="gc-join-bar"
             className="flex items-center gap-2 rounded-full bg-emerald-500 px-4 py-1.5 text-sm font-semibold text-white shadow-md hover:bg-emerald-600">
-            🎙 Voice chat · {gcRoom.participants.length} {gcRoom.participants.length === 1 ? 'participant' : 'participants'} · Join
+            {tr("🎙 Voice chat ·")} {gcRoom.participants.length} {gcRoom.participants.length === 1 ? 'participant' : 'participants'} {tr("· Join")}
           </button>
         </div>
       )}
@@ -600,11 +601,11 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
           <div className="flex items-center gap-2 rounded-2xl border border-slate-200/80 bg-white/95 py-1.5 pl-3 pr-1 shadow-sm backdrop-blur dark:border-night-600 dark:bg-night-800/95">
             <PinIcon width={18} height={18} className="shrink-0 text-brand-500" />
             <button className="min-w-0 flex-1 border-l-2 border-brand-500 pl-2 text-left" onClick={() => void jumpTo(pinned.id)}>
-              <span className="block text-[13px] font-medium text-brand-500">Pinned message</span>
+              <span className="block text-[13px] font-medium text-brand-500">{tr("Pinned message")}</span>
               <span className="block truncate text-sm">{messagePreview(pinned)}</span>
             </button>
             {canPin && (
-              <button className="icon-btn h-8 w-8" aria-label="Unpin message"
+              <button className="icon-btn h-8 w-8" aria-label={tr("Unpin message")}
                 onClick={() => void pin({ id: pinned.id, chat_id: chat.id } as Message, false)}>
                 <CloseIcon width={16} height={16} />
               </button>
@@ -617,7 +618,7 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
       {searchOpen && searchQuery.trim() && (
         <div className="scroll-thin absolute left-2 right-2 top-[68px] z-20 max-h-[50%] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-night-600 dark:bg-night-800 sm:left-3 sm:right-auto sm:w-[28rem]">
           {searching && <div className="flex justify-center py-4"><Spinner className="h-5 w-5 text-brand-500" /></div>}
-          {!searching && searchResults?.length === 0 && <p className="px-4 py-4 text-sm text-slate-500">No messages found</p>}
+          {!searching && searchResults?.length === 0 && <p className="px-4 py-4 text-sm text-slate-500">{tr("No messages found")}</p>}
           {!searching &&
             searchResults?.map((m) => (
               <button key={m.id} className="flex w-full items-center gap-3 px-4 py-2 text-left hover:bg-slate-100 dark:hover:bg-night-700"
@@ -625,7 +626,7 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
                 <Avatar id={m.sender?.id ?? 0} name={m.sender?.display_name ?? '?'} url={m.sender?.avatar_url} size={38} />
                 <div className="min-w-0 flex-1">
                   <div className="flex justify-between gap-2">
-                    <span className="truncate font-medium">{m.sender?.display_name ?? 'Deleted account'}</span>
+                    <span className="truncate font-medium">{m.sender?.display_name ?? tr("Deleted account")}</span>
                     <span className="shrink-0 text-xs text-slate-400">
                       {formatDateSeparator(m.created_at)} {formatTime(m.created_at)}
                     </span>
@@ -654,10 +655,10 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
           {state.loaded && items.length === 0 && isBotChat && (
             <div className="flex justify-center py-16" data-testid="bot-intro">
               <div className="max-w-sm rounded-2xl bg-white/95 px-5 py-4 text-[15px] shadow-sm dark:bg-night-800/95">
-                <p className="mb-1 font-semibold">What can this bot do?</p>
+                <p className="mb-1 font-semibold">{tr("What can this bot do?")}</p>
                 {botInfo === null ? <Spinner className="h-4 w-4 text-brand-500" /> : (
                   <p className="whitespace-pre-wrap text-slate-600 dark:text-slate-300">
-                    {botInfo.description || botInfo.about || 'This bot has no description yet. Press Start to talk to it.'}
+                    {botInfo.description || botInfo.about || tr("This bot has no description yet. Press Start to talk to it.")}
                   </p>
                 )}
               </div>
@@ -666,7 +667,7 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
           {state.loaded && items.length === 0 && !isBotChat && (
             <div className="flex justify-center py-16">
               <span className="rounded-2xl bg-black/25 px-5 py-3 text-center text-sm text-white">
-                No messages here yet.<br />Say hi! 👋
+                {tr("No messages here yet.")}<br />{tr("Say hi! 👋")}
               </span>
             </div>
           )}
@@ -747,7 +748,7 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
         <button
           className="absolute bottom-24 right-4 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate-600 shadow-lg dark:bg-night-700 dark:text-slate-300"
           onClick={() => scrollToBottom(true)}
-          aria-label="Scroll to bottom"
+          aria-label={tr("Scroll to bottom")}
         >
           <ChevronDownIcon />
           {chat.unread_count > 0 && (
@@ -761,7 +762,7 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
         <div className="relative z-10 flex justify-center pb-1">
           <button onClick={() => setScheduledOpen(true)}
             className="flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-sm font-medium text-brand-500 shadow-sm dark:bg-night-800/90">
-            <ClockIcon width={15} height={15} /> {scheduledCount} scheduled {scheduledCount === 1 ? 'message' : 'messages'}
+            <ClockIcon width={15} height={15} /> {scheduledCount} {tr("scheduled")} {scheduledCount === 1 ? 'message' : 'messages'}
           </button>
         </div>
       )}
@@ -770,25 +771,25 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
         <div className="relative z-10 flex justify-center p-3">
           <button onClick={() => void blocksApi.unblock(chat.peer!.id)}
             className="rounded-full bg-white/95 px-6 py-2.5 font-semibold text-red-500 shadow-sm hover:bg-white dark:bg-night-800/95">
-            Unblock {chat.title}
+            {tr("Unblock")} {chat.title}
           </button>
         </div>
       ) : topicClosed ? (
         <div className="relative z-10 flex justify-center p-3">
-          <span className="rounded-full bg-white/95 px-6 py-2.5 font-medium text-slate-500 shadow-sm dark:bg-night-800/95">🔒 This topic is closed</span>
+          <span className="rounded-full bg-white/95 px-6 py-2.5 font-medium text-slate-500 shadow-sm dark:bg-night-800/95">{tr("🔒 This topic is closed")}</span>
         </div>
       ) : isBotChat && state.loaded && state.items.length === 0 ? (
         <div className="relative z-10 flex justify-center p-3">
           <button onClick={() => void startBot()} disabled={starting}
             className="w-full max-w-md rounded-2xl bg-white/95 px-6 py-3 font-semibold uppercase tracking-wide text-brand-500 shadow-sm hover:bg-white dark:bg-night-800/95">
-            {starting ? <Spinner className="mx-auto h-5 w-5" /> : 'Start'}
+            {starting ? <Spinner className="mx-auto h-5 w-5" /> : tr("Start")}
           </button>
         </div>
       ) : !canPost ? (
         <div className="relative z-10 flex justify-center p-3">
           <button onClick={() => setModal({ kind: 'group' })}
             className="rounded-full bg-white/95 px-6 py-2.5 font-semibold text-brand-500 shadow-sm hover:bg-white dark:bg-night-800/95">
-            📢 Channel info
+            {tr("📢 Channel info")}
           </button>
         </div>
       ) : (
@@ -808,13 +809,13 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
 
       {dragOver && (
         <div className="pointer-events-none absolute inset-3 z-30 flex items-center justify-center rounded-2xl border-4 border-dashed border-brand-500 bg-white/80 text-lg font-semibold text-brand-500 dark:bg-night-800/80">
-          Drop file to send
+          {tr("Drop file to send")}
         </div>
       )}
 
       {imageUrl && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4" onClick={() => setImageUrl(null)}>
-          <button className="absolute right-4 top-4 text-white" aria-label="Close"><CloseIcon width={28} height={28} /></button>
+          <button className="absolute right-4 top-4 text-white" aria-label={tr("Close")}><CloseIcon width={28} height={28} /></button>
           <img src={imageUrl} alt="" className="max-h-full max-w-full rounded-lg object-contain" onClick={(e) => e.stopPropagation()} />
         </div>
       )}
@@ -823,7 +824,7 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
       {stickerId !== null && <StickerSetModal stickerId={stickerId} onClose={() => setStickerId(null)} />}
       {modal?.kind === 'user' && <ProfileModal userId={modal.id} onClose={() => setModal(null)} />}
       {modal?.kind === 'group' && <GroupInfoModal chat={chat} onClose={() => setModal(null)} onSearch={() => setSearchOpen(true)} />}
-      {reporting && <ReportModal chatId={chat.id} messageIds={albumIds(reporting)} what="message" onClose={() => setReporting(null)} />}
+      {reporting && <ReportModal chatId={chat.id} messageIds={albumIds(reporting)} what={tr("message")} onClose={() => setReporting(null)} />}
     </div>
   )
 }

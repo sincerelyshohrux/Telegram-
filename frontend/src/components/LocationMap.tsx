@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { messagesApi } from '../api'
 import type { Message, MessageLocation } from '../types'
 import { stopLiveLocation } from '../utils/liveLocation'
+import { tr } from '../i18n'
 
 const TILE = 256
 
@@ -35,7 +36,7 @@ export function MapPreview({ lat, lng, zoom = 15, width = 280, height = 160, hea
       {tiles}
       <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-full text-3xl drop-shadow" aria-hidden
         style={heading != null ? { transform: `translate(-50%,-100%) rotate(${heading}deg)` } : undefined}>📍</span>
-      <span className="absolute bottom-0 right-0 bg-white/80 px-1 text-[9px] text-slate-600">© OpenStreetMap</span>
+      <span className="absolute bottom-0 right-0 bg-white/80 px-1 text-[9px] text-slate-600">{tr("© OpenStreetMap")}</span>
     </div>
   )
 }
@@ -66,14 +67,14 @@ export default function LocationBubble({ message, mine }: { message: Message; mi
   const href = `https://www.openstreetmap.org/?mlat=${loc.lat}&mlon=${loc.lng}#map=16/${loc.lat}/${loc.lng}`
   return (
     <div className="-mx-3 -mt-1 mb-1 overflow-hidden rounded-t-xl" data-testid="location">
-      <a href={href} target="_blank" rel="noopener noreferrer" title="Open in OpenStreetMap">
+      <a href={href} target="_blank" rel="noopener noreferrer" title={tr("Open in OpenStreetMap")}>
         <MapPreview lat={loc.lat} lng={loc.lng} heading={live ? loc.heading : undefined} />
       </a>
       <div className="px-3 pt-1.5">
         {loc.live_until ? (
           <div className="flex items-center gap-2">
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold">{live ? 'Live location' : 'Location sharing ended'}</p>
+              <p className="text-sm font-semibold">{live ? tr("Live location") : tr("Location sharing ended")}</p>
               <p className="text-xs opacity-70">{live ? `updated ${ago(loc.updated_at)} · ${left(loc.live_until)}` : `last updated ${ago(loc.updated_at)}`}</p>
             </div>
             {live && mine && (
@@ -81,11 +82,11 @@ export default function LocationBubble({ message, mine }: { message: Message; mi
                 onClick={() => {
                   stopLiveLocation(message.id)
                   void messagesApi.stopLocation(message.id).catch(() => undefined)
-                }}>Stop sharing</button>
+                }}>{tr("Stop sharing")}</button>
             )}
           </div>
         ) : (
-          <p className="text-sm font-medium">📍 Location</p>
+          <p className="text-sm font-medium">{tr("📍 Location")}</p>
         )}
       </div>
     </div>

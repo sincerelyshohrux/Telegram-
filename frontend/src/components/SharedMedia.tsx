@@ -7,6 +7,7 @@ import { formatChatListTime, formatDuration, formatFileSize } from '../utils/for
 import { firstUrl } from '../utils/markup'
 import { FileIcon, LinkIcon, MicIcon, PlayIcon } from './Icons'
 import Spinner from './Spinner'
+import { tr } from '../i18n'
 
 type Kind = 'media' | 'files' | 'links' | 'voice' | 'music'
 const TABS: { id: Kind; label: string }[] = [
@@ -56,13 +57,13 @@ export default function SharedMedia({ chatId, onNavigate }: { chatId: number; on
         {TABS.map((t) => (
           <button key={t.id} onClick={() => setKind(t.id)}
             className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-medium ${kind === t.id ? 'bg-brand-500/10 text-brand-500' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-night-700'}`}>
-            {t.label}
+            {tr(t.label)}
           </button>
         ))}
       </div>
       <div className="max-h-80 overflow-y-auto p-2">
         {items === null && <div className="flex justify-center py-6"><Spinner className="h-5 w-5 text-brand-500" /></div>}
-        {items?.length === 0 && <p className="py-6 text-center text-sm text-slate-500">Nothing here yet</p>}
+        {items?.length === 0 && <p className="py-6 text-center text-sm text-slate-500">{tr("Nothing here yet")}</p>}
         {kind === 'media' && items && items.length > 0 && (
           <div className="grid grid-cols-3 gap-1">
             {items.map((m) => (
@@ -97,7 +98,7 @@ export default function SharedMedia({ chatId, onNavigate }: { chatId: number; on
             </button>
           )
         })}
-        {hasMore && <button className="w-full py-2 text-sm font-medium text-brand-500" onClick={() => void more()}>Show more</button>}
+        {hasMore && <button className="w-full py-2 text-sm font-medium text-brand-500" onClick={() => void more()}>{tr("Show more")}</button>}
       </div>
     </div>
   )

@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { BackIcon, CloseIcon } from './Icons'
+import { tr } from '../i18n'
 
 interface Props {
   title: string
@@ -36,13 +37,13 @@ export default function Modal({ title, onClose, children, footer, width = 'max-w
       >
         <div className="flex items-center gap-1 border-b border-slate-200 px-4 py-3 dark:border-night-700">
           {onBack && (
-            <button className="icon-btn -ml-2 h-9 w-9" onClick={onBack} aria-label="Back">
+            <button className="icon-btn -ml-2 h-9 w-9" onClick={onBack} aria-label={tr("Back")}>
               <BackIcon width={20} height={20} />
             </button>
           )}
-          <h2 className="min-w-0 flex-1 truncate text-lg font-semibold">{title}</h2>
+          <h2 className="min-w-0 flex-1 truncate text-lg font-semibold">{tr(title)}</h2>
           {action}
-          <button className="icon-btn h-9 w-9" onClick={onClose} aria-label="Close">
+          <button className="icon-btn h-9 w-9" onClick={onClose} aria-label={tr("Close")}>
             <CloseIcon width={20} height={20} />
           </button>
         </div>

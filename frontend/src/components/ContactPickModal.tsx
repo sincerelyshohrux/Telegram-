@@ -5,6 +5,7 @@ import type { Message, User } from '../types'
 import Modal from './Modal'
 import Spinner from './Spinner'
 import UserPicker from './UserPicker'
+import { tr } from '../i18n'
 
 /** Share one or more contacts as contact cards. */
 export default function ContactPickModal({ chatId, onSent, onClose }: {
@@ -28,17 +29,17 @@ export default function ContactPickModal({ chatId, onSent, onClose }: {
     }
   }
   return (
-    <Modal title="Share contact" onClose={onClose}
+    <Modal title={tr("Share contact")} onClose={onClose}
       footer={
         <div className="flex justify-end gap-2">
           {error && <p className="mr-auto self-center text-sm text-red-500">{error}</p>}
           <button className="btn-primary" disabled={busy || !picked.length} onClick={() => void send()}>
-            {busy && <Spinner className="h-4 w-4" />} Send{picked.length > 1 ? ` ${picked.length}` : ''}
+            {busy && <Spinner className="h-4 w-4" />} {tr("Send")}{picked.length > 1 ? ` ${picked.length}` : ''}
           </button>
         </div>
       }>
       <UserPicker selected={picked} onChange={setPicked} />
-      <p className="px-5 pb-3 text-[13px] text-slate-500">The card shows their name and username, never their phone number.</p>
+      <p className="px-5 pb-3 text-[13px] text-slate-500">{tr("The card shows their name and username, never their phone number.")}</p>
     </Modal>
   )
 }

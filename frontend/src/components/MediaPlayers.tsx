@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { formatDuration } from '../utils/format'
 import { PauseIcon, PlayIcon } from './Icons'
+import { tr } from '../i18n'
 
 // Only one voice/audio message plays at a time
 let current: HTMLAudioElement | null = null
@@ -74,12 +75,12 @@ export function VoicePlayer({ url, duration, seed, mine }: { url: string; durati
       <button
         onClick={toggle}
         className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white ${mine ? 'bg-emerald-600 dark:bg-sky-500' : 'bg-brand-500'}`}
-        aria-label={playing ? 'Pause voice message' : 'Play voice message'}
+        aria-label={playing ? tr("Pause voice message") : tr("Play voice message")}
       >
         {playing ? <PauseIcon width={20} height={20} /> : <PlayIcon width={20} height={20} className="ml-0.5" />}
       </button>
       <div className="min-w-0 flex-1">
-        <div className="flex h-7 cursor-pointer items-center gap-[2px]" onClick={seek} role="slider" aria-label="Seek" aria-valuenow={Math.round(progress * 100)}>
+        <div className="flex h-7 cursor-pointer items-center gap-[2px]" onClick={seek} role="slider" aria-label={tr("Seek")} aria-valuenow={Math.round(progress * 100)}>
           {bars.map((h, i) => (
             <span key={i} className={`w-[3px] rounded-full ${i / bars.length < progress ? played : rest}`} style={{ height: `${h * 100}%` }} />
           ))}
@@ -95,7 +96,7 @@ export function VoicePlayer({ url, duration, seed, mine }: { url: string; durati
 export function AudioPlayer({ url, name }: { url: string; name: string | null }) {
   return (
     <div className="w-[260px] max-w-full py-1">
-      <p className="mb-1 truncate text-sm font-medium">🎵 {name || 'Audio'}</p>
+      <p className="mb-1 truncate text-sm font-medium">🎵 {name || tr("Audio")}</p>
       <audio src={url} controls preload="metadata" className="w-full" />
     </div>
   )

@@ -10,6 +10,7 @@ import type { StoryViewer as Viewer } from '../../types'
 import { formatAgo, formatTime } from '../../utils/format'
 import Avatar from '../Avatar'
 import { BackIcon, ChevronRightIcon, CloseIcon, EyeIcon, SendIcon, TrashIcon } from '../Icons'
+import { tr } from '../../i18n'
 
 const IMAGE_MS = 6000
 const STORY_REACTIONS = ['❤️', '🔥', '😂', '😮', '😢', '👏']
@@ -155,14 +156,14 @@ export default function StoryViewer() {
 
   return (
     <div className="fixed inset-0 z-[56] flex items-center justify-center bg-black/95" data-testid="story-viewer">
-      <button aria-label="Close stories" onClick={close} className="absolute right-4 top-4 z-20 text-white/80 hover:text-white">
+      <button aria-label={tr("Close stories")} onClick={close} className="absolute right-4 top-4 z-20 text-white/80 hover:text-white">
         <CloseIcon width={28} height={28} />
       </button>
-      <button aria-label="Previous story" onClick={() => go(-1)}
+      <button aria-label={tr("Previous story")} onClick={() => go(-1)}
         className="absolute left-[calc(50%-290px)] top-1/2 z-20 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 md:flex">
         <BackIcon width={24} height={24} />
       </button>
-      <button aria-label="Next story" onClick={() => go(1)}
+      <button aria-label={tr("Next story")} onClick={() => go(1)}
         className="absolute right-[calc(50%-290px)] top-1/2 z-20 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 md:flex">
         <ChevronRightIcon width={24} height={24} />
       </button>
@@ -182,13 +183,13 @@ export default function StoryViewer() {
           <button className="flex min-w-0 items-center gap-3 text-left" onClick={() => !own && void openChat()}>
             <Avatar id={group.user.id} name={group.user.display_name} url={group.user.avatar_url} size={38} />
             <div className="min-w-0">
-              <p className="truncate font-semibold">{own ? 'My Story' : group.user.display_name}</p>
+              <p className="truncate font-semibold">{own ? tr("My Story") : group.user.display_name}</p>
               <p className="text-xs text-white/70" title={formatTime(story.created_at)}>{formatAgo(story.created_at)}</p>
             </div>
           </button>
           <div className="flex-1" />
           {own && (
-            <button aria-label="Delete story" onClick={() => void remove()} className="rounded-full p-2 hover:bg-white/10">
+            <button aria-label={tr("Delete story")} onClick={() => void remove()} className="rounded-full p-2 hover:bg-white/10">
               <TrashIcon width={20} height={20} />
             </button>
           )}
@@ -239,7 +240,7 @@ export default function StoryViewer() {
               </div>
             )}
             <div className="flex items-center gap-2">
-              <input value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Reply privately…"
+              <input value={reply} onChange={(e) => setReply(e.target.value)} placeholder={tr("Reply privately…")}
                 onFocus={() => setReplyFocused(true)} onBlur={() => setReplyFocused(false)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') void sendReply()
@@ -247,7 +248,7 @@ export default function StoryViewer() {
                 }}
                 className="flex-1 rounded-full border border-white/30 bg-transparent px-4 py-2.5 outline-none placeholder:text-white/60 focus:border-white" />
               {reply.trim() && (
-                <button aria-label="Send reply" onMouseDown={(e) => e.preventDefault()} onClick={() => void sendReply()}
+                <button aria-label={tr("Send reply")} onMouseDown={(e) => e.preventDefault()} onClick={() => void sendReply()}
                   className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-500">
                   <SendIcon width={20} height={20} />
                 </button>
@@ -259,12 +260,12 @@ export default function StoryViewer() {
         {viewers !== null && (
           <div className="absolute inset-x-0 bottom-0 z-20 max-h-[60%] overflow-y-auto rounded-t-2xl bg-night-800 p-3 shadow-2xl">
             <div className="mb-2 flex items-center justify-between px-1">
-              <p className="font-semibold">Viewers</p>
-              <button aria-label="Close viewers" onClick={() => setViewers(null)} className="text-white/70 hover:text-white">
+              <p className="font-semibold">{tr("Viewers")}</p>
+              <button aria-label={tr("Close viewers")} onClick={() => setViewers(null)} className="text-white/70 hover:text-white">
                 <CloseIcon width={20} height={20} />
               </button>
             </div>
-            {viewers.length === 0 && <p className="px-1 py-6 text-center text-sm text-white/60">No views yet</p>}
+            {viewers.length === 0 && <p className="px-1 py-6 text-center text-sm text-white/60">{tr("No views yet")}</p>}
             {viewers.map((v) => (
               <div key={v.user.id} className="flex items-center gap-3 rounded-xl px-1 py-1.5">
                 <Avatar id={v.user.id} name={v.user.display_name} url={v.user.avatar_url} size={40} />

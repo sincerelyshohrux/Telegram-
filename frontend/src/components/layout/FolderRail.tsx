@@ -2,6 +2,7 @@ import { useChatsStore } from '../../store/chats'
 import { chatInFolder, useFoldersStore } from '../../store/folders'
 import { useUiStore } from '../../store/ui'
 import { ChatsIcon, FolderFilledIcon, SlidersIcon } from '../Icons'
+import { tr } from '../../i18n'
 
 function Badge({ count }: { count: number }) {
   if (!count) return null
@@ -19,7 +20,7 @@ export default function FolderRail() {
   const { activeFolder, setActiveFolder, setLeftTab, openSettings } = useUiStore()
 
   const items = [
-    { id: null as number | null, name: 'All Chats', icon: <ChatsIcon width={30} height={30} />, unread: chats.filter((c) => c.unread_count > 0 && !c.archived).length },
+    { id: null as number | null, name: tr('All Chats'), icon: <ChatsIcon width={30} height={30} />, unread: chats.filter((c) => c.unread_count > 0 && !c.archived).length },
     ...folders.map((f) => ({
       id: f.id as number | null,
       name: f.name,
@@ -56,7 +57,7 @@ export default function FolderRail() {
           )
         })}
       </div>
-      <button className="icon-btn mt-2" onClick={() => openSettings('folders')} aria-label="Edit folders" title="Chat folders">
+      <button className="icon-btn mt-2" onClick={() => openSettings('folders')} aria-label={tr("Edit folders")} title={tr("Chat folders")}>
         <SlidersIcon width={24} height={24} />
       </button>
     </nav>

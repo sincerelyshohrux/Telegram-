@@ -8,6 +8,7 @@ import { formatChatListTime, formatLastSeen, messagePreview } from '../utils/for
 import { useUiStore } from '../store/ui'
 import Avatar from './Avatar'
 import Spinner from './Spinner'
+import { tr } from '../i18n'
 
 interface Props {
   query: string
@@ -78,7 +79,7 @@ export default function SearchUsers({ query, onDone }: Props) {
     <div className="px-2 pb-2">
       {matchingGroups.length > 0 && (
         <>
-          <p className="px-3 pb-1 pt-2 text-sm font-medium text-slate-500 dark:text-slate-400">Your chats</p>
+          <p className="px-3 pb-1 pt-2 text-sm font-medium text-slate-500 dark:text-slate-400">{tr("Your chats")}</p>
           {matchingGroups.map((c) => (
             <button key={c.id} className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left hover:bg-slate-100 dark:hover:bg-night-700"
               onClick={() => { onDone(); navigate(`/c/${c.id}`) }}>
@@ -95,26 +96,26 @@ export default function SearchUsers({ query, onDone }: Props) {
       )}
       {publicOnly.length > 0 && (
         <>
-          <p className="px-3 pb-1 pt-2 text-sm font-medium text-slate-500 dark:text-slate-400">Channels</p>
+          <p className="px-3 pb-1 pt-2 text-sm font-medium text-slate-500 dark:text-slate-400">{tr("Channels")}</p>
           {publicOnly.map((c) => (
             <button key={c.id} className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left hover:bg-slate-100 dark:hover:bg-night-700"
               onClick={() => { onDone(); navigate(c.joined ? `/c/${c.id}` : `/join/${c.username}`) }}>
               <Avatar id={c.id} name={c.title} url={c.avatar_url} size={44} />
               <div className="min-w-0">
                 <p className="truncate font-medium">{c.title}</p>
-                <p className="truncate text-sm text-slate-500 dark:text-slate-400">@{c.username} · {c.members_count} subscribers</p>
+                <p className="truncate text-sm text-slate-500 dark:text-slate-400">@{c.username} · {c.members_count} {tr("subscribers")}</p>
               </div>
             </button>
           ))}
         </>
       )}
-      <p className="px-3 pb-1 pt-2 text-sm font-medium text-slate-500 dark:text-slate-400">People</p>
+      <p className="px-3 pb-1 pt-2 text-sm font-medium text-slate-500 dark:text-slate-400">{tr("People")}</p>
       {loading && (
         <div className="flex justify-center py-6"><Spinner className="h-5 w-5 text-brand-500" /></div>
       )}
       {error && <p className="px-3 py-2 text-sm text-red-500">{error}</p>}
       {!loading && !error && results.length === 0 && found.length === 0 && (
-        <p className="px-3 py-4 text-sm text-slate-500 dark:text-slate-400">No users found</p>
+        <p className="px-3 py-4 text-sm text-slate-500 dark:text-slate-400">{tr("No users found")}</p>
       )}
       {!loading &&
         results.map((u) => (
@@ -131,7 +132,7 @@ export default function SearchUsers({ query, onDone }: Props) {
         ))}
       {found.length > 0 && (
         <>
-          <p className="px-3 pb-1 pt-3 text-sm font-medium text-slate-500 dark:text-slate-400" data-testid="message-results">Messages</p>
+          <p className="px-3 pb-1 pt-3 text-sm font-medium text-slate-500 dark:text-slate-400" data-testid="message-results">{tr("Messages")}</p>
           {found.map((m) => {
             const chat = chats.find((c) => c.id === m.chat_id)
             return (
@@ -144,7 +145,7 @@ export default function SearchUsers({ query, onDone }: Props) {
                 <Avatar id={m.chat_id} name={chat?.title ?? '?'} url={chat?.avatar_url ?? null} size={44} group={chat?.type === 'group'} saved={chat?.is_saved} />
                 <div className="min-w-0 flex-1">
                   <p className="flex justify-between gap-2">
-                    <span className="truncate font-medium">{chat?.title ?? 'Chat'}</span>
+                    <span className="truncate font-medium">{chat?.title ?? tr("Chat")}</span>
                     <span className="shrink-0 text-xs text-slate-400">{formatChatListTime(m.created_at)}</span>
                   </p>
                   <p className="truncate text-sm text-slate-500 dark:text-slate-400">
@@ -164,7 +165,7 @@ export default function SearchUsers({ query, onDone }: Props) {
                 setHasMore(more.length === 30)
                 setMoreLoading(false)
               }}>
-              {moreLoading ? 'Loading…' : 'Show more'}
+              {moreLoading ? tr("Loading…") : tr("Show more")}
             </button>
           )}
         </>

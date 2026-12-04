@@ -17,6 +17,7 @@ import { useUiStore } from '../store/ui'
 import Avatar from './Avatar'
 import { ChevronDownIcon, CopyIcon, FlagIcon, DownloadIcon, EditIcon, EyeIcon, FileIcon, ForwardIcon, PinIcon, ReplyIcon, Ticks, TranslateIcon, TrashIcon } from './Icons'
 import { AudioPlayer, VoicePlayer } from './MediaPlayers'
+import { tr } from '../i18n'
 
 interface Props {
   message: Message
@@ -156,7 +157,7 @@ function MessageBubble(props: Props) {
         </span>
       )}
       {props.signature && <span className="max-w-[120px] truncate">{props.signature}</span>}
-      {m.edited_at && <span>edited</span>}
+      {m.edited_at && <span>{tr("edited")}</span>}
       {formatTime(m.created_at)}
       {mine && <Ticks read={read} className={onDark ? 'text-white' : read ? 'text-brand-500 dark:text-sky-300' : ''} />}
     </span>
@@ -171,7 +172,7 @@ function MessageBubble(props: Props) {
       data-selected={props.selected || undefined}
     >
       {props.selecting && (
-        <span role="checkbox" aria-checked={!!props.selected} aria-label="Select message"
+        <span role="checkbox" aria-checked={!!props.selected} aria-label={tr("Select message")}
           className={`mb-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 text-xs text-white ${
             props.selected ? 'border-brand-500 bg-brand-500' : 'border-white/80 bg-black/10'} ${alignRight ? 'order-last' : ''}`}>
           {props.selected && '✓'}
@@ -225,7 +226,7 @@ function MessageBubble(props: Props) {
 
           {m.forward_from_name && (
             <p className={`mb-0.5 text-[13px] text-brand-600 dark:text-brand-400 ${bare ? 'rounded-full bg-white/90 px-2 dark:bg-night-800/90' : ''} ${imageOnly ? 'px-3 pt-1.5' : ''}`}>
-              Forwarded from <span className="font-semibold">{m.forward_from_name}</span>
+              {tr("Forwarded from")} <span className="font-semibold">{m.forward_from_name}</span>
             </p>
           )}
 
@@ -237,7 +238,7 @@ function MessageBubble(props: Props) {
               onClick={() => !m.reply_to!.deleted && props.onJump(m.reply_to!.id)}
             >
               <span className="block truncate font-medium text-brand-600 dark:text-brand-400">
-                {m.reply_to.deleted ? 'Deleted message' : m.reply_to.sender_name}
+                {m.reply_to.deleted ? tr("Deleted message") : m.reply_to.sender_name}
               </span>
               {!m.reply_to.deleted && (
                 <span className="block truncate text-slate-600 dark:text-slate-300">{messagePreview(m.reply_to)}</span>
@@ -252,7 +253,7 @@ function MessageBubble(props: Props) {
           )}
           {isImage && (
             <button className={`block ${imageOnly ? '' : '-mx-3 mb-1 mt-0.5'}`} onClick={() => props.onOpenImage(m.file_url!)}>
-              <img src={m.file_url!} alt={m.file_name || 'Photo'} loading="lazy"
+              <img src={m.file_url!} alt={m.file_name || tr("Photo")} loading="lazy"
                 className="max-h-[360px] w-full min-w-[160px] max-w-[420px] object-cover" />
             </button>
           )}
@@ -260,8 +261,8 @@ function MessageBubble(props: Props) {
 
           {isVideoNote && <VideoNotePlayer url={m.file_url!} duration={m.duration} />}
           {isSticker && (
-            <button className="block" onClick={() => m.sticker_id && props.onOpenSticker(m.sticker_id)} title={m.file_name ?? 'Sticker'}>
-              <img src={m.file_url!} alt={m.file_name || 'Sticker'} loading="lazy" className="h-40 w-40 object-contain sm:h-44 sm:w-44" draggable={false} />
+            <button className="block" onClick={() => m.sticker_id && props.onOpenSticker(m.sticker_id)} title={m.file_name ?? tr("Sticker")}>
+              <img src={m.file_url!} alt={m.file_name || tr("Sticker")} loading="lazy" className="h-40 w-40 object-contain sm:h-44 sm:w-44" draggable={false} />
             </button>
           )}
           {big && (
@@ -280,7 +281,7 @@ function MessageBubble(props: Props) {
               {/\.gif$/i.test(m.file_url)
                 ? <img src={m.file_url} alt="GIF" className="max-h-[300px] w-full min-w-[160px] max-w-[320px] object-contain" />
                 : <video src={m.file_url} autoPlay loop muted playsInline preload="auto" className="max-h-[300px] w-full min-w-[160px] max-w-[320px] bg-black/5" />}
-              <span className="absolute left-2 top-2 rounded bg-black/45 px-1.5 text-[11px] font-bold text-white">GIF</span>
+              <span className="absolute left-2 top-2 rounded bg-black/45 px-1.5 text-[11px] font-bold text-white">{tr("GIF")}</span>
             </div>
           )}
           {isVideo && (
@@ -303,7 +304,7 @@ function MessageBubble(props: Props) {
               <span className="min-w-0">
                 <span className="block truncate font-medium">{m.file_name}</span>
                 <span className="block text-sm text-slate-500 dark:text-slate-400">
-                  {formatFileSize(m.file_size)} · {downloading ? 'Downloading…' : 'Download'}
+                  {formatFileSize(m.file_size)} · {downloading ? tr("Downloading…") : tr("Download")}
                 </span>
               </span>
             </button>
@@ -316,7 +317,7 @@ function MessageBubble(props: Props) {
               {translated && (
                 <span className="mt-1 block border-t border-black/10 pt-1 text-[0.95em] dark:border-white/10">
                   <span className="mb-0.5 flex items-center gap-1 text-xs font-medium text-brand-500">
-                    Translated · <button className="hover:underline" onClick={(e) => { e.stopPropagation(); setTranslated(null) }}>Show original</button>
+                    {tr("Translated ·")} <button className="hover:underline" onClick={(e) => { e.stopPropagation(); setTranslated(null) }}>{tr("Show original")}</button>
                   </span>
                   {translated}
                 </span>
@@ -330,7 +331,7 @@ function MessageBubble(props: Props) {
         {props.onOpenComments && m.comments_count != null && (
           <button onClick={() => props.onOpenComments!(m)} data-testid="comments-button"
             className="mt-1 flex w-full max-w-[420px] items-center justify-between rounded-xl bg-white/90 px-3 py-1.5 text-sm font-medium text-brand-500 shadow-sm hover:bg-white dark:bg-night-800/90">
-            <span>💬 {m.comments_count ? `${m.comments_count} ${m.comments_count === 1 ? 'comment' : 'comments'}` : 'Leave a comment'}</span>
+            <span>💬 {m.comments_count ? `${m.comments_count} ${m.comments_count === 1 ? 'comment' : 'comments'}` : tr("Leave a comment")}</span>
             <span aria-hidden>›</span>
           </button>
         )}
@@ -359,7 +360,7 @@ function MessageBubble(props: Props) {
         <button
           className={`absolute top-1 ${mine ? '-left-8' : '-right-8'} flex h-7 w-7 items-center justify-center rounded-full bg-black/20 text-white opacity-0 transition group-hover:opacity-100 max-sm:opacity-60`}
           onClick={() => setMenuOpen((v) => !v)}
-          aria-label="Message actions"
+          aria-label={tr("Message actions")}
         >
           <ChevronDownIcon width={16} height={16} />
         </button>
@@ -379,30 +380,30 @@ function MessageBubble(props: Props) {
             )}
             {props.canReply !== false && (
               <button className="menu-item text-sm" onClick={() => { setMenuOpen(false); props.onReply(m) }}>
-                <ReplyIcon width={18} height={18} /> Reply
+                <ReplyIcon width={18} height={18} /> {tr("Reply")}
               </button>
             )}
             <button className="menu-item text-sm" onClick={() => { setMenuOpen(false); props.onForward(lead) }}>
-              <ForwardIcon width={18} height={18} /> Forward
+              <ForwardIcon width={18} height={18} /> {tr("Forward")}
             </button>
             {props.onStartSelect && (
               <button className="menu-item text-sm" onClick={() => { setMenuOpen(false); props.onStartSelect!(lead) }}>
-                <span className="flex h-[18px] w-[18px] items-center justify-center rounded-full border-2 border-current text-[10px]">✓</span> Select
+                <span className="flex h-[18px] w-[18px] items-center justify-center rounded-full border-2 border-current text-[10px]">✓</span> {tr("Select")}
               </button>
             )}
             {props.canPin && (
               <button className="menu-item text-sm" onClick={() => { setMenuOpen(false); props.onPin(m, !props.isPinned) }}>
-                <PinIcon width={18} height={18} /> {props.isPinned ? 'Unpin' : 'Pin'}
+                <PinIcon width={18} height={18} /> {props.isPinned ? tr("Unpin") : tr("Pin")}
               </button>
             )}
             {m.text && (
               <button className="menu-item text-sm" onClick={copy}>
-                <CopyIcon width={18} height={18} /> Copy text
+                <CopyIcon width={18} height={18} /> {tr("Copy text")}
               </button>
             )}
             {m.text && m.file_type !== 'poll' && !translated && (
               <button className="menu-item text-sm" onClick={() => { setMenuOpen(false); void translate() }}>
-                <TranslateIcon width={18} height={18} /> Translate
+                <TranslateIcon width={18} height={18} /> {tr("Translate")}
               </button>
             )}
             {(m.file_type === 'gif' || (m.file_type === 'image' && /\.gif$/i.test(m.file_name ?? ''))) && (
@@ -411,27 +412,27 @@ function MessageBubble(props: Props) {
                 gifsApi.save(m.id).then(() => useUiStore.getState().pushToast('GIF saved', 'Find it in the GIF tab.', 2000))
                   .catch(() => useUiStore.getState().pushToast('GIF', 'Could not save this GIF', 2500))
               }}>
-                <span className="w-[18px] text-center text-[10px] font-bold">GIF</span> Save GIF
+                <span className="w-[18px] text-center text-[10px] font-bold">{tr("GIF")}</span> {tr("Save GIF")}
               </button>
             )}
             {(m.file_type === 'image' || m.file_type === 'file' || m.file_type === 'video' || m.file_type === 'audio' || m.file_type === 'voice') && (
               <button className="menu-item text-sm" onClick={() => { setMenuOpen(false); void download() }}>
-                <DownloadIcon width={18} height={18} /> Download
+                <DownloadIcon width={18} height={18} /> {tr("Download")}
               </button>
             )}
             {(props.canEdit ?? props.canManage ?? mine) && !isSticker && (
               <button className="menu-item text-sm" onClick={() => { setMenuOpen(false); props.onEdit(captioned) }}>
-                <EditIcon width={18} height={18} /> Edit
+                <EditIcon width={18} height={18} /> {tr("Edit")}
               </button>
             )}
             {props.onReport && !mine && (
               <button className="menu-item text-sm" onClick={() => { setMenuOpen(false); props.onReport!(lead) }}>
-                <FlagIcon width={18} height={18} /> Report
+                <FlagIcon width={18} height={18} /> {tr("Report")}
               </button>
             )}
             {(props.canDelete ?? props.canManage ?? mine) && (
               <button className="menu-item text-sm text-red-500" onClick={() => { setMenuOpen(false); props.onDelete(lead) }}>
-                <TrashIcon width={18} height={18} /> Delete
+                <TrashIcon width={18} height={18} /> {tr("Delete")}
               </button>
             )}
           </div>

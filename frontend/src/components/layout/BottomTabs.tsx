@@ -3,6 +3,7 @@ import { useChatsStore } from '../../store/chats'
 import { useUiStore, type LeftTab } from '../../store/ui'
 import Avatar from '../Avatar'
 import { ChatsIcon, PersonCircleIcon, PhoneIcon } from '../Icons'
+import { tr } from '../../i18n'
 
 /** Floating tab bar at the bottom of the left panel: Contacts · Calls · Chats · Settings */
 export default function BottomTabs() {
@@ -15,7 +16,7 @@ export default function BottomTabs() {
     <button
       onClick={() => setLeftTab(id)}
       aria-label={label}
-      title={label}
+      title={tr(label)}
       className={`relative flex h-12 flex-1 items-center justify-center rounded-full transition ${
         leftTab === id ? 'bg-slate-200/80 text-brand-500 dark:bg-night-600' : 'text-slate-500 hover:text-slate-700 dark:text-slate-300 dark:hover:text-white'
       }`}

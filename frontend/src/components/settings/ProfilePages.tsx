@@ -13,6 +13,7 @@ import FloatInput from '../FloatInput'
 import { CameraIcon, CopyIcon } from '../Icons'
 import Spinner from '../Spinner'
 import { SettingsPage } from './ui'
+import { tr } from '../../i18n'
 
 const BIO_MAX = 70
 
@@ -56,32 +57,32 @@ export function ProfilePage({ onBack }: { onBack: () => void }) {
 
   return (
     <SettingsPage
-      title="My Profile"
+      title={tr("My Profile")}
       onBack={onBack}
       action={
         <button className="rounded-full border border-slate-200 bg-white px-4 py-2 text-[15px] font-medium hover:bg-slate-50 dark:border-night-600 dark:bg-night-800 dark:hover:bg-night-700"
           onClick={() => openSettings('profile-edit')}>
-          Edit
+          {tr("Edit")}
         </button>
       }
     >
       <div className="flex flex-col items-center pt-4">
         <Avatar id={user.id} name={user.display_name} url={user.avatar_url} size={140} />
         <h3 className="mt-4 text-2xl font-semibold">{user.display_name}</h3>
-        <p className="text-brand-500">online</p>
+        <p className="text-brand-500">{tr("online")}</p>
       </div>
       <div className="card mt-6 divide-y divide-slate-100 dark:divide-night-600/70">
-        <InfoRow label="phone" value={prettyPhone(user.phone)} onCopy={() => copy('Phone', user.phone ?? '')} />
+        <InfoRow label={tr("phone")} value={prettyPhone(user.phone)} onCopy={() => copy('Phone', user.phone ?? '')} />
         {user.username ? (
-          <InfoRow label="username" value={`@${user.username}`} accent onCopy={() => copy('Username', `@${user.username}`)} />
+          <InfoRow label={tr("username")} value={`@${user.username}`} accent onCopy={() => copy('Username', `@${user.username}`)} />
         ) : (
           <button className="block w-full px-4 py-3 text-left" onClick={() => openSettings('profile-edit')}>
-            <p className="text-[13px] text-slate-500 dark:text-slate-400">username</p>
-            <p className="text-[15px] text-brand-500">Set a username</p>
+            <p className="text-[13px] text-slate-500 dark:text-slate-400">{tr("username")}</p>
+            <p className="text-[15px] text-brand-500">{tr("Set a username")}</p>
           </button>
         )}
-        {user.bio && <InfoRow label="bio" value={user.bio} />}
-        {user.birthday && <InfoRow label="birthday" value={formatBirthday(user.birthday)} />}
+        {user.bio && <InfoRow label={tr("bio")} value={user.bio} />}
+        {user.birthday && <InfoRow label={tr("birthday")} value={formatBirthday(user.birthday)} />}
       </div>
     </SettingsPage>
   )
@@ -129,7 +130,7 @@ function UsernameField({ value, original, onChange, onStatus }: {
   return (
     <div>
       <FloatInput
-        label={bad ? check.message : 'Username'}
+        label={bad ? check.message : tr("Username")}
         error={!!bad}
         value={value}
         maxLength={33}
@@ -138,15 +139,13 @@ function UsernameField({ value, original, onChange, onStatus }: {
       />
       <p className="mt-2 px-1 text-sm">
         {checking ? (
-          <span className="text-slate-500">Checking…</span>
+          <span className="text-slate-500">{tr("Checking…")}</span>
         ) : check?.available ? (
           <span className="text-emerald-600">{check.message}</span>
         ) : null}
       </p>
       <p className="mt-1 px-1 text-[13px] text-slate-500 dark:text-slate-400">
-        You can choose a username on Chatgram. If you do, people will be able to find you by this username and
-        contact you without needing your phone number. You can use a–z, 0–9 and underscores. Minimum length is 5
-        characters.
+        {tr("You can choose a username on Chatgram. If you do, people will be able to find you by this username and contact you without needing your phone number. You can use a–z, 0–9 and underscores. Minimum length is 5 characters.")}
       </p>
     </div>
   )
@@ -221,11 +220,11 @@ export function ProfileEditPage({ onBack }: { onBack: () => void }) {
 
   return (
     <SettingsPage
-      title="Edit Profile"
+      title={tr("Edit Profile")}
       onBack={onBack}
       action={
         <button className="btn-primary rounded-full px-5 py-2" onClick={save} disabled={busy || !usernameOk}>
-          {busy && <Spinner className="h-4 w-4" />} Save
+          {busy && <Spinner className="h-4 w-4" />} {tr("Save")}
         </button>
       }
     >
@@ -236,7 +235,7 @@ export function ProfileEditPage({ onBack }: { onBack: () => void }) {
             className="absolute inset-0 flex items-center justify-center rounded-full bg-black/30 text-white opacity-0 transition hover:opacity-100"
             onClick={() => fileRef.current?.click()}
             disabled={uploading}
-            aria-label="Change photo"
+            aria-label={tr("Change photo")}
           >
             {uploading ? <Spinner className="h-8 w-8" /> : <CameraIcon width={40} height={40} />}
           </button>
@@ -245,21 +244,21 @@ export function ProfileEditPage({ onBack }: { onBack: () => void }) {
         </div>
         <div className="mt-2 flex gap-4 text-sm">
           <button className="text-brand-500 hover:underline" onClick={() => fileRef.current?.click()} disabled={uploading}>
-            Set New Photo
+            {tr("Set New Photo")}
           </button>
           {me.avatar_url && (
-            <button className="text-red-500 hover:underline" onClick={removeAvatar} disabled={uploading}>Remove</button>
+            <button className="text-red-500 hover:underline" onClick={removeAvatar} disabled={uploading}>{tr("Remove")}</button>
           )}
         </div>
       </div>
 
       <div className="card mt-6 space-y-5 p-4">
-        <FloatInput label="First name (required)" value={firstName} maxLength={64} onChange={(e) => setFirstName(e.target.value)} />
-        <FloatInput label="Last name (optional)" value={lastName} maxLength={64} onChange={(e) => setLastName(e.target.value)} />
+        <FloatInput label={tr("First name (required)")} value={firstName} maxLength={64} onChange={(e) => setFirstName(e.target.value)} />
+        <FloatInput label={tr("Last name (optional)")} value={lastName} maxLength={64} onChange={(e) => setLastName(e.target.value)} />
         <div>
-          <FloatInput label="Bio (optional)" value={bio} maxLength={BIO_MAX} onChange={(e) => setBio(e.target.value)} />
+          <FloatInput label={tr("Bio (optional)")} value={bio} maxLength={BIO_MAX} onChange={(e) => setBio(e.target.value)} />
           <p className="mt-1 flex justify-between px-1 text-[13px] text-slate-500 dark:text-slate-400">
-            <span>Any details such as age, occupation or city.</span>
+            <span>{tr("Any details such as age, occupation or city.")}</span>
             <span>{BIO_MAX - bio.length}</span>
           </p>
         </div>
@@ -268,18 +267,18 @@ export function ProfileEditPage({ onBack }: { onBack: () => void }) {
       <div className="card mt-4 divide-y divide-slate-100 dark:divide-night-600/70">
         <label className="flex items-center gap-3 px-4 py-3">
           <span className="text-xl">🎂</span>
-          <span className="flex-1 text-[15px]">Birthday</span>
-          <input type="date" value={birthday} max={new Date().toISOString().slice(0, 10)} min="1900-01-01" aria-label="Birthday"
+          <span className="flex-1 text-[15px]">{tr("Birthday")}</span>
+          <input type="date" value={birthday} max={new Date().toISOString().slice(0, 10)} min="1900-01-01" aria-label={tr("Birthday")}
             onChange={(e) => setBirthday(e.target.value)} className="rounded-lg bg-transparent text-right text-brand-500 outline-none" />
-          {birthday && <button className="text-sm text-slate-500 hover:underline" onClick={() => setBirthday('')}>Remove</button>}
+          {birthday && <button className="text-sm text-slate-500 hover:underline" onClick={() => setBirthday('')}>{tr("Remove")}</button>}
         </label>
         <button className="flex w-full items-center gap-3 px-4 py-3 text-left" onClick={() => useUiStore.getState().openSettings('appearance')}>
           <span className="inline-block h-6 w-6 rounded-full" style={{ background: nameColor(me.id, me.name_color) }} />
-          <span className="flex-1 text-[15px]">Your Name Color</span>
-          <span className="text-sm text-slate-500">in Appearance</span>
+          <span className="flex-1 text-[15px]">{tr("Your Name Color")}</span>
+          <span className="text-sm text-slate-500">{tr("in Appearance")}</span>
         </button>
       </div>
-      <p className="px-4 pt-1 text-[13px] text-slate-500 dark:text-slate-400">Your birthday is shown on your profile; people see a 🎂 on that day.</p>
+      <p className="px-4 pt-1 text-[13px] text-slate-500 dark:text-slate-400">{tr("Your birthday is shown on your profile; people see a 🎂 on that day.")}</p>
 
       <div className="card mt-4 p-4">
         <UsernameField value={username} original={me.username ?? ''} onChange={setUsername} onStatus={setUsernameOk} />
@@ -287,11 +286,11 @@ export function ProfileEditPage({ onBack }: { onBack: () => void }) {
 
       <div className="card mt-4 px-4 py-3">
         <p className="text-[15px]">{prettyPhone(me.phone)}</p>
-        <p className="text-[13px] text-slate-500 dark:text-slate-400">Phone number · change who can see it in Privacy and Security</p>
+        <p className="text-[13px] text-slate-500 dark:text-slate-400">{tr("Phone number · change who can see it in Privacy and Security")}</p>
       </div>
 
       {error && <p className="mt-4 px-1 text-sm text-red-500">{error}</p>}
-      {saved && !error && <p className="mt-4 px-1 text-sm text-emerald-600">Saved</p>}
+      {saved && !error && <p className="mt-4 px-1 text-sm text-emerald-600">{tr("Saved")}</p>}
     </SettingsPage>
   )
 }

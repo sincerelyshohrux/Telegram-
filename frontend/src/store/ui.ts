@@ -22,6 +22,7 @@ export type SettingsPage =
   | 'storage'
   | 'blocked'
   | 'two-step'
+  | 'language'
   | 'folder-new'
   | `folder-${number}`
 

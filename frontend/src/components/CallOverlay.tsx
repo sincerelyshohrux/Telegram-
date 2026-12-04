@@ -3,6 +3,7 @@ import { callEndText, useCallStore } from '../store/call'
 import { formatDuration } from '../utils/format'
 import Avatar from './Avatar'
 import { MicIcon, MicOffIcon, PhoneIcon, PhoneOffIcon, VideoIcon, VideoOffIcon } from './Icons'
+import { tr } from '../i18n'
 
 /** Callback ref that (re)binds a MediaStream whenever the <video> mounts or the stream changes. */
 function useStreamRef(stream: MediaStream | null) {
@@ -32,7 +33,7 @@ function RoundButton({ label, onClick, tone = 'glass', children }: {
         className={`flex h-14 w-14 items-center justify-center rounded-full transition ${tones[tone]}`}>
         {children}
       </button>
-      <span className="text-xs text-white/80">{label}</span>
+      <span className="text-xs text-white/80">{tr(label)}</span>
     </div>
   )
 }
@@ -106,28 +107,28 @@ export default function CallOverlay() {
       <div className="relative z-20 mb-12 flex items-end gap-6">
         {s.phase === 'incoming' ? (
           <>
-            <RoundButton label="Decline" tone="red" onClick={s.decline}>
+            <RoundButton label={tr("Decline")} tone="red" onClick={s.decline}>
               <PhoneOffIcon width={26} height={26} />
             </RoundButton>
-            <RoundButton label="Accept" tone="green" onClick={() => void s.accept()}>
+            <RoundButton label={tr("Accept")} tone="green" onClick={() => void s.accept()}>
               {s.video ? <VideoIcon width={26} height={26} /> : <PhoneIcon width={26} height={26} />}
             </RoundButton>
           </>
         ) : s.phase === 'ended' ? (
-          <RoundButton label="Close" onClick={() => useCallStore.setState({ phase: 'idle', call: null, peer: null })}>
+          <RoundButton label={tr("Close")} onClick={() => useCallStore.setState({ phase: 'idle', call: null, peer: null })}>
             <PhoneOffIcon width={24} height={24} />
           </RoundButton>
         ) : (
           <>
             {s.video && (
-              <RoundButton label={s.cameraOff ? 'Start video' : 'Stop video'} tone={s.cameraOff ? 'glass' : 'white'} onClick={s.toggleCamera}>
+              <RoundButton label={s.cameraOff ? tr("Start video") : tr("Stop video")} tone={s.cameraOff ? 'glass' : 'white'} onClick={s.toggleCamera}>
                 {s.cameraOff ? <VideoOffIcon width={24} height={24} /> : <VideoIcon width={24} height={24} />}
               </RoundButton>
             )}
-            <RoundButton label={s.muted ? 'Unmute' : 'Mute'} tone={s.muted ? 'white' : 'glass'} onClick={s.toggleMute}>
+            <RoundButton label={s.muted ? tr("Unmute") : tr("Mute")} tone={s.muted ? 'white' : 'glass'} onClick={s.toggleMute}>
               {s.muted ? <MicOffIcon width={24} height={24} /> : <MicIcon width={24} height={24} />}
             </RoundButton>
-            <RoundButton label="End call" tone="red" onClick={s.hangup}>
+            <RoundButton label={tr("End call")} tone="red" onClick={s.hangup}>
               <PhoneOffIcon width={26} height={26} />
             </RoundButton>
           </>

@@ -5,6 +5,7 @@ import { useUiStore } from '../store/ui'
 import Modal from './Modal'
 import Spinner from './Spinner'
 import { RadioRow, Section } from './settings/ui'
+import { tr } from '../i18n'
 
 const REASONS: [string, string][] = [
   ['spam', 'Spam'], ['violence', 'Violence'], ['child_abuse', 'Child abuse'], ['illegal_drugs', 'Illegal drugs'],
@@ -42,15 +43,15 @@ export default function ReportModal({ chatId, messageIds = [], what, onClose, on
       footer={
         <div className="flex justify-end gap-2">
           {error && <p className="mr-auto self-center text-sm text-red-500">{error}</p>}
-          <button className="btn-primary" disabled={busy} onClick={() => void send()}>{busy && <Spinner className="h-4 w-4" />} Send report</button>
+          <button className="btn-primary" disabled={busy} onClick={() => void send()}>{busy && <Spinner className="h-4 w-4" />} {tr("Send report")}</button>
         </div>
       }>
       <div className="p-4">
-        <Section title="Why are you reporting it?">
+        <Section title={tr("Why are you reporting it?")}>
           {REASONS.map(([id, label]) => <RadioRow key={id} label={label} checked={reason === id} onSelect={() => setReason(id)} />)}
         </Section>
-        <textarea className="input mt-3 resize-none" rows={3} maxLength={512} placeholder="Details (optional)" value={comment}
-          aria-label="Report details" onChange={(e) => setComment(e.target.value)} />
+        <textarea className="input mt-3 resize-none" rows={3} maxLength={512} placeholder={tr("Details (optional)")} value={comment}
+          aria-label={tr("Report details")} onChange={(e) => setComment(e.target.value)} />
       </div>
     </Modal>
   )

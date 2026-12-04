@@ -6,6 +6,7 @@ import { useUiStore } from '../store/ui'
 import type { Chat } from '../types'
 import { isMuted } from '../utils/notify'
 import { ArchiveIcon, BellIcon, BellOffIcon, BlockIcon, ClockIcon } from './Icons'
+import { tr } from '../i18n'
 
 const MUTE_OPTIONS = [
   { label: 'For 1 hour', seconds: 3600 },
@@ -38,7 +39,7 @@ export default function ChatActionsMenu({ chat, onClose, onScheduled }: { chat: 
       <>
         {MUTE_OPTIONS.map((o) => (
           <button key={o.label} className="menu-item text-sm" onClick={() => void run(async () => upsert(await chatsApi.mute(chat.id, o.seconds)))}>
-            <BellOffIcon width={18} height={18} /> {o.label}
+            <BellOffIcon width={18} height={18} /> {tr(o.label)}
           </button>
         ))}
       </>
@@ -55,7 +56,7 @@ export default function ChatActionsMenu({ chat, onClose, onScheduled }: { chat: 
               await chatsApi.setTtl(chat.id, sec)
               upsert({ ...chat, ttl_seconds: sec || null })
             })}>
-            <ClockIcon width={18} height={18} /> {label} {(chat.ttl_seconds ?? 0) === sec && <span className="ml-auto text-brand-500">✓</span>}
+            <ClockIcon width={18} height={18} /> {tr(label)} {(chat.ttl_seconds ?? 0) === sec && <span className="ml-auto text-brand-500">✓</span>}
           </button>
         ))}
       </>
@@ -66,25 +67,25 @@ export default function ChatActionsMenu({ chat, onClose, onScheduled }: { chat: 
     <>
       {muted ? (
         <button className="menu-item text-sm" onClick={() => void run(async () => upsert(await chatsApi.mute(chat.id, null)))}>
-          <BellIcon width={18} height={18} /> Unmute
+          <BellIcon width={18} height={18} /> {tr("Unmute")}
         </button>
       ) : (
         <button className="menu-item text-sm" onClick={(e) => { e.stopPropagation(); setMuteOpen(true) }}>
-          <BellOffIcon width={18} height={18} /> Mute…
+          <BellOffIcon width={18} height={18} /> {tr("Mute…")}
         </button>
       )}
       {onScheduled && (
         <button className="menu-item text-sm" onClick={() => { onClose(); onScheduled() }}>
-          <ClockIcon width={18} height={18} /> Scheduled messages
+          <ClockIcon width={18} height={18} /> {tr("Scheduled messages")}
         </button>
       )}
       {canTtl && (
         <button className="menu-item text-sm" onClick={(e) => { e.stopPropagation(); setTtlOpen(true) }}>
-          <ClockIcon width={18} height={18} /> Auto-delete{chat.ttl_seconds ? `: ${TTL_OPTIONS.find((o) => o[1] === chat.ttl_seconds)?.[0]}` : '…'}
+          <ClockIcon width={18} height={18} /> {tr("Auto-delete")}{chat.ttl_seconds ? `: ${TTL_OPTIONS.find((o) => o[1] === chat.ttl_seconds)?.[0]}` : '…'}
         </button>
       )}
       <button className="menu-item text-sm" onClick={() => void run(async () => upsert(await chatsApi.archive(chat.id, !chat.archived)))}>
-        <ArchiveIcon width={18} height={18} /> {chat.archived ? 'Unarchive' : 'Archive'}
+        <ArchiveIcon width={18} height={18} /> {chat.archived ? tr("Unarchive") : tr("Archive")}
       </button>
       {chat.type === 'private' && !chat.is_saved && chat.peer && (
         <button className={`menu-item text-sm ${chat.blocked ? '' : 'text-red-500'}`}
@@ -92,7 +93,7 @@ export default function ChatActionsMenu({ chat, onClose, onScheduled }: { chat: 
             if (chat.blocked) await blocksApi.unblock(chat.peer!.id)
             else if (window.confirm(`Block ${chat.title}? They won't be able to message or call you.`)) await blocksApi.block(chat.peer!.id)
           })}>
-          <BlockIcon width={18} height={18} /> {chat.blocked ? 'Unblock user' : 'Block user'}
+          <BlockIcon width={18} height={18} /> {chat.blocked ? tr("Unblock user") : tr("Block user")}
         </button>
       )}
     </>

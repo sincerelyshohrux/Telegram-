@@ -4,6 +4,7 @@ import { errorMessage } from '../api/client'
 import type { Message } from '../types'
 import { formatDuration } from '../utils/format'
 import { CloseIcon, SendIcon } from './Icons'
+import { tr } from '../i18n'
 
 const MAX_SECONDS = 60
 const RING = 2 * Math.PI * 47
@@ -117,15 +118,15 @@ export function VideoNoteRecorder({ chatId, replyToId, onClose, onSent }: {
       </div>
       <p className="font-medium text-white">
         <span className="mr-2 inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-red-500" />
-        {uploading ? 'Sending…' : formatDuration(elapsed)}
+        {uploading ? tr("Sending…") : formatDuration(elapsed)}
       </p>
       {error && <p className="max-w-xs text-center text-sm text-red-300">{error}</p>}
       <div className="flex gap-6">
-        <button aria-label="Cancel video message" onClick={() => stop(false)} disabled={uploading}
+        <button aria-label={tr("Cancel video message")} onClick={() => stop(false)} disabled={uploading}
           className="flex h-14 w-14 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25">
           <CloseIcon width={26} height={26} />
         </button>
-        <button aria-label="Send video message" onClick={() => stop(true)} disabled={uploading || !!error || elapsed < 0.5}
+        <button aria-label={tr("Send video message")} onClick={() => stop(true)} disabled={uploading || !!error || elapsed < 0.5}
           className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-500 text-white hover:bg-brand-600 disabled:opacity-60">
           <SendIcon width={24} height={24} />
         </button>
@@ -154,7 +155,7 @@ export function VideoNotePlayer({ url, duration }: { url: string; duration: numb
   }
 
   return (
-    <button onClick={(e) => { e.stopPropagation(); toggle() }} className="relative block h-60 w-60 shrink-0" aria-label="Play video message" data-testid="video-note">
+    <button onClick={(e) => { e.stopPropagation(); toggle() }} className="relative block h-60 w-60 shrink-0" aria-label={tr("Play video message")} data-testid="video-note">
       <video ref={ref} src={url} autoPlay muted loop playsInline preload="metadata" className="h-full w-full rounded-full bg-black object-cover"
         onTimeUpdate={(e) => active && e.currentTarget.duration && setProgress(e.currentTarget.currentTime / e.currentTarget.duration)}
         onEnded={(e) => {

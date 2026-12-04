@@ -58,6 +58,7 @@ React + Vite + TypeScript + Tailwind on the frontend, PostgreSQL in Docker (SQLi
 - Drafts synced between your devices, auto-delete timer, locations (also live), contacts, GIFs
 - Channel management like Telegram: admin rights, removed users, signatures, allowed reactions,
   discussion group, reports
+- Interface in English, Uzbek and Russian (Settings → Language)
 - Installable app (PWA) that opens offline, and push notifications for messages and calls
   while the app is closed
 - Light / dark theme, responsive layout (one panel at a time on phones)
@@ -256,6 +257,15 @@ The server signs pushes with a VAPID key that is created on first use in
 `backend/data/vapid.json` (a Docker volume when using Compose). Keep that
 file: with a new key every browser has to turn push on again. You can also
 set `VAPID_PRIVATE_KEY` in `.env`, and `VAPID_SUBJECT=mailto:you@example.com`.
+
+## Languages
+
+Settings → **Language** switches the interface between English, O'zbekcha and
+Русский (the browser's language is used the first time). Texts are wrapped in
+`tr('English text')` (`frontend/src/i18n.ts`) and translated in
+`frontend/src/locales/uz.ts` and `ru.ts`, keyed by the English wording; a text
+missing there simply shows in English. To add a language, add a file to
+`locales/` and an entry to `LANGUAGES` in `i18n.ts`.
 
 ## GIFs and maps
 

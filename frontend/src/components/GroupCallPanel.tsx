@@ -4,6 +4,7 @@ import { useChatsStore } from '../store/chats'
 import { useGroupCallStore, type GcParticipant } from '../store/groupCall'
 import Avatar from './Avatar'
 import { MicIcon, MicOffIcon, PhoneOffIcon, VideoIcon, VideoOffIcon } from './Icons'
+import { tr } from '../i18n'
 
 function useSpeaking(stream: MediaStream | null, enabled: boolean): boolean {
   const [speaking, setSpeaking] = useState(false)
@@ -55,7 +56,7 @@ function Tile({ p, self }: { p: GcParticipant; self?: boolean }) {
       )}
       {!self && !showVideo && <audio ref={audioRef} autoPlay />}
       <span className="absolute bottom-1.5 left-2 flex items-center gap-1 rounded-full bg-black/50 px-2 py-0.5 text-xs text-white">
-        {p.muted && <MicOffIcon width={12} height={12} />} {self ? 'You' : p.user.display_name}
+        {p.muted && <MicOffIcon width={12} height={12} />} {self ? tr("You") : p.user.display_name}
       </span>
     </div>
   )
@@ -77,7 +78,7 @@ export default function GroupCallPanel() {
     return (
       <button onClick={() => setMinimized(false)} data-testid="gc-mini"
         className="fixed bottom-24 right-4 z-[58] flex items-center gap-2 rounded-full bg-emerald-500 px-4 py-2 font-medium text-white shadow-xl">
-        🎙 {chat?.title ?? 'Group call'} · {count}
+        🎙 {chat?.title ?? tr("Group call")} · {count}
       </button>
     )
   }
@@ -87,25 +88,25 @@ export default function GroupCallPanel() {
       data-testid="group-call">
       <div className="flex items-center justify-between px-4 pt-3">
         <div>
-          <p className="font-semibold">{chat?.title ?? 'Group call'}</p>
-          <p className="text-xs text-white/60">{s.joining ? 'Connecting…' : `${count} ${count === 1 ? 'participant' : 'participants'}`}</p>
+          <p className="font-semibold">{chat?.title ?? tr("Group call")}</p>
+          <p className="text-xs text-white/60">{s.joining ? tr("Connecting…") : `${count} ${count === 1 ? 'participant' : 'participants'}`}</p>
         </div>
-        <button className="rounded-full px-3 py-1 text-sm text-white/70 hover:bg-white/10" onClick={() => setMinimized(true)}>Minimize</button>
+        <button className="rounded-full px-3 py-1 text-sm text-white/70 hover:bg-white/10" onClick={() => setMinimized(true)}>{tr("Minimize")}</button>
       </div>
       <div className={`grid gap-2 overflow-y-auto p-3 ${count <= 1 ? 'grid-cols-1' : count <= 4 ? 'grid-cols-2' : 'grid-cols-3'}`}>
         <Tile p={self} self />
         {others.map((p) => <Tile key={p.user.id} p={p} />)}
       </div>
       <div className="flex justify-center gap-4 pb-4">
-        <button aria-label={s.muted ? 'Unmute' : 'Mute'} onClick={s.toggleMute}
+        <button aria-label={s.muted ? tr("Unmute") : tr("Mute")} onClick={s.toggleMute}
           className={`flex h-12 w-12 items-center justify-center rounded-full ${s.muted ? 'bg-white text-slate-900' : 'bg-white/15 hover:bg-white/25'}`}>
           {s.muted ? <MicOffIcon width={22} height={22} /> : <MicIcon width={22} height={22} />}
         </button>
-        <button aria-label={s.video ? 'Stop video' : 'Start video'} onClick={() => void s.toggleVideo()}
+        <button aria-label={s.video ? tr("Stop video") : tr("Start video")} onClick={() => void s.toggleVideo()}
           className={`flex h-12 w-12 items-center justify-center rounded-full ${s.video ? 'bg-white text-slate-900' : 'bg-white/15 hover:bg-white/25'}`}>
           {s.video ? <VideoIcon width={22} height={22} /> : <VideoOffIcon width={22} height={22} />}
         </button>
-        <button aria-label="Leave call" onClick={s.leave} className="flex h-12 w-12 items-center justify-center rounded-full bg-red-500 hover:bg-red-600">
+        <button aria-label={tr("Leave call")} onClick={s.leave} className="flex h-12 w-12 items-center justify-center rounded-full bg-red-500 hover:bg-red-600">
           <PhoneOffIcon width={22} height={22} />
         </button>
       </div>

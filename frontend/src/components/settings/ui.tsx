@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { BackIcon, CheckIcon, ChevronRightIcon } from '../Icons'
+import { tr } from '../../i18n'
 
 /** Right-hand settings page: back button, centred title, scrollable content. */
 export function SettingsPage({ title, onBack, action, children }: {
@@ -14,11 +15,11 @@ export function SettingsPage({ title, onBack, action, children }: {
         <button
           onClick={onBack}
           className="absolute left-3 flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-night-600 dark:bg-night-800 dark:text-slate-300 dark:hover:bg-night-700"
-          aria-label="Back"
+          aria-label={tr("Back")}
         >
           <BackIcon width={20} height={20} />
         </button>
-        <h2 className="text-[17px] font-semibold">{title}</h2>
+        <h2 className="text-[17px] font-semibold">{typeof title === 'string' ? tr(title) : title}</h2>
         {action && <div className="absolute right-3">{action}</div>}
       </header>
       <div className="scroll-thin flex-1 overflow-y-auto px-3 pb-10 sm:px-6">
@@ -31,7 +32,7 @@ export function SettingsPage({ title, onBack, action, children }: {
 export function Section({ title, footer, children }: { title?: string; footer?: ReactNode; children: ReactNode }) {
   return (
     <section>
-      {title && <h3 className="section-title">{title}</h3>}
+      {title && <h3 className="section-title">{typeof title === 'string' ? tr(title) : title}</h3>}
       <div className="card divide-y divide-slate-100 dark:divide-night-600/70">{children}</div>
       {footer && <p className="px-4 pt-2 text-[13px] text-slate-500 dark:text-slate-400">{footer}</p>}
     </section>
@@ -59,7 +60,7 @@ export function Row({ icon, label, sub, value, onClick, danger, chevron = !!onCl
     <>
       {icon}
       <span className="min-w-0 flex-1">
-        <span className={`block truncate text-[15px] ${danger ? 'text-red-500' : ''}`}>{label}</span>
+        <span className={`block truncate text-[15px] ${danger ? 'text-red-500' : ''}`}>{typeof label === 'string' ? tr(label) : label}</span>
         {sub && <span className="block truncate text-[13px] text-slate-500 dark:text-slate-400">{sub}</span>}
       </span>
       {value !== undefined && <span className="shrink-0 text-[15px] text-slate-500 dark:text-slate-400">{value}</span>}
@@ -101,7 +102,7 @@ export function ToggleRow({ label, sub, checked, onChange, icon }: {
     <label className="flex cursor-pointer items-center gap-3 px-4 py-3">
       {icon}
       <span className="min-w-0 flex-1">
-        <span className="block text-[15px]">{label}</span>
+        <span className="block text-[15px]">{typeof label === 'string' ? tr(label) : label}</span>
         {sub && <span className="block text-[13px] text-slate-500 dark:text-slate-400">{sub}</span>}
       </span>
       <Switch checked={checked} onChange={onChange} label={label} />
@@ -113,7 +114,7 @@ export function RadioRow({ label, sub, checked, onSelect }: { label: string; sub
   return (
     <button onClick={onSelect} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-night-600/60" role="radio" aria-checked={checked}>
       <span className="min-w-0 flex-1">
-        <span className="block text-[15px]">{label}</span>
+        <span className="block text-[15px]">{typeof label === 'string' ? tr(label) : label}</span>
         {sub && <span className="block text-[13px] text-slate-500 dark:text-slate-400">{sub}</span>}
       </span>
       {checked && <CheckIcon width={20} height={20} className="text-brand-500" />}

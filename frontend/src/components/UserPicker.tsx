@@ -6,6 +6,7 @@ import { formatLastSeen } from '../utils/format'
 import Avatar from './Avatar'
 import { CheckIcon, CloseIcon, SearchIcon } from './Icons'
 import Spinner from './Spinner'
+import { tr } from '../i18n'
 
 interface Props {
   selected: User[]
@@ -61,15 +62,15 @@ export default function UserPicker({ selected, onChange, excludeIds = [] }: Prop
       )}
       <div className="relative px-4 pt-3">
         <SearchIcon width={18} height={18} className="pointer-events-none absolute left-7 top-[1.45rem] text-slate-400" />
-        <input className="input pl-10" placeholder="Search by username, name or phone" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <input className="input pl-10" placeholder={tr("Search by username, name or phone")} value={query} onChange={(e) => setQuery(e.target.value)} />
       </div>
       <div className="min-h-[120px] px-2 py-2">
         {loading && <div className="flex justify-center py-4"><Spinner className="h-5 w-5 text-brand-500" /></div>}
         {error && <p className="px-3 text-sm text-red-500">{error}</p>}
         {!loading && query.trim() && visible.length === 0 && !error && (
-          <p className="px-3 py-3 text-sm text-slate-500">No users found</p>
+          <p className="px-3 py-3 text-sm text-slate-500">{tr("No users found")}</p>
         )}
-        {!query.trim() && <p className="px-3 py-3 text-sm text-slate-500 dark:text-slate-400">Type a username, name or phone number to find people</p>}
+        {!query.trim() && <p className="px-3 py-3 text-sm text-slate-500 dark:text-slate-400">{tr("Type a username, name or phone number to find people")}</p>}
         {!loading &&
           visible.map((u) => (
             <button key={u.id} onClick={() => toggle(u)}

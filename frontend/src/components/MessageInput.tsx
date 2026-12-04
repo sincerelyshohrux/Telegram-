@@ -22,6 +22,7 @@ import LocationModal from './LocationModal'
 import ContactPickModal from './ContactPickModal'
 import { VideoNoteRecorder } from './VideoNote'
 import { wrapSelection } from '../utils/markup'
+import { tr } from '../i18n'
 
 export const MAX_FILE_BYTES = 20 * 1024 * 1024
 const MAX_TEXT = 4096
@@ -572,7 +573,7 @@ export default function MessageInput(props: Props) {
       {error && (
         <div className="mb-2 flex items-center justify-between rounded-xl bg-red-50 px-3 py-2 text-sm text-red-600 shadow dark:bg-red-950 dark:text-red-300">
           <span>{error}</span>
-          <button onClick={() => setError('')} aria-label="Dismiss"><CloseIcon width={16} height={16} /></button>
+          <button onClick={() => setError('')} aria-label={tr("Dismiss")}><CloseIcon width={16} height={16} /></button>
         </div>
       )}
       <div className="relative">
@@ -600,11 +601,11 @@ export default function MessageInput(props: Props) {
             {editing ? <EditIcon width={20} height={20} className="shrink-0 text-brand-500" /> : <ReplyIcon width={20} height={20} className="shrink-0 text-brand-500" />}
             <div className="min-w-0 flex-1 border-l-2 border-brand-500 pl-2 text-sm">
               <p className="font-medium text-brand-500">
-                {editing ? 'Edit message' : `Reply to ${replyTo?.sender?.display_name ?? 'message'}`}
+                {editing ? tr("Edit message") : `Reply to ${replyTo?.sender?.display_name ?? 'message'}`}
               </p>
               <p className="truncate text-slate-500 dark:text-slate-400">{messagePreview((editing || replyTo)!)}</p>
             </div>
-            <button className="icon-btn h-8 w-8" onClick={editing ? cancelEdit : props.onClearReply} aria-label="Cancel">
+            <button className="icon-btn h-8 w-8" onClick={editing ? cancelEdit : props.onClearReply} aria-label={tr("Cancel")}>
               <CloseIcon width={18} height={18} />
             </button>
           </div>
@@ -614,11 +615,11 @@ export default function MessageInput(props: Props) {
           <div className="border-b border-slate-100 px-3 py-2 dark:border-night-700" data-testid="files-preview">
             <div className="mb-1.5 flex items-center justify-between text-sm">
               <span className="font-medium">
-                {files.length} files
-                {files.filter(isMedia).length > 1 && <span className="font-normal text-slate-500 dark:text-slate-400"> · photos and videos are sent as an album</span>}
+                {files.length} {tr("files")}
+                {files.filter(isMedia).length > 1 && <span className="font-normal text-slate-500 dark:text-slate-400"> {tr("· photos and videos are sent as an album")}</span>}
               </span>
-              {progress !== null ? <span className="text-slate-500">Uploading… {progress}%</span> : (
-                <button className="icon-btn h-7 w-7" onClick={() => setFiles([])} aria-label="Remove all files"><CloseIcon width={16} height={16} /></button>
+              {progress !== null ? <span className="text-slate-500">{tr("Uploading…")} {progress}%</span> : (
+                <button className="icon-btn h-7 w-7" onClick={() => setFiles([])} aria-label={tr("Remove all files")}><CloseIcon width={16} height={16} /></button>
               )}
             </div>
             <div className="scroll-thin flex gap-2 overflow-x-auto pb-1">
@@ -649,7 +650,7 @@ export default function MessageInput(props: Props) {
         {file && (
           <div className="flex items-center gap-3 border-b border-slate-100 px-3 py-2 dark:border-night-700">
             {preview ? (
-              <button className="group relative shrink-0" onClick={() => !sending && setEditImage(-1)} aria-label="Edit photo" title="Edit photo">
+              <button className="group relative shrink-0" onClick={() => !sending && setEditImage(-1)} aria-label={tr("Edit photo")} title={tr("Edit photo")}>
                 <img src={preview} alt="" className="h-14 w-14 rounded-lg object-cover" />
                 <span className="absolute inset-0 flex items-center justify-center rounded-lg bg-black/40 text-white opacity-0 transition group-hover:opacity-100">
                   <EditIcon width={18} height={18} />
@@ -670,7 +671,7 @@ export default function MessageInput(props: Props) {
               )}
             </div>
             {!sending && (
-              <button className="icon-btn h-8 w-8" onClick={() => setFile(null)} aria-label="Remove file">
+              <button className="icon-btn h-8 w-8" onClick={() => setFile(null)} aria-label={tr("Remove file")}>
                 <CloseIcon width={18} height={18} />
               </button>
             )}
@@ -679,20 +680,20 @@ export default function MessageInput(props: Props) {
 
         {recording ? (
           <div className="flex items-center gap-2 p-1.5">
-            <button className="icon-btn text-red-500" onClick={() => stopRecording(true)} aria-label="Cancel recording">
+            <button className="icon-btn text-red-500" onClick={() => stopRecording(true)} aria-label={tr("Cancel recording")}>
               <TrashIcon width={22} height={22} />
             </button>
             <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-red-500" />
             <span className="font-mono text-[15px] tabular-nums">{formatDuration(recSeconds)}</span>
-            <span className="flex-1 truncate text-sm text-slate-500 dark:text-slate-400">Recording… press send when done</span>
+            <span className="flex-1 truncate text-sm text-slate-500 dark:text-slate-400">{tr("Recording… press send when done")}</span>
             <button className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-500 text-white hover:bg-brand-600"
-              onClick={() => stopRecording(false)} aria-label="Send voice message">
+              onClick={() => stopRecording(false)} aria-label={tr("Send voice message")}>
               <SendIcon width={22} height={22} />
             </button>
           </div>
         ) : (
         <div className="flex items-end gap-1 p-1.5">
-          <button className="icon-btn" data-emoji-toggle onClick={() => setPanelOpen((v) => !v)} aria-label="Emoji and stickers"
+          <button className="icon-btn" data-emoji-toggle onClick={() => setPanelOpen((v) => !v)} aria-label={tr("Emoji and stickers")}
             aria-expanded={panelOpen}>
             <SmileIcon width={24} height={24} className={panelOpen ? 'text-brand-500' : ''} />
           </button>
@@ -700,7 +701,7 @@ export default function MessageInput(props: Props) {
             <button className="icon-btn" onClick={(e) => {
               const r = e.currentTarget.getBoundingClientRect()
               setAttachMenu(attachMenu ? false : { left: r.left, bottom: window.innerHeight - r.top + 8 })
-            }} disabled={!!editing || sending} aria-label="Attach">
+            }} disabled={!!editing || sending} aria-label={tr("Attach")}>
               <PaperclipIcon width={22} height={22} />
             </button>
             {attachMenu && (
@@ -708,17 +709,17 @@ export default function MessageInput(props: Props) {
                 <div className="fixed inset-0 z-30" onClick={() => setAttachMenu(false)} />
                 <div className="fixed z-40 w-52 overflow-hidden rounded-xl bg-white py-1 shadow-xl ring-1 ring-black/5 dark:bg-night-700"
                   style={{ left: attachMenu.left, bottom: attachMenu.bottom }}>
-                  <button className="menu-item text-sm" aria-label="Attach file" onClick={() => { setAttachMenu(false); fileRef.current?.click() }}>
-                    <FileIcon width={18} height={18} /> Photo or File
+                  <button className="menu-item text-sm" aria-label={tr("Attach file")} onClick={() => { setAttachMenu(false); fileRef.current?.click() }}>
+                    <FileIcon width={18} height={18} /> {tr("Photo or File")}
                   </button>
                   <button className="menu-item text-sm" onClick={() => { setAttachMenu(false); setPollOpen(true) }}>
-                    <PollIcon width={18} height={18} /> Poll
+                    <PollIcon width={18} height={18} /> {tr("Poll")}
                   </button>
                   <button className="menu-item text-sm" onClick={() => { setAttachMenu(false); setLocationOpen(true) }}>
-                    <span className="w-[18px] text-center" aria-hidden>📍</span> Location
+                    <span className="w-[18px] text-center" aria-hidden>📍</span> {tr("Location")}
                   </button>
                   <button className="menu-item text-sm" onClick={() => { setAttachMenu(false); setContactOpen(true) }}>
-                    <span className="w-[18px] text-center" aria-hidden>👤</span> Contact
+                    <span className="w-[18px] text-center" aria-hidden>👤</span> {tr("Contact")}
                   </button>
                 </div>
               </>
@@ -726,8 +727,8 @@ export default function MessageInput(props: Props) {
           </div>
           {commands.length > 0 && !editing && (
             <button className={`mb-1 flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-sm font-semibold text-white transition ${commandsOpen ? 'bg-brand-600' : 'bg-brand-500 hover:bg-brand-600'}`}
-              onClick={() => setCommandsOpen((v) => !v)} aria-label="Bot menu" aria-expanded={commandsOpen}>
-              {commandsOpen ? <CloseIcon width={16} height={16} /> : <span aria-hidden>≡</span>} Menu
+              onClick={() => setCommandsOpen((v) => !v)} aria-label={tr("Bot menu")} aria-expanded={commandsOpen}>
+              {commandsOpen ? <CloseIcon width={16} height={16} /> : <span aria-hidden>≡</span>} {tr("Menu")}
             </button>
           )}
           <input ref={fileRef} type="file" multiple hidden onChange={(e) => pickFiles(e.target.files)} />
@@ -741,14 +742,14 @@ export default function MessageInput(props: Props) {
             onSelect={updateFormatBar}
             onBlur={() => setTimeout(updateFormatBar, 150)}
             onPaste={onPaste}
-            placeholder={file || files.length ? 'Add a caption…' : isChannel ? 'Broadcast a message…' : 'Message'}
+            placeholder={file || files.length ? tr("Add a caption…") : isChannel ? tr("Broadcast a message…") : tr("Message")}
             className="scroll-thin max-h-[180px] flex-1 resize-none bg-transparent px-1 py-2 text-[15px] outline-none placeholder:text-slate-400"
           />
           {isChannel && !editing && (
             <button className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition hover:bg-slate-100 dark:hover:bg-night-700 ${
               silentPosts ? 'text-brand-500' : 'text-slate-500 dark:text-slate-400'}`}
-              onClick={toggleSilent} aria-label={silentPosts ? 'Silent posts on' : 'Silent posts off'} aria-pressed={silentPosts}
-              title={silentPosts ? 'Posts are sent without sound' : 'Posts are sent with sound'}>
+              onClick={toggleSilent} aria-label={silentPosts ? tr("Silent posts on") : tr("Silent posts off")} aria-pressed={silentPosts}
+              title={silentPosts ? tr("Posts are sent without sound") : tr("Posts are sent with sound")}>
               {silentPosts ? <BellOffIcon width={22} height={22} /> : <BellIcon width={22} height={22} />}
             </button>
           )}
@@ -756,8 +757,8 @@ export default function MessageInput(props: Props) {
             <button
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-brand-500 dark:text-slate-400 dark:hover:bg-night-700"
               onClick={() => setVideoNoteOpen(true)}
-              aria-label="Record video message"
-              title="Record video message"
+              aria-label={tr("Record video message")}
+              title={tr("Record video message")}
             >
               <VideoNoteIcon width={22} height={22} />
             </button>
@@ -766,8 +767,8 @@ export default function MessageInput(props: Props) {
             <button
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-brand-500 dark:text-slate-400 dark:hover:bg-night-700"
               onClick={() => void startRecording()}
-              aria-label="Record voice message"
-              title="Record voice message"
+              aria-label={tr("Record voice message")}
+              title={tr("Record voice message")}
             >
               <MicIcon width={22} height={22} />
             </button>
@@ -783,8 +784,8 @@ export default function MessageInput(props: Props) {
                 setSendMenu(true)
               }}
               disabled={!canSend || sending}
-              aria-label={editing ? 'Save' : 'Send'}
-              title={editing ? undefined : 'Right-click for more options'}
+              aria-label={editing ? tr("Save") : tr("Send")}
+              title={editing ? undefined : tr("Right-click for more options")}
             >
               {sending ? <Spinner className="h-5 w-5" /> : editing ? <EditIcon width={20} height={20} /> : <SendIcon width={22} height={22} />}
             </button>
@@ -798,11 +799,11 @@ export default function MessageInput(props: Props) {
           <div className="absolute bottom-20 right-6 w-60 overflow-hidden rounded-xl bg-white py-1 shadow-xl ring-1 ring-black/5 dark:bg-night-700"
             onClick={(e) => e.stopPropagation()}>
             <button className="menu-item text-sm" onClick={() => { setSendMenu(false); void send({ silent: true }) }}>
-              <BellOffIcon width={18} height={18} /> Send without sound
+              <BellOffIcon width={18} height={18} /> {tr("Send without sound")}
             </button>
             {!file && (
               <button className="menu-item text-sm" onClick={() => { setSendMenu(false); setSchedulePick(true) }}>
-                <ClockIcon width={18} height={18} /> Schedule message
+                <ClockIcon width={18} height={18} /> {tr("Schedule message")}
               </button>
             )}
           </div>
