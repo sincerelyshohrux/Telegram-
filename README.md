@@ -54,6 +54,10 @@ React + Vite + TypeScript + Tailwind on the frontend, PostgreSQL in Docker (SQLi
 - Bots: BotFather creates bots and tokens; Telegram-compatible Bot API (long polling or webhooks),
   inline keyboards with callback buttons, bot command menu and `/` suggestions
 - Two-step verification (extra password after the login code), optional HTTPS via Caddy
+- Albums, photo editor (crop, rotate, draw), selecting several messages
+- Drafts synced between your devices, auto-delete timer, locations (also live), contacts, GIFs
+- Channel management like Telegram: admin rights, removed users, signatures, allowed reactions,
+  discussion group, reports
 - Installable app (PWA) that opens offline, and push notifications for messages and calls
   while the app is closed
 - Light / dark theme, responsive layout (one panel at a time on phones)
@@ -252,6 +256,15 @@ The server signs pushes with a VAPID key that is created on first use in
 `backend/data/vapid.json` (a Docker volume when using Compose). Keep that
 file: with a new key every browser has to turn push on again. You can also
 set `VAPID_PRIVATE_KEY` in `.env`, and `VAPID_SUBJECT=mailto:you@example.com`.
+
+## GIFs and maps
+
+- **GIFs:** right-click any GIF in a chat → **Save GIF**; saved GIFs are in the
+  **GIFs** tab of the emoji panel. To also search GIFs, get a free Tenor API key
+  (https://developers.google.com/tenor) and set `TENOR_API_KEY` in `.env`.
+- **Locations** are drawn with OpenStreetMap tiles, loaded by each viewer's
+  browser from `tile.openstreetmap.org`. Live locations update while the
+  sender has Chatgram open.
 
 ## Bots
 

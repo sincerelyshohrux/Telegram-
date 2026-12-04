@@ -47,6 +47,8 @@ class ChatOut(BaseModel):
     discussion_chat_id: int | None = None
     discussion_title: str | None = None
     color: int | None = None
+    ttl_seconds: int | None = None  # auto-delete timer
+    draft: dict | None = None  # {"text", "updated_at"} synced between my devices
 
 
 class PrivateChatCreate(BaseModel):

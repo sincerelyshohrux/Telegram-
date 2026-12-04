@@ -1,8 +1,12 @@
+import json
+from datetime import timedelta
+
 from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
 from app.core.deps import CurrentUser, DbSession
-from app.models import Sticker
+from app.database import utcnow
+from app.models import Sticker, User
 from app.schemas import (
     ForwardRequest,
     MessageCreate,
@@ -55,6 +59,19 @@ async def send_message(chat_id: int, data: MessageCreate, db: DbSession, user: C
         sticker = await db.get(Sticker, data.sticker_id)
         if sticker is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sticker not found")
+    location = contact = None
+    if data.location is not None:
+        loc = {"lat": round(data.location.lat, 6), "lng": round(data.location.lng, 6)}
+        if data.location.live_period:
+            loc["live_until"] = (utcnow() + timedelta(seconds=data.location.live_period)).isoformat()
+            loc["updated_at"] = utcnow().isoformat()
+        location = json.dumps(loc)
+    elif data.contact_user_id is not None:
+        person = await db.get(User, data.contact_user_id)
+        if person is None or person.is_bot:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+        contact = json.dumps({"user_id": person.id, "name": person.display_name, "username": person.username,
+                              "avatar_url": person.avatar_url})
     return await message_service.create_message(
         db,
         chat_id=chat_id,
@@ -66,6 +83,8 @@ async def send_message(chat_id: int, data: MessageCreate, db: DbSession, user: C
         silent=data.silent,
         topic_id=data.topic_id,
         thread_root_id=data.thread_root_id,
+        location=location,
+        contact=contact,
     )
 
 

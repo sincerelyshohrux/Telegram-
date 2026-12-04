@@ -16,6 +16,7 @@ class FileType(StrEnum):
     FILE = "file"
     STICKER = "sticker"
     VIDEO_NOTE = "video_note"  # round video message
+    GIF = "gif"  # silent looping animation (mp4)
 
 
 class Message(Base):
@@ -62,6 +63,14 @@ class Message(Base):
     reply_markup: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Photos/videos sent together share an album id and are shown as one grid
     album_id: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
+    # Auto-delete timer: the message disappears at this time
+    expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True, index=True)
+    # JSON {"lat", "lng", "live_until"?, "heading"?} for shared locations
+    location: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # JSON {"user_id", "name", "username"} for a shared contact
+    contact: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Service messages ("X set messages to auto-delete in 1 day"): a short code like "ttl:86400"
+    service: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
     sender: Mapped[User | None] = relationship(foreign_keys=[sender_id])
     reply_to: Mapped["Message | None"] = relationship(remote_side=[id], foreign_keys=[reply_to_id])

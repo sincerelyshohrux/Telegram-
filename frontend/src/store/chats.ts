@@ -17,6 +17,7 @@ interface ChatsState {
   ensureChat: (chatId: number) => Promise<Chat | null>
   upsert: (chat: Chat) => void
   remove: (chatId: number) => void
+  setDraft: (chatId: number, draft: Chat['draft']) => void
   onMessage: (msg: Message, myId: number, isViewing: boolean) => void
   onMessageEdited: (msg: Message) => void
   onMessageDeleted: (chatId: number, messageId: number) => void
@@ -79,6 +80,9 @@ export const useChatsStore = create<ChatsState>((set, get) => ({
     }
     return p
   },
+
+  setDraft: (chatId, draft) =>
+    set((s) => ({ chats: s.chats.map((c) => (c.id === chatId ? { ...c, draft } : c)) })),
 
   upsert: (chat) =>
     set((s) => {

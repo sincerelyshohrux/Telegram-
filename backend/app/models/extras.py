@@ -48,3 +48,19 @@ class ScheduledMessage(Base):
     silent: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
     send_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, index=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)
+
+
+class SavedGif(Base):
+    """A user's saved GIFs (the GIF tab of the sticker panel)."""
+
+    __tablename__ = "saved_gifs"
+    __table_args__ = (UniqueConstraint("user_id", "file_url", name="uq_saved_gifs_user_url"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    file_url: Mapped[str] = mapped_column(String(512), nullable=False)
+    # Storage key: keeps the file alive after the message it came from is deleted
+    file_key: Mapped[str | None] = mapped_column(String(512), nullable=True, index=True)
+    width: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    height: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)

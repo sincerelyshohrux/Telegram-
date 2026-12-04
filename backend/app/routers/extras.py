@@ -296,6 +296,7 @@ async def scheduler_loop(interval: float = 5) -> None:
         try:
             async with SessionLocal() as db:
                 await deliver_due(db)
+                await message_service.delete_expired(db)
         except Exception:  # pragma: no cover
             log.exception("Scheduled message delivery failed")
         await asyncio.sleep(interval)

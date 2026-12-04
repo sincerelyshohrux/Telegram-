@@ -2,6 +2,7 @@ import type { GcState } from '../store/groupCall'
 import type { AxiosProgressEvent } from 'axios'
 import { api } from './client'
 import type {
+  GifItem,
   AdminRight,
   BotCommand,
   BotInfo,
@@ -186,6 +187,15 @@ export const botsApi = {
     api.post<{ query_id: string }>(`/api/messages/${messageId}/callback`, { data }).then((r) => r.data),
 }
 
+export const gifsApi = {
+  saved: () => api.get<GifItem[]>('/api/gifs/saved').then((r) => r.data),
+  save: (messageId: number) => api.post<GifItem>('/api/gifs/saved', { message_id: messageId }).then((r) => r.data),
+  unsave: (id: number) => api.delete(`/api/gifs/saved/${id}`),
+  search: (q: string) => api.get<GifItem[]>('/api/gifs/search', { params: { q } }).then((r) => r.data),
+  send: (chatId: number, gif: { saved_gif_id?: number; tenor_url?: string }, reply_to_id: number | null) =>
+    api.post<Message>(`/api/chats/${chatId}/gif`, { ...gif, reply_to_id }).then((r) => r.data),
+}
+
 export const pollsApi = {
   create: (chatId: number, data: PollInput) =>
     api.post<Message>(`/api/chats/${chatId}/polls`, { ...data, ...topicOf(chatId) }).then((r) => r.data),
@@ -252,6 +262,8 @@ export const chatsApi = {
     api.patch<Chat>(`/api/chats/${id}/members/${userId}`, { role, ...(rights ? { rights } : {}), ...(title !== undefined ? { title } : {}) }).then((r) => r.data),
   banned: (id: number) => api.get<User[]>(`/api/chats/${id}/banned`).then((r) => r.data),
   unban: (id: number, userId: number) => api.delete(`/api/chats/${id}/banned/${userId}`),
+  saveDraft: (id: number, text: string) => api.put(`/api/chats/${id}/draft`, { text }),
+  setTtl: (id: number, seconds: number) => api.post<Message>(`/api/chats/${id}/ttl`, { seconds }).then((r) => r.data),
   report: (id: number, reason: string, comment = '', message_ids: number[] = []) =>
     api.post(`/api/chats/${id}/report`, { reason, comment, message_ids }),
   leave: (id: number) => api.post(`/api/chats/${id}/leave`),
@@ -318,6 +330,18 @@ export const messagesApi = {
   forward: (message_ids: number[], to_chat_id: number) =>
     api.post<Message[]>('/api/messages/forward', { message_ids, to_chat_id }).then((r) => r.data),
   remove: (id: number) => api.delete(`/api/messages/${id}`),
+  sendLocation: (chatId: number, lat: number, lng: number, live_period?: number, reply_to_id?: number | null) =>
+    api.post<Message>(`/api/chats/${chatId}/messages`, {
+      location: { lat, lng, ...(live_period ? { live_period } : {}) }, reply_to_id: reply_to_id ?? null,
+      ...(activeTopic.get(chatId) ? { topic_id: activeTopic.get(chatId) } : {}),
+    }).then((r) => r.data),
+  updateLocation: (id: number, lat: number, lng: number, heading?: number | null) =>
+    api.patch<Message>(`/api/messages/${id}/location`, { lat, lng, ...(heading != null ? { heading } : {}) }).then((r) => r.data),
+  stopLocation: (id: number) => api.post<Message>(`/api/messages/${id}/location/stop`).then((r) => r.data),
+  sendContact: (chatId: number, userId: number) =>
+    api.post<Message>(`/api/chats/${chatId}/messages`, {
+      contact_user_id: userId, ...(activeTopic.get(chatId) ? { topic_id: activeTopic.get(chatId) } : {}),
+    }).then((r) => r.data),
   removeMany: (chatId: number, ids: number[]) =>
     api.post<{ deleted: number[] }>(`/api/chats/${chatId}/messages/delete`, { ids }).then((r) => r.data.deleted),
   sendAlbum: (chatId: number, files: File[], text: string, reply_to_id: number | null, silent = false,

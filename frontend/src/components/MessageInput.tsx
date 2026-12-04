@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react'
-import { botsApi, messagesApi, scheduledApi } from '../api'
+import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react'
+import { botsApi, chatsApi, gifsApi, messagesApi, scheduledApi } from '../api'
 import { errorMessage } from '../api/client'
 import { wsSend } from '../hooks/useWebSocket'
 import { useAuthStore } from '../store/auth'
@@ -18,6 +18,8 @@ import Spinner from './Spinner'
 import { ScheduleTimeModal } from './ScheduledModal'
 import CreatePollModal from './CreatePollModal'
 import ImageEditor from './ImageEditor'
+import LocationModal from './LocationModal'
+import ContactPickModal from './ContactPickModal'
 import { VideoNoteRecorder } from './VideoNote'
 import { wrapSelection } from '../utils/markup'
 
@@ -52,6 +54,8 @@ export default function MessageInput(props: Props) {
   const [formatBar, setFormatBar] = useState<{ left: number; bottom: number } | null>(null)
   const [attachMenu, setAttachMenu] = useState<false | { left: number; bottom: number }>(false)
   const [pollOpen, setPollOpen] = useState(false)
+  const [locationOpen, setLocationOpen] = useState(false)
+  const [contactOpen, setContactOpen] = useState(false)
   const [videoNoteOpen, setVideoNoteOpen] = useState(false)
   const isChannel = useChatsStore((s) => s.chats.find((c) => c.id === chatId)?.type === 'channel')
   // Channels: posts can go out without a sound (remembered per channel), like Telegram's bell
@@ -93,6 +97,59 @@ export default function MessageInput(props: Props) {
   const recTimerRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined)
   const discardRef = useRef(false)
   const textRef = useRef<HTMLTextAreaElement>(null)
+
+  // --- Drafts: unsent text stays with its chat and syncs to your other devices ---
+  const localDrafts = useRef(new Map<number, string>())
+  const savedDrafts = useRef(new Map<number, string>())
+  const prevChat = useRef(chatId)
+  const textNow = useRef(text)
+  textNow.current = text
+  const editingNow = useRef(!!editing)
+  editingNow.current = !!editing
+  const saveDraft = useCallback((cid: number, value: string) => {
+    const known = savedDrafts.current.get(cid) ?? useChatsStore.getState().chats.find((c) => c.id === cid)?.draft?.text ?? ''
+    if (known === value) return
+    savedDrafts.current.set(cid, value)
+    chatsApi.saveDraft(cid, value).catch(() => savedDrafts.current.delete(cid))
+  }, [])
+  useEffect(() => {
+    const prev = prevChat.current
+    if (prev !== chatId) {
+      if (!editingNow.current) {
+        localDrafts.current.set(prev, textNow.current)
+        saveDraft(prev, textNow.current)
+        useChatsStore.getState().setDraft(prev, textNow.current.trim() ? { text: textNow.current, updated_at: new Date().toISOString() } : null)
+      }
+      prevChat.current = chatId
+    }
+    const chat = useChatsStore.getState().chats.find((c) => c.id === chatId)
+    setText(localDrafts.current.get(chatId) ?? chat?.draft?.text ?? '')
+  }, [chatId, saveDraft])
+  useEffect(() => {
+    if (editing) return
+    localDrafts.current.set(chatId, text)
+    const t = window.setTimeout(() => saveDraft(chatId, text), 1200)
+    return () => window.clearTimeout(t)
+  }, [text, chatId, editing, saveDraft])
+  // The chat list may arrive after the input (e.g. on page load): use its draft then
+  const serverDraft = useChatsStore((s) => s.chats.find((c) => c.id === chatId)?.draft?.text)
+  useEffect(() => {
+    if (!serverDraft || editingNow.current || textNow.current || localDrafts.current.get(chatId)) return
+    savedDrafts.current.set(chatId, serverDraft)
+    setText(serverDraft)
+  }, [serverDraft, chatId])
+  // A draft typed on another device shows up here if you aren't typing
+  useEffect(() => {
+    const onDraft = (e: Event) => {
+      const d = (e as CustomEvent<{ chat_id: number; draft: { text: string } | null }>).detail
+      if (d.chat_id !== chatId || editingNow.current || document.activeElement === textRef.current) return
+      const value = d.draft?.text ?? ''
+      savedDrafts.current.set(chatId, value)
+      setText(value)
+    }
+    window.addEventListener('chatgram:draft', onDraft)
+    return () => window.removeEventListener('chatgram:draft', onDraft)
+  }, [chatId])
   const fileRef = useRef<HTMLInputElement>(null)
   const lastTypingRef = useRef(0)
   const draftRef = useRef('')
@@ -413,6 +470,19 @@ export default function MessageInput(props: Props) {
     }
   }
 
+  const sendGif = async (g: { saved_gif_id?: number; tenor_url?: string }) => {
+    if (editing) return
+    setError('')
+    setPanelOpen(false)
+    try {
+      applyNewMessage(await gifsApi.send(chatId, g, replyTo?.id ?? null))
+      props.onClearReply()
+      props.onSent()
+    } catch (e) {
+      setError(errorMessage(e, 'GIF was not sent'))
+    }
+  }
+
   // --- voice messages -----------------------------------------------------
   const MAX_VOICE_SECONDS = 5 * 60
 
@@ -518,7 +588,12 @@ export default function MessageInput(props: Props) {
           ))}
         </div>
       )}
-      {panelOpen && <EmojiPanel onEmoji={insertEmoji} onSticker={sendSticker} onClose={() => setPanelOpen(false)} />}
+      {panelOpen && <EmojiPanel onEmoji={insertEmoji} onSticker={sendSticker} onGif={(g) => void sendGif(g)} onClose={() => setPanelOpen(false)} />}
+      {locationOpen && (
+        <LocationModal chatId={chatId} replyToId={replyTo?.id ?? null} onClose={() => setLocationOpen(false)}
+          onSent={(m) => { applyNewMessage(m); props.onClearReply(); props.onSent() }} />
+      )}
+      {contactOpen && <ContactPickModal chatId={chatId} onClose={() => setContactOpen(false)} onSent={(m) => { applyNewMessage(m); props.onSent() }} />}
       <div className="overflow-hidden rounded-2xl bg-white shadow-md dark:bg-night-800">
         {(replyTo || editing) && (
           <div className="flex items-center gap-3 border-b border-slate-100 px-3 py-2 dark:border-night-700">
@@ -638,6 +713,12 @@ export default function MessageInput(props: Props) {
                   </button>
                   <button className="menu-item text-sm" onClick={() => { setAttachMenu(false); setPollOpen(true) }}>
                     <PollIcon width={18} height={18} /> Poll
+                  </button>
+                  <button className="menu-item text-sm" onClick={() => { setAttachMenu(false); setLocationOpen(true) }}>
+                    <span className="w-[18px] text-center" aria-hidden>📍</span> Location
+                  </button>
+                  <button className="menu-item text-sm" onClick={() => { setAttachMenu(false); setContactOpen(true) }}>
+                    <span className="w-[18px] text-center" aria-hidden>👤</span> Contact
                   </button>
                 </div>
               </>

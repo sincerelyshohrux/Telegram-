@@ -59,6 +59,9 @@ class Settings(BaseSettings):
 
     # Web Push (notifications when the app is closed). The key pair is generated into
     # VAPID_KEY_FILE on first use unless VAPID_PRIVATE_KEY (base64url, 32 bytes) is set.
+    # GIF search (the GIF tab). Get a free key at https://developers.google.com/tenor
+    TENOR_API_KEY: str = ""
+
     PUSH_ENABLED: bool = True
     VAPID_PRIVATE_KEY: str = ""
     VAPID_KEY_FILE: str = "data/vapid.json"

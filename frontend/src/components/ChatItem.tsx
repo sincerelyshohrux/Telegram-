@@ -3,6 +3,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { typingNames, useChatsStore } from '../store/chats'
 import type { Chat } from '../types'
 import { formatChatListTime, messagePreview } from '../utils/format'
+import { stripMarkup } from '../utils/markup'
 import Avatar from './Avatar'
 import StoryAvatar from './stories/StoryAvatar'
 import { useStoriesStore } from '../store/stories'
@@ -76,6 +77,11 @@ function ChatItem({ chat, myId, active, onClick }: Props) {
               <span className={active ? 'text-white' : 'text-brand-500'}>
                 {chat.type === 'group' ? `${typing[0]} is typing…` : 'typing…'}
               </span>
+            ) : chat.draft && !active ? (
+              <>
+                <span className="text-red-500">Draft: </span>
+                {stripMarkup(chat.draft.text)}
+              </>
             ) : last ? (
               <>
                 {prefix && <span className={active ? 'text-white' : 'text-slate-700 dark:text-slate-200'}>{prefix}</span>}

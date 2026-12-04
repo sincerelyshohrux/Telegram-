@@ -61,7 +61,35 @@ export interface MessageBrief {
   deleted: boolean
 }
 
-export type FileType = 'image' | 'video' | 'audio' | 'voice' | 'file' | 'sticker' | 'poll' | 'video_note'
+export type FileType = 'image' | 'video' | 'audio' | 'voice' | 'file' | 'sticker' | 'poll' | 'video_note' | 'gif'
+
+export interface MessageLocation {
+  lat: number
+  lng: number
+  live_until?: string
+  updated_at?: string
+  heading?: number
+}
+
+export interface MessageContact {
+  user_id: number
+  name: string
+  username: string | null
+  avatar_url: string | null
+}
+
+export interface Draft {
+  text: string
+  updated_at: string
+}
+
+export interface GifItem {
+  id?: number | null
+  url: string
+  preview_url?: string | null
+  width?: number | null
+  height?: number | null
+}
 
 export interface Reaction {
   emoji: string
@@ -110,6 +138,10 @@ export interface Message {
   comments_count?: number | null
   reply_markup?: ReplyMarkup | null
   album_id?: string | null
+  expires_at?: string | null
+  location?: MessageLocation | null
+  contact?: MessageContact | null
+  service?: string | null
   created_at: string
   edited_at: string | null
   deleted: boolean
@@ -191,6 +223,8 @@ export interface Chat {
   discussion_chat_id?: number | null
   discussion_title?: string | null
   color?: number | null
+  ttl_seconds?: number | null
+  draft?: Draft | null
 }
 
 export interface PollOption {
@@ -412,6 +446,7 @@ export type ServerEvent =
   | { type: 'topics_updated'; data: { chat_id: number } }
   | { type: 'poll_updated'; data: { chat_id: number; message_id: number; poll: Poll } }
   | { type: 'scheduled_changed'; data: { chat_id: number } }
+  | { type: 'draft_updated'; data: { chat_id: number; draft: Draft | null } }
   | { type: 'callback_answer'; data: { query_id: string; text: string; show_alert: boolean; url: string | null } }
   | { type: 'story_new'; data: { user_id: number; story_id: number } }
   | { type: 'story_deleted'; data: { user_id: number; story_id: number } }

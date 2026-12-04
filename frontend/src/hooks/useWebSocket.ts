@@ -158,6 +158,10 @@ function handleEvent(ev: ServerEvent) {
     case 'poll_updated':
       messages.setPoll(ev.data.chat_id, ev.data.message_id, ev.data.poll)
       break
+    case 'draft_updated':
+      useChatsStore.getState().setDraft(ev.data.chat_id, ev.data.draft)
+      window.dispatchEvent(new CustomEvent('chatgram:draft', { detail: ev.data }))
+      break
     case 'callback_answer':
       window.dispatchEvent(new CustomEvent('chatgram:callback-answer', { detail: ev.data }))
       if (ev.data.text) useUiStore.getState().pushToast(ev.data.show_alert ? '⚠️ Bot' : 'Bot', ev.data.text, ev.data.show_alert ? 15_000 : 3_000)

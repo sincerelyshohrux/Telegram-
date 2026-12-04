@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState } from 'react'
-import { messagesApi } from '../api'
+import { gifsApi, messagesApi } from '../api'
 import { useSettings } from '../store/settings'
 import type { Message } from '../types'
 import { formatFileSize, formatTime, messagePreview } from '../utils/format'
@@ -9,6 +9,8 @@ import { VideoNotePlayer } from './VideoNote'
 import LinkPreviewCard from './LinkPreviewCard'
 import InlineKeyboard from './InlineKeyboard'
 import AlbumGrid from './AlbumGrid'
+import LocationBubble from './LocationMap'
+import ContactCard from './ContactCard'
 import { FormattedText, firstUrl, stripMarkup } from '../utils/markup'
 import { defaultTranslateTarget, translateText } from '../utils/translate'
 import { useUiStore } from '../store/ui'
@@ -271,6 +273,16 @@ function MessageBubble(props: Props) {
             </div>
           )}
 
+          {m.location && <LocationBubble message={m} mine={mine} />}
+          {m.contact && <ContactCard contact={m.contact} />}
+          {m.file_type === 'gif' && m.file_url && (
+            <div className="relative -mx-3 mb-1 mt-0.5" data-testid="gif">
+              {/\.gif$/i.test(m.file_url)
+                ? <img src={m.file_url} alt="GIF" className="max-h-[300px] w-full min-w-[160px] max-w-[320px] object-contain" />
+                : <video src={m.file_url} autoPlay loop muted playsInline preload="auto" className="max-h-[300px] w-full min-w-[160px] max-w-[320px] bg-black/5" />}
+              <span className="absolute left-2 top-2 rounded bg-black/45 px-1.5 text-[11px] font-bold text-white">GIF</span>
+            </div>
+          )}
           {isVideo && (
             <div className="-mx-3 mb-1 mt-0.5">
               <video src={m.file_url!} controls preload="metadata" playsInline className="max-h-[360px] w-full min-w-[220px] max-w-[420px] bg-black" />
@@ -391,6 +403,15 @@ function MessageBubble(props: Props) {
             {m.text && m.file_type !== 'poll' && !translated && (
               <button className="menu-item text-sm" onClick={() => { setMenuOpen(false); void translate() }}>
                 <TranslateIcon width={18} height={18} /> Translate
+              </button>
+            )}
+            {(m.file_type === 'gif' || (m.file_type === 'image' && /\.gif$/i.test(m.file_name ?? ''))) && (
+              <button className="menu-item text-sm" onClick={() => {
+                setMenuOpen(false)
+                gifsApi.save(m.id).then(() => useUiStore.getState().pushToast('GIF saved', 'Find it in the GIF tab.', 2000))
+                  .catch(() => useUiStore.getState().pushToast('GIF', 'Could not save this GIF', 2500))
+              }}>
+                <span className="w-[18px] text-center text-[10px] font-bold">GIF</span> Save GIF
               </button>
             )}
             {(m.file_type === 'image' || m.file_type === 'file' || m.file_type === 'video' || m.file_type === 'audio' || m.file_type === 'voice') && (

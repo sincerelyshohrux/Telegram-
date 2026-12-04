@@ -12,7 +12,7 @@ from app.models.contact import Contact
 from app.models.poll import Poll, PollOption, PollVote
 from app.models.bot import Bot, BotUpdate
 from app.models.push import PushSubscription
-from app.models.extras import ChatInvite, ScheduledMessage, UserBlock
+from app.models.extras import ChatInvite, SavedGif, ScheduledMessage, UserBlock
 
 __all__ = [
     "User",
@@ -47,4 +47,5 @@ __all__ = [
     "Bot",
     "BotUpdate",
     "PushSubscription",
+    "SavedGif",
 ]

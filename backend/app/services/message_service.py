@@ -1,6 +1,7 @@
 import bisect
 import json
 import secrets
+from datetime import timedelta
 
 from fastapi import HTTPException, status
 from sqlalchemy import and_, func, or_, select, update
@@ -202,15 +203,23 @@ async def create_message(
     thread_root_id: int | None = None,
     reply_markup: str | None = None,
     album_id: str | None = None,
+    location: str | None = None,
+    contact: str | None = None,
+    service: str | None = None,
+    file_type_override: str | None = None,
 ) -> MessageOut:
-    await ensure_can_post(db, chat_id, membership, commenting=thread_root_id is not None)
+    if service is None:
+        await ensure_can_post(db, chat_id, membership, commenting=thread_root_id is not None)
     topic_id, thread_root_id = await _validate_thread(db, chat_id, membership, topic_id, thread_root_id)
     await _validate_reply(db, chat_id, reply_to_id)
     msg = Message(
         chat_id=chat_id, sender_id=sender.id, text=text, reply_to_id=reply_to_id, silent=silent,
         topic_id=topic_id, thread_root_id=thread_root_id, reply_markup=reply_markup,
-        album_id=album_id,
+        album_id=album_id, location=location, contact=contact, service=service,
     )
+    chat_row = await db.get(Chat, chat_id)
+    if chat_row is not None and chat_row.ttl_seconds and service is None:
+        msg.expires_at = utcnow() + timedelta(seconds=chat_row.ttl_seconds)
     if file_type:
         msg.file_type = file_type
     if stored is not None:
@@ -230,6 +239,8 @@ async def create_message(
         msg.file_type = FileType.STICKER.value
         msg.file_url = sticker.url
         msg.file_name = sticker.emoji
+    if file_type_override:
+        msg.file_type = file_type_override
     db.add(msg)
     await db.flush()
     if poll is not None:
@@ -237,6 +248,11 @@ async def create_message(
         db.add(poll)
     # Your own message means you've read the chat up to here
     membership.last_read_message_id = msg.id
+    # Sending clears your draft in this chat (on every device)
+    draft_cleared = membership.draft_text is not None and service is None and thread_root_id is None
+    if draft_cleared:
+        membership.draft_text = None
+        membership.draft_updated_at = utcnow()
     # A new message brings the chat back from the others' Archive (like Telegram for unmuted chats)
     await db.execute(
         update(ChatMember)
@@ -259,9 +275,12 @@ async def create_message(
     await attach_comment_counts(db, chat_id, [out])
     recipients = await member_ids(db, chat_id)
     await manager.send_to_users(recipients, "message_new", {"message": out})
+    if draft_cleared:
+        await manager.send_to_user(sender.id, "draft_updated", {"chat_id": chat_id, "draft": None})
     from app.services import bots, push
 
-    push.notify_message(out, sender, recipients)
+    if service is None:
+        push.notify_message(out, sender, recipients)
 
     await bots.dispatch_message(db, out, sender)
     return out
@@ -325,14 +344,22 @@ async def delete_messages(db: AsyncSession, chat_id: int, ids: list[int], user: 
 
 async def delete_message(db: AsyncSession, message_id: int, user: User) -> None:
     msg = await _get_own_message(db, message_id, user, admin_right="delete_messages")
-    chat_id = msg.chat_id
+    await erase_message(db, msg)
+
+
+async def erase_message(db: AsyncSession, msg: Message) -> None:
+    """Delete a message for everyone (no permission checks: callers do those)."""
+    from app.models import SavedGif
+
+    chat_id, message_id = msg.chat_id, msg.id
     file_key = msg.file_key
     if file_key:
-        # Forwarded copies share the file: only delete it with the last message using it
+        # Forwarded copies and saved GIFs share the file: only delete it with its last user
         shared = await db.execute(
             select(func.count(Message.id)).where(Message.file_key == file_key, Message.id != msg.id)
         )
-        if shared.scalar_one() > 0:
+        saved = await db.execute(select(func.count(SavedGif.id)).where(SavedGif.file_key == file_key))
+        if shared.scalar_one() > 0 or saved.scalar_one() > 0:
             file_key = None
     msg.deleted = True
     msg.text = ""
@@ -341,6 +368,9 @@ async def delete_message(db: AsyncSession, message_id: int, user: User) -> None:
     msg.file_name = None
     msg.file_size = None
     msg.file_type = None
+    msg.location = None
+    msg.contact = None
+    msg.reply_markup = None
     await db.commit()
     if file_key:
         await get_storage().delete(file_key)
@@ -349,6 +379,18 @@ async def delete_message(db: AsyncSession, message_id: int, user: User) -> None:
         "message_deleted",
         {"chat_id": chat_id, "message_id": message_id},
     )
+
+
+async def delete_expired(db: AsyncSession, limit: int = 200) -> int:
+    """Auto-delete timer: remove messages whose time is up."""
+    res = await db.execute(
+        select(Message).where(Message.expires_at.is_not(None), Message.expires_at <= utcnow(), Message.deleted.is_(False))
+        .order_by(Message.expires_at).limit(limit)
+    )
+    msgs = res.scalars().all()
+    for m in msgs:
+        await erase_message(db, m)
+    return len(msgs)
 
 
 async def set_reaction(db: AsyncSession, message_id: int, user: User, emoji: str | None) -> MessageOut:

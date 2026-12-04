@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
 from app.database import create_all
-from app.routers import auth, bot_api, push, calls, chats, contacts, extras, polls, search, storage, tools, topics, files, folders, messages, qr, sessions, stickers, stories, users, ws
+from app.routers import auth, bot_api, chat_tools, push, calls, chats, contacts, extras, polls, search, storage, tools, topics, files, folders, messages, qr, sessions, stickers, stories, users, ws
 
 logging.basicConfig(level=logging.DEBUG if settings.DEBUG else logging.INFO)
 
@@ -88,6 +88,7 @@ app.include_router(tools.router)
 app.include_router(search.router)
 app.include_router(topics.router)
 app.include_router(push.router)
+app.include_router(chat_tools.router)
 app.include_router(bot_api.router)
 app.include_router(bot_api.user_router)
 app.include_router(ws.router)

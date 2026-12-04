@@ -225,6 +225,8 @@ async def build_chats_out(db: AsyncSession, chats: list[Chat], me_id: int) -> li
                 discussion_chat_id=chat.discussion_chat_id,
                 discussion_title=disc_titles.get(chat.discussion_chat_id) if chat.discussion_chat_id else None,
                 color=chat.color,
+                ttl_seconds=chat.ttl_seconds,
+                draft={"text": me.draft_text, "updated_at": me.draft_updated_at} if me and me.draft_text else None,
             )
         )
 

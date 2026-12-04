@@ -12,7 +12,7 @@ import { useUiStore } from '../store/ui'
 import { typingNames, useChatsStore } from '../store/chats'
 import { emptyChatMessages, useMessagesStore } from '../store/messages'
 import type { BotInfo, Message, Topic } from '../types'
-import { isBirthdayToday, formatDateSeparator, formatLastSeen, formatTime, isSameDay, messagePreview } from '../utils/format'
+import { isBirthdayToday, serviceText, formatDateSeparator, formatLastSeen, formatTime, isSameDay, messagePreview } from '../utils/format'
 import Avatar from './Avatar'
 import GroupInfoModal from './GroupInfoModal'
 import { BackIcon, ChevronDownIcon, CloseIcon, ClockIcon, MoreVerticalIcon, PhoneIcon, PinIcon, SearchIcon, VideoIcon } from './Icons'
@@ -689,6 +689,13 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
                     </span>
                   </div>
                 )}
+                {m.service ? (
+                  <div className="my-2 flex justify-center" data-testid="service-message">
+                    <span className="rounded-full bg-black/25 px-3 py-1 text-xs font-medium text-white backdrop-blur">
+                      {serviceText(m.service, m.sender_id === myId ? 'You' : m.sender?.display_name ?? 'Someone')}
+                    </span>
+                  </div>
+                ) : (
                 <div className={sameAsPrev ? '' : 'mt-1.5'}>
                   <MessageBubble
                     message={m}
@@ -729,6 +736,7 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
                     topicLabel={isForum && topic === 'all' && m.topic_id ? topics.find((t) => t.id === m.topic_id)?.title : undefined}
                   />
                 </div>
+                )}
               </Fragment>
             )
           })}

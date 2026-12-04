@@ -352,7 +352,7 @@ def _addressed(out: MessageOut, bot_user: User) -> bool:
 
 async def dispatch_message(db: AsyncSession, out: MessageOut, sender: User) -> None:
     """Called for every new message: queue an update for each bot in the chat."""
-    if sender.is_bot or out.thread_root_id is not None:
+    if sender.is_bot or out.thread_root_id is not None or out.service:
         return  # bots don't see other bots (or channel comment threads)
     try:
         rows = (await db.execute(

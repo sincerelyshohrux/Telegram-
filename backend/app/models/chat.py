@@ -57,6 +57,8 @@ class Chat(Base):
     )
     # Accent colour index (like a profile name colour)
     color: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Auto-delete timer for new messages, in seconds (NULL = off)
+    ttl_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # For private chats: "<min_user_id>:<max_user_id>" — guarantees one chat per pair
     private_key: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True)
     created_by_id: Mapped[int | None] = mapped_column(
@@ -92,6 +94,9 @@ class ChatMember(Base):
     # Admins: JSON list of rights (NULL = all rights), and a custom title like "Editor"
     admin_rights: Mapped[str | None] = mapped_column(Text, nullable=True)
     admin_title: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    # Unsent text, synced between the user's devices
+    draft_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    draft_updated_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     joined_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)
 
     chat: Mapped[Chat] = relationship(back_populates="members")

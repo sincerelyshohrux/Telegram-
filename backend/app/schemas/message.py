@@ -71,6 +71,10 @@ class MessageOut(BaseModel):
     silent: bool = False
     reply_markup: dict | None = None
     album_id: str | None = None
+    expires_at: datetime | None = None
+    location: dict | None = None
+    contact: dict | None = None
+    service: str | None = None
     created_at: datetime
     edited_at: datetime | None
     deleted: bool
@@ -82,6 +86,13 @@ class MessagePage(BaseModel):
     next_cursor: int | None  # pass as before_id to load older messages
 
 
+class LocationIn(BaseModel):
+    lat: float = Field(ge=-90, le=90)
+    lng: float = Field(ge=-180, le=180)
+    # Live location: share updates for this many seconds (Telegram offers 15 min, 1 h, 8 h)
+    live_period: int | None = Field(default=None, ge=60, le=86400)
+
+
 class MessageCreate(BaseModel):
     text: str = Field(default="", max_length=MAX_TEXT_LENGTH)
     reply_to_id: int | None = None
@@ -89,6 +100,8 @@ class MessageCreate(BaseModel):
     silent: bool = False
     topic_id: int | None = None
     thread_root_id: int | None = None
+    location: LocationIn | None = None
+    contact_user_id: int | None = None
 
     @field_validator("text")
     @classmethod
@@ -97,7 +110,7 @@ class MessageCreate(BaseModel):
 
     @model_validator(mode="after")
     def not_empty(self) -> "MessageCreate":
-        if self.sticker_id is None and not self.text.strip():
+        if self.sticker_id is None and self.location is None and self.contact_user_id is None and not self.text.strip():
             raise ValueError("Message cannot be empty")
         if self.sticker_id is not None:
             self.text = ""

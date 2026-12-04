@@ -24,6 +24,7 @@ import { useContactsStore } from '../store/contacts'
 import { useSettings } from '../store/settings'
 import { purgeOldMedia } from '../components/settings/StoragePage'
 import { syncPush } from '../utils/push'
+import { runLiveLocationUpdater } from '../utils/liveLocation'
 import StoryCamera from '../components/stories/StoryCamera'
 import StoryViewer from '../components/stories/StoryViewer'
 
@@ -38,6 +39,8 @@ export default function Main() {
 
   useWebSocket(true)
   const navigate = useNavigate()
+  // Live locations I share keep updating while the app is open
+  useEffect(() => runLiveLocationUpdater(), [])
   const chatsLoaded = useChatsStore((s) => s.loaded)
   useEffect(() => {
     if (chatsLoaded) setError('') // e.g. back online after starting offline

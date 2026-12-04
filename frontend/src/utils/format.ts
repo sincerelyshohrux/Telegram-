@@ -85,12 +85,20 @@ export function avatarColor(id: number): string {
 
 export function messagePreview(m: {
   text: string
-  file_type: 'image' | 'video' | 'audio' | 'voice' | 'file' | 'sticker' | 'poll' | 'video_note' | null
+  file_type: 'image' | 'video' | 'audio' | 'voice' | 'file' | 'sticker' | 'poll' | 'video_note' | 'gif' | null
   file_name?: string | null
   deleted?: boolean
   album_id?: string | null
+  location?: { live_until?: string } | null
+  contact?: { name: string } | null
+  service?: string | null
+  sender?: { display_name: string } | null
 }): string {
   if (m.deleted) return 'Deleted message'
+  if (m.service) return serviceText(m.service, m.sender?.display_name ?? 'Someone')
+  if (m.location) return m.location.live_until ? '📍 Live location' : '📍 Location'
+  if (m.contact) return `👤 ${m.contact.name}`
+  if (m.file_type === 'gif') return m.text ? `GIF, ${m.text}` : 'GIF'
   if (m.album_id && !m.text && (m.file_type === 'image' || m.file_type === 'video')) return '🖼 Album'
   if (m.file_type === 'sticker') return `${m.file_name || ''} Sticker`.trim()
   if (m.file_type === 'voice') return '🎤 Voice message'
@@ -125,4 +133,15 @@ export function isBirthdayToday(iso: string | null | undefined): boolean {
   const [, m, d] = iso.split('-').map(Number)
   const now = new Date()
   return now.getMonth() + 1 === m && now.getDate() === d
+}
+
+const TTL_NAMES: Record<string, string> = { '86400': '1 day', '604800': '1 week', '2592000': '1 month' }
+
+/** Text of a service message ("Ava set messages to auto-delete in 1 day"). */
+export function serviceText(code: string, who: string): string {
+  const [kind, value] = code.split(':')
+  if (kind === 'ttl') {
+    return value === '0' ? `${who} disabled the auto-delete timer` : `${who} set messages to auto-delete in ${TTL_NAMES[value] ?? `${value} s`}`
+  }
+  return code
 }

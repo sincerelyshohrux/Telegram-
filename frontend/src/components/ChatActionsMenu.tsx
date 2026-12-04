@@ -15,8 +15,12 @@ const MUTE_OPTIONS = [
 ]
 
 /** Menu items shared by the chat header "⋮" menu and the chat list right-click menu. */
+const TTL_OPTIONS: [string, number][] = [['Off', 0], ['1 day', 86400], ['1 week', 604800], ['1 month', 2592000]]
+
 export default function ChatActionsMenu({ chat, onClose, onScheduled }: { chat: Chat; onClose: () => void; onScheduled?: () => void }) {
   const [muteOpen, setMuteOpen] = useState(false)
+  const [ttlOpen, setTtlOpen] = useState(false)
+  const canTtl = !chat.is_saved && (chat.type === 'private' || (chat.my_rights ?? []).includes('change_info'))
   const muted = isMuted(chat)
   const upsert = useChatsStore((s) => s.upsert)
 
@@ -41,6 +45,23 @@ export default function ChatActionsMenu({ chat, onClose, onScheduled }: { chat: 
     )
   }
 
+  if (ttlOpen) {
+    return (
+      <>
+        {TTL_OPTIONS.map(([label, sec]) => (
+          <button key={label} className="menu-item text-sm" aria-checked={(chat.ttl_seconds ?? 0) === sec} role="menuitemradio"
+            onClick={() => void run(async () => {
+              if ((chat.ttl_seconds ?? 0) === sec) return
+              await chatsApi.setTtl(chat.id, sec)
+              upsert({ ...chat, ttl_seconds: sec || null })
+            })}>
+            <ClockIcon width={18} height={18} /> {label} {(chat.ttl_seconds ?? 0) === sec && <span className="ml-auto text-brand-500">✓</span>}
+          </button>
+        ))}
+      </>
+    )
+  }
+
   return (
     <>
       {muted ? (
@@ -55,6 +76,11 @@ export default function ChatActionsMenu({ chat, onClose, onScheduled }: { chat: 
       {onScheduled && (
         <button className="menu-item text-sm" onClick={() => { onClose(); onScheduled() }}>
           <ClockIcon width={18} height={18} /> Scheduled messages
+        </button>
+      )}
+      {canTtl && (
+        <button className="menu-item text-sm" onClick={(e) => { e.stopPropagation(); setTtlOpen(true) }}>
+          <ClockIcon width={18} height={18} /> Auto-delete{chat.ttl_seconds ? `: ${TTL_OPTIONS.find((o) => o[1] === chat.ttl_seconds)?.[0]}` : '…'}
         </button>
       )}
       <button className="menu-item text-sm" onClick={() => void run(async () => upsert(await chatsApi.archive(chat.id, !chat.archived)))}>
