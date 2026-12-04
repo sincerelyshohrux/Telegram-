@@ -187,6 +187,23 @@ export const botsApi = {
     api.post<{ query_id: string }>(`/api/messages/${messageId}/callback`, { data }).then((r) => r.data),
 }
 
+export const accountApi = {
+  sendPhoneCode: (phone: string) => api.post<SendCodeResponse>('/api/account/phone/send-code', { phone }).then((r) => r.data),
+  changePhone: (phone: string, code: string) => api.post<User>('/api/account/phone', { phone, code }).then((r) => r.data),
+  deleteAccount: (password: string | null) => api.post('/api/account/delete', { confirm: 'DELETE', password }),
+  exportData: async (media: boolean) => {
+    const r = await api.get<Blob>('/api/account/export', { params: { media }, responseType: 'blob', timeout: 0 })
+    const url = URL.createObjectURL(r.data)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `chatgram-export-${new Date().toISOString().slice(0, 10)}.zip`
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 5000)
+  },
+}
+
 export const gifsApi = {
   saved: () => api.get<GifItem[]>('/api/gifs/saved').then((r) => r.data),
   save: (messageId: number) => api.post<GifItem>('/api/gifs/saved', { message_id: messageId }).then((r) => r.data),

@@ -176,6 +176,8 @@ async def ensure_can_post(
             select(ChatMember.user_id).where(ChatMember.chat_id == chat_id, ChatMember.user_id != membership.user_id)
         )
         peer = res.scalar_one_or_none()
+        if peer is None and chat.private_key != f"{membership.user_id}:{membership.user_id}":
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This account was deleted")
         if peer is not None:
             i_blocked, they_blocked = await block_state(db, membership.user_id, peer)
             if i_blocked:

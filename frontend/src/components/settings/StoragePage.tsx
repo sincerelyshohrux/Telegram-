@@ -10,6 +10,7 @@ import { CheckIcon, FileIcon, MicIcon } from '../Icons'
 import Spinner from '../Spinner'
 import { Section, SettingsPage } from './ui'
 import { tr } from '../../i18n'
+import { ExportSection } from './AccountTools'
 
 type Category = 'video' | 'other' | 'image' | 'file' | 'audio' | 'voice'
 
@@ -271,6 +272,7 @@ export function StoragePage({ onBack }: { onBack: () => void }) {
           ))
         })()}
       </div>
+      <ExportSection />
     </SettingsPage>
   )
 }

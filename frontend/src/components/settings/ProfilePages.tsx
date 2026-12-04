@@ -14,6 +14,7 @@ import { CameraIcon, CopyIcon } from '../Icons'
 import Spinner from '../Spinner'
 import { SettingsPage } from './ui'
 import { tr } from '../../i18n'
+import { ChangePhoneModal } from './AccountTools'
 
 const BIO_MAX = 70
 
@@ -157,6 +158,7 @@ export function ProfileEditPage({ onBack }: { onBack: () => void }) {
   const [firstName, setFirstName] = useState(me?.first_name ?? '')
   const [lastName, setLastName] = useState(me?.last_name ?? '')
   const [bio, setBio] = useState(me?.bio ?? '')
+  const [changingPhone, setChangingPhone] = useState(false)
   const [username, setUsername] = useState(me?.username ?? '')
   const [birthday, setBirthday] = useState(me?.birthday ?? '')
   const [usernameOk, setUsernameOk] = useState(true)
@@ -284,10 +286,16 @@ export function ProfileEditPage({ onBack }: { onBack: () => void }) {
         <UsernameField value={username} original={me.username ?? ''} onChange={setUsername} onStatus={setUsernameOk} />
       </div>
 
-      <div className="card mt-4 px-4 py-3">
-        <p className="text-[15px]">{prettyPhone(me.phone)}</p>
-        <p className="text-[13px] text-slate-500 dark:text-slate-400">{tr("Phone number · change who can see it in Privacy and Security")}</p>
+      <div className="card mt-4 flex items-center gap-3 px-4 py-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-[15px]">{prettyPhone(me.phone)}</p>
+          <p className="text-[13px] text-slate-500 dark:text-slate-400">{tr("Phone number · change who can see it in Privacy and Security")}</p>
+        </div>
+        <button className="rounded-full px-3 py-1.5 text-sm font-semibold text-brand-500 hover:bg-brand-500/10" onClick={() => setChangingPhone(true)}>
+          {tr('Change Number')}
+        </button>
       </div>
+      {changingPhone && <ChangePhoneModal onClose={() => setChangingPhone(false)} />}
 
       {error && <p className="mt-4 px-1 text-sm text-red-500">{error}</p>}
       {saved && !error && <p className="mt-4 px-1 text-sm text-emerald-600">{tr("Saved")}</p>}

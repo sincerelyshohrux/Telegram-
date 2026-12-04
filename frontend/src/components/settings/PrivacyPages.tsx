@@ -11,6 +11,7 @@ import QrScannerModal from '../QrScannerModal'
 import Spinner from '../Spinner'
 import { IconTile, RadioRow, Row, Section, SettingsPage } from './ui'
 import { tr } from '../../i18n'
+import { DeleteAccountModal } from './AccountTools'
 
 const LABEL: Record<PrivacyValue, string> = { everybody: 'Everybody', nobody: 'Nobody' }
 
@@ -20,6 +21,7 @@ export function PrivacyPage({ onBack }: { onBack: () => void }) {
   const openSettings = useUiStore((s) => s.openSettings)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   if (!me) return null
   const privacy = me.privacy ?? { last_seen: 'everybody', phone: 'nobody' }
 
@@ -61,6 +63,11 @@ export function PrivacyPage({ onBack }: { onBack: () => void }) {
           chevron={false}
         />
       </Section>
+
+      <Section title={tr("Delete my account")} footer={tr("Deletes your account for good. Your messages stay in chats.")}>
+        <Row label={tr("Delete My Account")} danger chevron={false} onClick={() => setDeleting(true)} />
+      </Section>
+      {deleting && <DeleteAccountModal onClose={() => setDeleting(false)} />}
 
       <Section title={tr("Who can see my phone number")} footer={`Currently: ${LABEL[privacy.phone]}. People who find you by username won't see your number unless this is Everybody.`}>
         <RadioRow label={tr("Everybody")} checked={privacy.phone === 'everybody'} onSelect={() => update('phone', 'everybody')} />

@@ -785,6 +785,12 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
             {starting ? <Spinner className="mx-auto h-5 w-5" /> : tr("Start")}
           </button>
         </div>
+      ) : chat.type === 'private' && !chat.is_saved && !chat.peer ? (
+        <div className="relative z-10 flex justify-center p-3" data-testid="deleted-peer">
+          <span className="rounded-full bg-white/95 px-6 py-2.5 text-sm text-slate-500 shadow-sm dark:bg-night-800/95">
+            {tr("This account was deleted")}
+          </span>
+        </div>
       ) : !canPost ? (
         <div className="relative z-10 flex justify-center p-3">
           <button onClick={() => setModal({ kind: 'group' })}
