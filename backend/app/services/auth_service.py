@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime, timedelta
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,14 +14,14 @@ from app.core.security import (
     create_signup_token,
     decode_password_token,
     decode_signup_token,
-    hash_password,
-    verify_password,
     generate_login_code,
     generate_refresh_token,
     hash_login_code,
+    hash_password,
     hash_token,
     login_code_matches,
     refresh_token_expiry,
+    verify_password,
 )
 from app.database import utcnow
 from app.models import LoginCode, RefreshToken, User
@@ -292,6 +292,24 @@ async def revoke_session(db: AsyncSession, user_id: int, session_id: str) -> boo
         )
         .values(revoked=True)
     )
+    # This device's secret-chat keys die with the session (its secret chats close)
+    from app.models import Chat, SecretKey
+
+    key_ids = select(SecretKey.id).where(SecretKey.user_id == user_id, SecretKey.session_id == session_id)
+    closed = (await db.execute(
+        select(Chat.id).where(
+            Chat.type == "secret",
+            (Chat.secret_initiator_key_id.in_(key_ids)) | (Chat.secret_peer_key_id.in_(key_ids)),
+        )
+    )).scalars().all()
+    if closed:
+        await db.execute(update(Chat).where(Chat.id.in_(closed)).values(secret_state="closed"))
+    await db.execute(delete(SecretKey).where(SecretKey.user_id == user_id, SecretKey.session_id == session_id))
     await db.commit()
+    if closed:
+        from app.services import chat_service
+
+        for cid in closed:
+            await chat_service.broadcast_chat(db, cid, "chat_updated")
     await manager.close_session(user_id, session_id)
     return (res.rowcount or 0) > 0

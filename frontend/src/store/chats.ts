@@ -1,6 +1,12 @@
 import { create } from 'zustand'
 import { chatsApi } from '../api'
 import type { Chat, Message, Presence, ReadReceipt, User } from '../types'
+import { decryptChats, deviceKeyId, setChatLookup } from '../utils/secret'
+
+/** Secret chats already checked to belong to this device */
+const secretHere = new Set<number>()
+/** Chats deleted/left in this tab: an open window shouldn't try to reload them */
+export const goneChats = new Set<number>()
 
 interface TypingEntry {
   name: string
@@ -48,6 +54,7 @@ function presenceFromChats(chats: Chat[]) {
 
 const pendingFetches = new Map<number, Promise<Chat | null>>()
 
+
 export const useChatsStore = create<ChatsState>((set, get) => ({
   chats: [],
   loaded: false,
@@ -84,16 +91,37 @@ export const useChatsStore = create<ChatsState>((set, get) => ({
   setDraft: (chatId, draft) =>
     set((s) => ({ chats: s.chats.map((c) => (c.id === chatId ? { ...c, draft } : c)) })),
 
-  upsert: (chat) =>
+  upsert: (chat) => {
+    if (chat.type === 'secret' && !secretHere.has(chat.id) && !(chat.secret?.state === 'pending' && !chat.secret.is_initiator)) {
+      // A secret chat lives on one device only: other devices of the same account drop it
+      void deviceKeyId().then((mine) => {
+        if (chat.secret?.my_key_id === mine) {
+          secretHere.add(chat.id)
+          get().upsert(chat)
+        } else {
+          get().remove(chat.id)
+        }
+      }).catch(() => get().remove(chat.id))
+      return
+    }
+    if (chat.type === 'secret' && chat.last_message?.encrypted && !chat.last_message.decrypted) {
+      void decryptChats([chat]).then(([c]) => get().upsert(c))
+      return
+    }
+    goneChats.delete(chat.id)
     set((s) => {
       const others = s.chats.filter((c) => c.id !== chat.id)
       return {
         chats: sortChats([...others, chat]),
         presence: { ...s.presence, ...presenceFromChats([chat]) },
       }
-    }),
+    })
+  },
 
-  remove: (chatId) => set((s) => ({ chats: s.chats.filter((c) => c.id !== chatId) })),
+  remove: (chatId) => {
+    goneChats.add(chatId)
+    set((s) => ({ chats: s.chats.filter((c) => c.id !== chatId) }))
+  },
 
   onMessage: (msg, myId, isViewing) =>
     set((s) => {
@@ -181,3 +209,5 @@ export const useChatsStore = create<ChatsState>((set, get) => ({
 export function typingNames(typing: ChatsState['typing'], chatId: number): string[] {
   return Object.values(typing[chatId] ?? {}).map((t) => t.name)
 }
+
+setChatLookup((id) => useChatsStore.getState().chats.find((c) => c.id === id))

@@ -92,6 +92,7 @@ def message_out(msg: Message) -> MessageOut:
         location=None if msg.deleted or not msg.location else json.loads(msg.location),
         contact=None if msg.deleted or not msg.contact else json.loads(msg.contact),
         service=msg.service,
+        encrypted=None if msg.deleted else msg.encrypted,
         created_at=msg.created_at,
         edited_at=msg.edited_at,
         deleted=msg.deleted,

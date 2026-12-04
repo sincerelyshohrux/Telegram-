@@ -54,7 +54,9 @@ async def shared(
     before_id: int | None = Query(default=None, ge=1),
     limit: int = Query(default=60, ge=1, le=200),
 ) -> list[MessageOut]:
-    await chat_service.require_member(db, chat_id, user.id)
+    chat, _ = await chat_service.require_member(db, chat_id, user.id)
+    if chat.type == "secret":
+        return []  # the server can't tell what an encrypted blob is; the client lists them itself
     stmt = select(Message).options(*message_load_options()).where(Message.chat_id == chat_id, Message.deleted.is_(False))
     if kind == "media":
         stmt = stmt.where(Message.file_type.in_(["image", "video"]))

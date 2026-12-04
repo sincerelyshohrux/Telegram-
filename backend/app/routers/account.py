@@ -154,7 +154,7 @@ async def export_data(
             index = []
             for chat in chats:
                 title = chat.title
-                if chat.type == ChatType.PRIVATE:
+                if chat.type in (ChatType.PRIVATE, ChatType.SECRET):
                     peer = (await db.execute(
                         select(User).join(ChatMember, ChatMember.user_id == User.id)
                         .where(ChatMember.chat_id == chat.id, User.id != user.id)
@@ -181,6 +181,8 @@ async def export_data(
                         item["contact"] = json.loads(m.contact)
                     if m.service:
                         item["service"] = m.service
+                    if m.encrypted:
+                        item["encrypted"] = True  # secret chat: only the two devices hold the key
                     if m.file_url:
                         item["file"] = {"type": m.file_type, "name": m.file_name, "size": m.file_size, "url": m.file_url}
                         key = m.file_key or key_from_url(m.file_url)

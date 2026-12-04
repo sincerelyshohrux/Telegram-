@@ -1,12 +1,12 @@
 import secrets
 from urllib.parse import quote
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile, status
 from fastapi.responses import FileResponse
 from sqlalchemy import select
 
 from app.config import settings
-from app.core.deps import CurrentUser, DbSession
+from app.core.deps import CurrentUser, DbSession, current_session_id
 from app.models import Message
 from app.schemas import MessageOut
 from app.schemas.message import MAX_TEXT_LENGTH
@@ -23,6 +23,7 @@ async def send_file(
     chat_id: int,
     db: DbSession,
     user: CurrentUser,
+    request: Request,
     file: UploadFile = File(..., description=f"Image or file, up to {settings.MAX_UPLOAD_SIZE_MB} MB"),
     text: str = Form(default="", max_length=MAX_TEXT_LENGTH),
     reply_to_id: int | None = Form(default=None),
@@ -31,11 +32,23 @@ async def send_file(
     video_note: bool = Form(default=False, description="Round video message (up to 60 s)"),
     topic_id: int | None = Form(default=None),
     thread_root_id: int | None = Form(default=None),
+    encrypted: str | None = Form(default=None, max_length=200_000, description="Secret chats: encrypted file details"),
 ) -> MessageOut:
     """Upload an image/file and send it as a message (with an optional caption)."""
-    _, membership = await chat_service.require_member(db, chat_id, user.id)
+    chat, membership = await chat_service.require_member(db, chat_id, user.id)
+    if chat.type == "secret":
+        from app.routers.secret import require_secret_device
+
+        await require_secret_device(db, chat, user.id, current_session_id(request))
+        if not encrypted or text:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Secret chats only take encrypted files")
+    elif encrypted:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Only secret chats take encrypted files")
     storage = get_storage()
     stored = await storage.save(file, "files", settings.max_upload_bytes)
+    if encrypted:
+        # the server only sees an opaque blob: name and type live inside the encrypted details
+        stored.original_name, stored.kind, stored.is_image = "encrypted", "file", False
     if video_note and stored.kind != "video":
         await storage.delete(stored.key)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="A video message must be a video")
@@ -52,6 +65,7 @@ async def send_file(
             video_note=video_note,
             topic_id=topic_id,
             thread_root_id=thread_root_id,
+            encrypted=encrypted,
         )
     except BaseException:
         await storage.delete(stored.key)

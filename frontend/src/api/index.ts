@@ -1,6 +1,7 @@
 import type { GcState } from '../store/groupCall'
 import type { AxiosProgressEvent } from 'axios'
 import { api } from './client'
+import { decryptAll, decryptChats, deviceKeyId, encryptFile, encryptPayload, type SecretPayload } from '../utils/secret'
 import type {
   GifItem,
   AdminRight,
@@ -245,8 +246,8 @@ export const sessionsApi = {
 }
 
 export const chatsApi = {
-  list: () => api.get<Chat[]>('/api/chats').then((r) => r.data),
-  get: (id: number) => api.get<Chat>(`/api/chats/${id}`).then((r) => r.data),
+  list: () => api.get<Chat[]>('/api/chats').then((r) => decryptChats(r.data)),
+  get: (id: number) => api.get<Chat>(`/api/chats/${id}`).then((r) => decryptChats([r.data])).then((c) => c[0]),
   openPrivate: (user_id: number) => api.post<Chat>('/api/chats/private', { user_id }).then((r) => r.data),
   openSaved: () => api.post<Chat>('/api/chats/saved').then((r) => r.data),
   pin: (id: number, message_id: number | null) => api.post(`/api/chats/${id}/pin`, { message_id }),
@@ -388,5 +389,39 @@ export const messagesApi = {
     a.click()
     a.remove()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
+  },
+}
+
+/** Secret chats (end-to-end encrypted, one device on each side). */
+export const secretApi = {
+  start: async (userId: number) => {
+    const key_id = await deviceKeyId()
+    return api.post<Chat>('/api/secret/chats', { user_id: userId, key_id }).then((r) => r.data)
+  },
+  accept: async (chatId: number) => {
+    const key_id = await deviceKeyId()
+    return api.post<Chat>(`/api/secret/chats/${chatId}/accept`, { key_id }).then((r) => decryptChats([r.data])).then((c) => c[0])
+  },
+  remove: (chatId: number) => api.delete(`/api/secret/chats/${chatId}`),
+  send: async (chat: Chat, text: string, reply_to_id: number | null) => {
+    const encrypted = await encryptPayload(chat, { v: 1, t: text })
+    const msg = (await api.post<Message>(`/api/chats/${chat.id}/messages`, { encrypted, reply_to_id })).data
+    return (await decryptAll([msg], chat))[0]
+  },
+  sendFile: async (
+    chat: Chat, file: File, text: string, reply_to_id: number | null, kind: string,
+    onProgress?: (percent: number) => void, duration?: number,
+  ) => {
+    const meta: SecretPayload = { v: 1, t: text, f: { n: file.name, m: file.type, k: kind, s: file.size, ...(duration ? { d: Math.round(duration) } : {}) } }
+    const form = new FormData()
+    form.append('file', await encryptFile(chat, file), 'encrypted.bin')
+    form.append('encrypted', await encryptPayload(chat, meta))
+    if (reply_to_id) form.append('reply_to_id', String(reply_to_id))
+    const msg = (await api.post<Message>(`/api/chats/${chat.id}/files`, form, {
+      onUploadProgress: (e: AxiosProgressEvent) => {
+        if (onProgress && e.total) onProgress(Math.round((e.loaded / e.total) * 100))
+      },
+    })).data
+    return (await decryptAll([msg], chat))[0]
   },
 }

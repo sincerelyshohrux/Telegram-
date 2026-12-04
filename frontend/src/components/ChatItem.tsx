@@ -10,7 +10,7 @@ import { useStoriesStore } from '../store/stories'
 import { chatInFolder, useFoldersStore } from '../store/folders'
 import { useUiStore } from '../store/ui'
 import { NAME_COLORS } from '../utils/theme'
-import { BellOffIcon, MegaphoneIcon, Ticks, UsersIcon } from './Icons'
+import { BellOffIcon, LockIcon, MegaphoneIcon, Ticks, UsersIcon } from './Icons'
 import { isMuted } from '../utils/notify'
 import { tr } from '../i18n'
 
@@ -65,7 +65,8 @@ function ChatItem({ chat, myId, active, onClick }: Props) {
         <div className="flex items-center gap-2">
           {chat.type === 'group' && <UsersIcon width={15} height={15} className={`shrink-0 ${sub}`} />}
           {chat.type === 'channel' && <MegaphoneIcon width={16} height={16} className={`shrink-0 ${sub}`} />}
-          <span className="truncate font-semibold">{chat.title}</span>
+          {chat.type === 'secret' && <LockIcon width={14} height={14} className={`shrink-0 ${active ? '' : 'text-emerald-600 dark:text-emerald-400'}`} aria-label={tr("Secret chat")} />}
+          <span className={`truncate font-semibold ${chat.type === 'secret' && !active ? 'text-emerald-600 dark:text-emerald-400' : ''}`}>{chat.title}</span>
           {muted && <BellOffIcon width={14} height={14} className={`shrink-0 ${sub}`} aria-label={tr("Muted")} />}
           <span className={`ml-auto flex shrink-0 items-center gap-1 text-xs ${sub}`}>
             {mine && !chat.is_saved && <Ticks read={read} className={active ? 'text-white' : 'text-brand-500'} />}
@@ -89,7 +90,11 @@ function ChatItem({ chat, myId, active, onClick }: Props) {
                 {messagePreview(last)}
               </>
             ) : (
-              <span className="italic">{chat.type === 'group' ? tr('Group created') : tr('No messages yet')}</span>
+              <span className="italic">{chat.type === 'group' ? tr('Group created')
+                : chat.type === 'secret' ? (chat.secret?.state === 'pending'
+                  ? (chat.secret.is_initiator ? tr('Waiting for {name} to accept…', { name: chat.peer?.first_name || chat.title }) : tr('Invited you to a secret chat'))
+                  : chat.secret?.state === 'closed' ? tr('Secret chat closed') : tr('Secret chat started'))
+                : tr('No messages yet')}</span>
             )}
           </span>
           {chat.unread_count > 0 && (

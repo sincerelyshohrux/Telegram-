@@ -1,5 +1,5 @@
 from app.models.user import User
-from app.models.chat import Chat, ChatBan, ChatMember, ChatReport, ChatType, ForumTopic, MemberRole
+from app.models.chat import Chat, ChatBan, ChatMember, ChatReport, ChatType, ForumTopic, MemberRole, SecretKey
 from app.models.message import FileType, Message, MessageReaction
 from app.models.refresh_token import RefreshToken
 from app.models.login_code import LoginCode
@@ -48,4 +48,5 @@ __all__ = [
     "BotUpdate",
     "PushSubscription",
     "SavedGif",
+    "SecretKey",
 ]

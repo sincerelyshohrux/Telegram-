@@ -104,7 +104,9 @@ async def _push_message(out: MessageOut, sender_name: str, targets: list[int]) -
         users.append(uid)
     if not users:
         return
-    if chat.type == ChatType.PRIVATE:
+    if chat.type == ChatType.SECRET:
+        title, body = sender_name, "🔒 New secret message"
+    elif chat.type == ChatType.PRIVATE:
         title, body = sender_name, preview(out)
     elif chat.type == ChatType.CHANNEL:
         title, body = chat.title or "Channel", preview(out)

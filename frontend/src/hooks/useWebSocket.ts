@@ -1,3 +1,4 @@
+import { decryptMessage } from '../utils/secret'
 import { useEffect } from 'react'
 import { refreshAccessToken, tokens } from '../api/client'
 import { useAuthStore } from '../store/auth'
@@ -46,6 +47,13 @@ function handleEvent(ev: ServerEvent) {
   switch (ev.type) {
     case 'message_new': {
       const msg = ev.data.message
+      if (msg.encrypted && !msg.decrypted) {
+        // decrypt first, then handle it like any other message
+        void chats.ensureChat(msg.chat_id)
+          .then((chat) => decryptMessage(msg, chat ?? undefined))
+          .then((m) => handleEvent({ ...ev, data: { ...ev.data, message: m } }))
+        break
+      }
       messages.add(msg)
       if (msg.sender_id) chats.clearTyping(msg.chat_id, msg.sender_id)
       const viewingIt = isViewingChat(msg.chat_id)

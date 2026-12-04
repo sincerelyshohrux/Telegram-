@@ -54,6 +54,7 @@ React + Vite + TypeScript + Tailwind on the frontend, PostgreSQL in Docker (SQLi
 - Bots: BotFather creates bots and tokens; Telegram-compatible Bot API (long polling or webhooks),
   inline keyboards with callback buttons, bot command menu and `/` suggestions
 - Two-step verification (extra password after the login code), optional HTTPS via Caddy
+- Secret chats: end-to-end encrypted in the browser (ECDH P-256 + AES-GCM), tied to one device, with an encryption-key picture to compare
 - Albums, photo editor (crop, rotate, draw), selecting several messages
 - Drafts synced between your devices, auto-delete timer, locations (also live), contacts, GIFs
 - Channel management like Telegram: admin rights, removed users, signatures, allowed reactions,
@@ -257,6 +258,20 @@ The server signs pushes with a VAPID key that is created on first use in
 `backend/data/vapid.json` (a Docker volume when using Compose). Keep that
 file: with a new key every browser has to turn push on again. You can also
 set `VAPID_PRIVATE_KEY` in `.env`, and `VAPID_SUBJECT=mailto:you@example.com`.
+
+## Secret chats
+
+Open someone's profile → **Start Secret Chat**. They accept it on one of their devices, and from then on
+the chat lives only in those two browsers:
+
+- Each browser makes its own key pair (WebCrypto, the private key can't be exported) and keeps it in IndexedDB.
+  The server only stores the public keys.
+- The chat key comes from ECDH between the two devices; text and files are encrypted with AES-256-GCM
+  before they are sent. The server keeps ciphertext only — no text, no file names.
+- No forwarding, editing, stickers, GIFs, polls or locations; no server-side drafts or search.
+- **Encryption key** (🔑 in the header) shows 4 emoji + a code: if both phones show the same, nobody is in the middle.
+- Logging out on that device (or terminating its session) closes the chat for good.
+- Needs HTTPS (or `localhost`): browsers only offer WebCrypto on secure pages.
 
 ## Languages
 

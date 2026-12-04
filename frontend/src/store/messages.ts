@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { messagesApi } from '../api'
 import type { Poll, Message } from '../types'
+import { decryptAll, decryptMessage } from '../utils/secret'
 
 export interface ChatMessages {
   items: Message[] // oldest -> newest
@@ -48,6 +49,7 @@ export const useMessagesStore = create<MessagesState>((set, get) => {
       patch(chatId, { loading: true })
       try {
         const page = await messagesApi.history(chatId, null, PAGE_SIZE)
+        page.items = await decryptAll(page.items)
         // Merge with anything that arrived over WebSocket meanwhile
         const live = get().byChat[chatId]?.items ?? []
         let items = page.items
@@ -66,6 +68,7 @@ export const useMessagesStore = create<MessagesState>((set, get) => {
       patch(chatId, { loading: true })
       try {
         const page = await messagesApi.history(chatId, oldest, PAGE_SIZE)
+        page.items = await decryptAll(page.items)
         const existing = get().byChat[chatId]?.items ?? []
         const ids = new Set(existing.map((m) => m.id))
         patch(chatId, {
@@ -92,6 +95,10 @@ export const useMessagesStore = create<MessagesState>((set, get) => {
     },
 
     add: (msg) => {
+      if (msg.encrypted && !msg.decrypted) {
+        void decryptMessage(msg).then((m) => get().add(m))
+        return
+      }
       const cur = get().byChat[msg.chat_id]
       if (!cur) return // chat never opened: it will load from the server
       let items = cur.items
@@ -103,6 +110,10 @@ export const useMessagesStore = create<MessagesState>((set, get) => {
     },
 
     update: (msg) => {
+      if (msg.encrypted && !msg.decrypted) {
+        void decryptMessage(msg).then((m) => get().update(m))
+        return
+      }
       const cur = get().byChat[msg.chat_id]
       if (!cur) return
       patch(msg.chat_id, {

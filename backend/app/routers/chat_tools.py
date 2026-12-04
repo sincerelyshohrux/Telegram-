@@ -65,7 +65,7 @@ async def set_ttl(chat_id: int, data: TtlIn, db: DbSession, user: CurrentUser) -
     if data.seconds not in TTL_CHOICES:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Choose 1 day, 1 week, 1 month or off")
     chat, membership = await chat_service.require_member(db, chat_id, user.id)
-    if chat.type != ChatType.PRIVATE:
+    if chat.type not in (ChatType.PRIVATE, ChatType.SECRET):
         from app.services.rights import require_right
 
         await require_right(db, chat_id, user.id, "change_info")

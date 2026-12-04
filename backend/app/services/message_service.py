@@ -169,14 +169,16 @@ async def ensure_can_post(
 
         if not has_right(chat, membership, "post_messages"):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only channel admins can post")
-    if chat is not None and chat.type == ChatType.PRIVATE:
+    if chat is not None and chat.type == ChatType.SECRET and chat.secret_state != "active":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This secret chat isn't active")
+    if chat is not None and chat.type in (ChatType.PRIVATE, ChatType.SECRET):
         from app.services.blocks import block_state
 
         res = await db.execute(
             select(ChatMember.user_id).where(ChatMember.chat_id == chat_id, ChatMember.user_id != membership.user_id)
         )
         peer = res.scalar_one_or_none()
-        if peer is None and chat.private_key != f"{membership.user_id}:{membership.user_id}":
+        if peer is None and chat.private_key != f"{membership.user_id}:{membership.user_id}" and chat.type == ChatType.PRIVATE:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This account was deleted")
         if peer is not None:
             i_blocked, they_blocked = await block_state(db, membership.user_id, peer)
@@ -209,6 +211,7 @@ async def create_message(
     contact: str | None = None,
     service: str | None = None,
     file_type_override: str | None = None,
+    encrypted: str | None = None,
 ) -> MessageOut:
     if service is None:
         await ensure_can_post(db, chat_id, membership, commenting=thread_root_id is not None)
@@ -217,7 +220,7 @@ async def create_message(
     msg = Message(
         chat_id=chat_id, sender_id=sender.id, text=text, reply_to_id=reply_to_id, silent=silent,
         topic_id=topic_id, thread_root_id=thread_root_id, reply_markup=reply_markup,
-        album_id=album_id, location=location, contact=contact, service=service,
+        album_id=album_id, location=location, contact=contact, service=service, encrypted=encrypted,
     )
     chat_row = await db.get(Chat, chat_id)
     if chat_row is not None and chat_row.ttl_seconds and service is None:
@@ -315,6 +318,8 @@ async def _get_own_message(db: AsyncSession, message_id: int, user: User, admin_
 
 async def edit_message(db: AsyncSession, message_id: int, user: User, text: str) -> MessageOut:
     msg = await _get_own_message(db, message_id, user, admin_right="edit_messages")
+    if msg.encrypted:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Secret chat messages can't be edited")
     if msg.file_type == FileType.STICKER:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Stickers can't be edited")
     if not text and not msg.file_url:
@@ -441,6 +446,8 @@ async def forward_messages(
     originals = list(res.scalars().all())
     if not originals:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Nothing to forward")
+    if any(m.encrypted for m in originals) or (await db.get(Chat, target.chat_id)).type == ChatType.SECRET:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Secret chat messages can't be forwarded")
     # You can only forward from chats you are in
     source_chats = {m.chat_id for m in originals}
     mem = await db.execute(

@@ -75,6 +75,7 @@ class MessageOut(BaseModel):
     location: dict | None = None
     contact: dict | None = None
     service: str | None = None
+    encrypted: str | None = None
     created_at: datetime
     edited_at: datetime | None
     deleted: bool
@@ -102,6 +103,8 @@ class MessageCreate(BaseModel):
     thread_root_id: int | None = None
     location: LocationIn | None = None
     contact_user_id: int | None = None
+    # Secret chats: base64 ciphertext made in the browser
+    encrypted: str | None = Field(default=None, max_length=200_000)
 
     @field_validator("text")
     @classmethod
@@ -110,7 +113,8 @@ class MessageCreate(BaseModel):
 
     @model_validator(mode="after")
     def not_empty(self) -> "MessageCreate":
-        if self.sticker_id is None and self.location is None and self.contact_user_id is None and not self.text.strip():
+        if (self.sticker_id is None and self.location is None and self.contact_user_id is None
+                and not self.encrypted and not self.text.strip()):
             raise ValueError("Message cannot be empty")
         if self.sticker_id is not None:
             self.text = ""

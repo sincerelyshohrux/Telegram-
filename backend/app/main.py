@@ -3,7 +3,7 @@ import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, Request, status
+from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -11,7 +11,32 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
 from app.database import create_all
-from app.routers import account, auth, bot_api, chat_tools, push, calls, chats, contacts, extras, polls, search, storage, tools, topics, files, folders, messages, qr, sessions, stickers, stories, users, ws
+from app.routers import (
+    account,
+    auth,
+    bot_api,
+    calls,
+    chat_tools,
+    chats,
+    contacts,
+    extras,
+    files,
+    folders,
+    messages,
+    polls,
+    push,
+    qr,
+    search,
+    secret,
+    sessions,
+    stickers,
+    storage,
+    stories,
+    tools,
+    topics,
+    users,
+    ws,
+)
 
 logging.basicConfig(level=logging.DEBUG if settings.DEBUG else logging.INFO)
 
@@ -88,6 +113,7 @@ app.include_router(tools.router)
 app.include_router(search.router)
 app.include_router(topics.router)
 app.include_router(account.router)
+app.include_router(secret.router)
 app.include_router(push.router)
 app.include_router(chat_tools.router)
 app.include_router(bot_api.router)

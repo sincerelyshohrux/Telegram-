@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { blocksApi, chatsApi, usersApi } from '../api'
+import { blocksApi, chatsApi, secretApi, usersApi } from '../api'
+import { secretSupported } from '../utils/secret'
 import { errorMessage } from '../api/client'
 import { useChatsStore } from '../store/chats'
 import { useUiStore } from '../store/ui'
@@ -45,6 +46,18 @@ export default function ProfileModal({ userId, onClose }: { userId: number; onCl
       .then(setUser)
       .catch((e) => setError(errorMessage(e, 'Could not load profile')))
   }, [userId])
+
+  const startSecret = async () => {
+    try {
+      const chat = await secretApi.start(userId)
+      useChatsStore.getState().upsert(chat)
+      useUiStore.getState().setLeftTab('chats')
+      onClose()
+      navigate(`/c/${chat.id}`)
+    } catch (e) {
+      setError(errorMessage(e, 'Could not start a secret chat'))
+    }
+  }
 
   const message = async () => {
     try {
@@ -110,6 +123,12 @@ export default function ProfileModal({ userId, onClose }: { userId: number; onCl
           </div>
           {error && <p className="mt-3 text-sm text-red-500">{error}</p>}
           <button className="btn-primary mt-5 h-12 w-full rounded-xl" onClick={message}>{tr("Send Message")}</button>
+          {!user.is_bot && secretSupported() && (
+            <button className="mt-2 h-11 w-full rounded-xl font-medium text-emerald-600 hover:bg-emerald-500/10 dark:text-emerald-400"
+              onClick={() => void startSecret()} data-testid="start-secret">
+              🔒 {tr("Start Secret Chat")}
+            </button>
+          )}
           <button className="mt-2 h-11 w-full rounded-xl font-medium text-brand-500 hover:bg-brand-500/10" onClick={() => setEditContact(true)}>
             {contact ? tr("Edit Contact") : tr("Add to Contacts")}
           </button>

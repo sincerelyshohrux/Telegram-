@@ -43,7 +43,7 @@ export default function ForwardModal({ messageIds, onClose }: { messageIds: numb
   }
 
   const q = query.trim().toLowerCase()
-  const list = chats.filter((c) => !c.is_saved && (!q || c.title.toLowerCase().includes(q)))
+  const list = chats.filter((c) => !c.is_saved && c.type !== 'secret' && (!q || c.title.toLowerCase().includes(q)))
   const showSaved = !q || 'saved messages'.includes(q)
 
   return (

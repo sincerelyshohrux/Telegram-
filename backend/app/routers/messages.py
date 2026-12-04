@@ -1,10 +1,10 @@
 import json
 from datetime import timedelta
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
 
-from app.core.deps import CurrentUser, DbSession
+from app.core.deps import CurrentUser, DbSession, current_session_id
 from app.database import utcnow
 from app.models import Sticker, User
 from app.schemas import (
@@ -52,8 +52,16 @@ async def search_messages(
 @router.post(
     "/chats/{chat_id}/messages", response_model=MessageOut, status_code=status.HTTP_201_CREATED
 )
-async def send_message(chat_id: int, data: MessageCreate, db: DbSession, user: CurrentUser) -> MessageOut:
-    _, membership = await chat_service.require_member(db, chat_id, user.id)
+async def send_message(chat_id: int, data: MessageCreate, db: DbSession, user: CurrentUser, request: Request) -> MessageOut:
+    chat, membership = await chat_service.require_member(db, chat_id, user.id)
+    if chat.type == "secret":
+        from app.routers.secret import require_secret_device
+
+        await require_secret_device(db, chat, user.id, current_session_id(request))
+        if not data.encrypted or data.text or data.sticker_id or data.location or data.contact_user_id:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Secret chats only take encrypted messages")
+    elif data.encrypted:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Only secret chats take encrypted messages")
     sticker = None
     if data.sticker_id is not None:
         sticker = await db.get(Sticker, data.sticker_id)
@@ -85,6 +93,7 @@ async def send_message(chat_id: int, data: MessageCreate, db: DbSession, user: C
         thread_root_id=data.thread_root_id,
         location=location,
         contact=contact,
+        encrypted=data.encrypted,
     )
 
 

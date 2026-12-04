@@ -37,7 +37,7 @@ interface Props {
   canPin: boolean
   isPinned: boolean
   onReact: (m: Message, emoji: string | null) => void
-  onForward: (m: Message) => void
+  onForward?: (m: Message) => void
   onPin: (m: Message, pin: boolean) => void
   onOpenUser: (userId: number) => void
   onOpenComments?: (m: Message) => void
@@ -113,6 +113,14 @@ function MessageBubble(props: Props) {
 
   const download = async () => {
     if (!m.file_name) return
+    if (m.decrypted && m.file_url?.startsWith('blob:')) {
+      // secret chats: the file is already decrypted in memory
+      const a = document.createElement('a')
+      a.href = m.file_url
+      a.download = m.file_name
+      a.click()
+      return
+    }
     setDownloading(true)
     try {
       await messagesApi.download(m.id, m.file_name)
@@ -383,9 +391,11 @@ function MessageBubble(props: Props) {
                 <ReplyIcon width={18} height={18} /> {tr("Reply")}
               </button>
             )}
-            <button className="menu-item text-sm" onClick={() => { setMenuOpen(false); props.onForward(lead) }}>
-              <ForwardIcon width={18} height={18} /> {tr("Forward")}
-            </button>
+            {props.onForward && (
+              <button className="menu-item text-sm" onClick={() => { setMenuOpen(false); props.onForward!(lead) }}>
+                <ForwardIcon width={18} height={18} /> {tr("Forward")}
+              </button>
+            )}
             {props.onStartSelect && (
               <button className="menu-item text-sm" onClick={() => { setMenuOpen(false); props.onStartSelect!(lead) }}>
                 <span className="flex h-[18px] w-[18px] items-center justify-center rounded-full border-2 border-current text-[10px]">✓</span> {tr("Select")}

@@ -13,11 +13,13 @@ type Tab = 'emoji' | 'stickers' | 'gifs'
 /** Emoji & sticker picker shown above the message box. */
 export default function EmojiPanel({ onEmoji, onSticker, onGif, onClose }: {
   onEmoji: (e: string) => void
-  onSticker: (s: StickerItem) => void
+  /** Leave out (with onGif) for an emoji-only panel, e.g. secret chats */
+  onSticker?: (s: StickerItem) => void
   onGif?: (g: { saved_gif_id?: number; tenor_url?: string }) => void
   onClose: () => void
 }) {
-  const [tab, setTab] = useState<Tab>(() => (localStorage.getItem('chatgram-panel-tab') as Tab) || 'emoji')
+  const [storedTab, setTab] = useState<Tab>(() => (localStorage.getItem('chatgram-panel-tab') as Tab) || 'emoji')
+  const tab: Tab = !onSticker ? 'emoji' : storedTab === 'gifs' && !onGif ? 'emoji' : storedTab
   const [recent, setRecent] = useState(recentEmoji)
   const { sets, loaded, recent: recentStickers, fetch } = useStickersStore()
   const ref = useRef<HTMLDivElement>(null)
@@ -29,11 +31,11 @@ export default function EmojiPanel({ onEmoji, onSticker, onGif, onClose }: {
 
   useEffect(() => {
     try {
-      localStorage.setItem('chatgram-panel-tab', tab)
+      localStorage.setItem('chatgram-panel-tab', storedTab)
     } catch {
       /* ignore */
     }
-  }, [tab])
+  }, [storedTab])
 
   useEffect(() => {
     const close = (e: MouseEvent) => {
@@ -119,7 +121,7 @@ export default function EmojiPanel({ onEmoji, onSticker, onGif, onClose }: {
                 ) : (
                   <div className="grid grid-cols-4 gap-1 sm:grid-cols-5">
                     {s.stickers.map((st) => (
-                      <button key={`${s.id}-${st.id}`} onClick={() => onSticker(st)} className="flex aspect-square items-center justify-center rounded-xl p-1 transition hover:bg-slate-100 dark:hover:bg-night-700" title={st.emoji} aria-label={`Sticker ${st.emoji}`}>
+                      <button key={`${s.id}-${st.id}`} onClick={() => onSticker?.(st)} className="flex aspect-square items-center justify-center rounded-xl p-1 transition hover:bg-slate-100 dark:hover:bg-night-700" title={st.emoji} aria-label={`Sticker ${st.emoji}`}>
                         <img src={st.url} alt={st.emoji} className="h-full w-full object-contain" />
                       </button>
                     ))}
@@ -134,7 +136,7 @@ export default function EmojiPanel({ onEmoji, onSticker, onGif, onClose }: {
       )}
 
       <div className="flex shrink-0 justify-center gap-1 border-t border-slate-100 p-1.5 dark:border-night-700">
-        {((onGif ? ['emoji', 'stickers', 'gifs'] : ['emoji', 'stickers']) as Tab[]).map((t) => (
+        {((!onSticker ? ['emoji'] : onGif ? ['emoji', 'stickers', 'gifs'] : ['emoji', 'stickers']) as Tab[]).map((t) => (
           <button key={t} onClick={() => setTab(t)} className={`rounded-full px-4 py-1 text-sm font-medium capitalize ${tab === t ? 'bg-brand-500/15 text-brand-500' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-night-700'}`}>
             {t === 'gifs' ? tr("GIFs") : t}
           </button>

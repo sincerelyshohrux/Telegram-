@@ -94,8 +94,11 @@ export function messagePreview(m: {
   contact?: { name: string } | null
   service?: string | null
   sender?: { display_name: string } | null
+  encrypted?: string | null
+  decrypted?: boolean
 }): string {
   if (m.deleted) return tr('Deleted message')
+  if (m.encrypted && !m.decrypted) return `🔒 ${tr('Encrypted message')}`
   if (m.service) return serviceText(m.service, m.sender?.display_name ?? tr('Someone'))
   if (m.location) return m.location.live_until ? `📍 ${tr('Live location')}` : `📍 ${tr('Location')}`
   if (m.contact) return `👤 ${m.contact.name}`

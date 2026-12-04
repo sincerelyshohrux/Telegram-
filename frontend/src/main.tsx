@@ -6,9 +6,14 @@ import './index.css'
 import { registerMediaCache } from './utils/mediaCache'
 import { captureInstallPrompt } from './utils/install'
 import { loadLanguage } from './i18n'
+import { useAuthStore } from './store/auth'
+import { setSecretUser } from './utils/secret'
 
 registerMediaCache()
 captureInstallPrompt()
+// Secret-chat keys are per account on this device
+setSecretUser(useAuthStore.getState().user?.id ?? null)
+useAuthStore.subscribe((s) => setSecretUser(s.user?.id ?? null))
 
 // The interface language is loaded before the first render
 void loadLanguage().finally(() => {

@@ -142,6 +142,10 @@ export interface Message {
   location?: MessageLocation | null
   contact?: MessageContact | null
   service?: string | null
+  /** Secret chats: base64 ciphertext from the server */
+  encrypted?: string | null
+  /** Set in the browser once `encrypted` was turned back into text/file */
+  decrypted?: boolean
   created_at: string
   edited_at: string | null
   deleted: boolean
@@ -194,7 +198,7 @@ export interface ChatMember {
 
 export interface Chat {
   id: number
-  type: 'private' | 'group' | 'channel'
+  type: 'private' | 'group' | 'channel' | 'secret'
   title: string
   avatar_url: string | null
   created_at: string
@@ -225,6 +229,15 @@ export interface Chat {
   color?: number | null
   ttl_seconds?: number | null
   draft?: Draft | null
+  secret?: SecretInfo | null
+}
+
+export interface SecretInfo {
+  state: 'pending' | 'active' | 'closed'
+  is_initiator: boolean
+  my_key_id: number | null
+  peer_key_id: number | null
+  peer_public_key: string | null
 }
 
 export interface PollOption {

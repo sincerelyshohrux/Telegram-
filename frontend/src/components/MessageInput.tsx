@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react'
-import { botsApi, chatsApi, gifsApi, messagesApi, scheduledApi } from '../api'
+import { botsApi, chatsApi, gifsApi, messagesApi, scheduledApi, secretApi } from '../api'
 import { errorMessage } from '../api/client'
 import { wsSend } from '../hooks/useWebSocket'
 import { useAuthStore } from '../store/auth'
@@ -59,6 +59,12 @@ export default function MessageInput(props: Props) {
   const [contactOpen, setContactOpen] = useState(false)
   const [videoNoteOpen, setVideoNoteOpen] = useState(false)
   const isChannel = useChatsStore((s) => s.chats.find((c) => c.id === chatId)?.type === 'channel')
+  /** Secret chats: everything is encrypted here before it leaves the browser */
+  const isSecret = useChatsStore((s) => s.chats.find((c) => c.id === chatId)?.type === 'secret')
+  const secretChat = () => {
+    const c = useChatsStore.getState().chats.find((x) => x.id === chatId)
+    return c?.type === 'secret' ? c : null
+  }
   // Channels: posts can go out without a sound (remembered per channel), like Telegram's bell
   const silentKey = `chatgram-silent-${chatId}`
   const [silentPosts, setSilentPosts] = useState(() => {
@@ -108,6 +114,7 @@ export default function MessageInput(props: Props) {
   const editingNow = useRef(!!editing)
   editingNow.current = !!editing
   const saveDraft = useCallback((cid: number, value: string) => {
+    if (useChatsStore.getState().chats.find((c) => c.id === cid)?.type === 'secret') return
     const known = savedDrafts.current.get(cid) ?? useChatsStore.getState().chats.find((c) => c.id === cid)?.draft?.text ?? ''
     if (known === value) return
     savedDrafts.current.set(cid, value)
@@ -356,7 +363,25 @@ export default function MessageInput(props: Props) {
         return
       }
 
-      if (opts.at && !file) {
+      const sc = secretChat()
+      if (sc) {
+        const queue = files.length ? files : file ? [file] : []
+        if (!queue.length && !body) return
+        setSending(true)
+        if (queue.length) setProgress(0)
+        let caption = body
+        for (let i = 0; i < queue.length; i++) {
+          const f = queue[i]
+          const kind = f.type.startsWith('image/') ? 'image' : f.type.startsWith('video/') ? 'video' : f.type.startsWith('audio/') ? 'audio' : 'file'
+          applyNewMessage(await secretApi.sendFile(sc, f, caption, i === 0 ? replyTo?.id ?? null : null, kind,
+            (p) => setProgress(Math.round(((i + p / 100) / queue.length) * 100))))
+          caption = ''
+        }
+        if (!queue.length) applyNewMessage(await secretApi.send(sc, body, replyTo?.id ?? null))
+        setFiles([])
+        setFile(null)
+        if (fileRef.current) fileRef.current.value = ''
+      } else if (opts.at && !file) {
         if (!body) return
         setSending(true)
         await scheduledApi.create(chatId, { text: body, send_at: opts.at.toISOString(), reply_to_id: replyTo?.id ?? null, silent: !!opts.silent })
@@ -547,7 +572,10 @@ export default function MessageInput(props: Props) {
     const file = new File(chunksRef.current, `voice.${ext}`, { type })
     setSending(true)
     try {
-      const msg = await messagesApi.sendFile(chatId, file, '', replyTo?.id ?? null, undefined, duration)
+      const sc = secretChat()
+      const msg = sc
+        ? await secretApi.sendFile(sc, file, '', replyTo?.id ?? null, 'voice', undefined, duration)
+        : await messagesApi.sendFile(chatId, file, '', replyTo?.id ?? null, undefined, duration)
       applyNewMessage(msg)
       props.onClearReply()
       props.onSent()
@@ -589,7 +617,9 @@ export default function MessageInput(props: Props) {
           ))}
         </div>
       )}
-      {panelOpen && <EmojiPanel onEmoji={insertEmoji} onSticker={sendSticker} onGif={(g) => void sendGif(g)} onClose={() => setPanelOpen(false)} />}
+      {panelOpen && (isSecret
+        ? <EmojiPanel onEmoji={insertEmoji} onClose={() => setPanelOpen(false)} />
+        : <EmojiPanel onEmoji={insertEmoji} onSticker={sendSticker} onGif={(g) => void sendGif(g)} onClose={() => setPanelOpen(false)} />)}
       {locationOpen && (
         <LocationModal chatId={chatId} replyToId={replyTo?.id ?? null} onClose={() => setLocationOpen(false)}
           onSent={(m) => { applyNewMessage(m); props.onClearReply(); props.onSent() }} />
@@ -712,15 +742,19 @@ export default function MessageInput(props: Props) {
                   <button className="menu-item text-sm" aria-label={tr("Attach file")} onClick={() => { setAttachMenu(false); fileRef.current?.click() }}>
                     <FileIcon width={18} height={18} /> {tr("Photo or File")}
                   </button>
-                  <button className="menu-item text-sm" onClick={() => { setAttachMenu(false); setPollOpen(true) }}>
-                    <PollIcon width={18} height={18} /> {tr("Poll")}
-                  </button>
-                  <button className="menu-item text-sm" onClick={() => { setAttachMenu(false); setLocationOpen(true) }}>
-                    <span className="w-[18px] text-center" aria-hidden>📍</span> {tr("Location")}
-                  </button>
-                  <button className="menu-item text-sm" onClick={() => { setAttachMenu(false); setContactOpen(true) }}>
-                    <span className="w-[18px] text-center" aria-hidden>👤</span> {tr("Contact")}
-                  </button>
+                  {!isSecret && (
+                    <>
+                      <button className="menu-item text-sm" onClick={() => { setAttachMenu(false); setPollOpen(true) }}>
+                        <PollIcon width={18} height={18} /> {tr("Poll")}
+                      </button>
+                      <button className="menu-item text-sm" onClick={() => { setAttachMenu(false); setLocationOpen(true) }}>
+                        <span className="w-[18px] text-center" aria-hidden>📍</span> {tr("Location")}
+                      </button>
+                      <button className="menu-item text-sm" onClick={() => { setAttachMenu(false); setContactOpen(true) }}>
+                        <span className="w-[18px] text-center" aria-hidden>👤</span> {tr("Contact")}
+                      </button>
+                    </>
+                  )}
                 </div>
               </>
             )}
@@ -742,7 +776,7 @@ export default function MessageInput(props: Props) {
             onSelect={updateFormatBar}
             onBlur={() => setTimeout(updateFormatBar, 150)}
             onPaste={onPaste}
-            placeholder={file || files.length ? tr("Add a caption…") : isChannel ? tr("Broadcast a message…") : tr("Message")}
+            placeholder={file || files.length ? tr("Add a caption…") : isChannel ? tr("Broadcast a message…") : isSecret ? tr("Encrypted message") : tr("Message")}
             className="scroll-thin max-h-[180px] flex-1 resize-none bg-transparent px-1 py-2 text-[15px] outline-none placeholder:text-slate-400"
           />
           {isChannel && !editing && (
@@ -753,7 +787,7 @@ export default function MessageInput(props: Props) {
               {silentPosts ? <BellOffIcon width={22} height={22} /> : <BellIcon width={22} height={22} />}
             </button>
           )}
-          {!canSend && !editing && !sending && (
+          {!canSend && !editing && !sending && !isSecret && (
             <button
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-brand-500 dark:text-slate-400 dark:hover:bg-night-700"
               onClick={() => setVideoNoteOpen(true)}
@@ -779,7 +813,7 @@ export default function MessageInput(props: Props) {
               }`}
               onClick={() => void send()}
               onContextMenu={(e) => {
-                if (editing) return
+                if (editing || isSecret) return
                 e.preventDefault()
                 setSendMenu(true)
               }}

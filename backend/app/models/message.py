@@ -69,6 +69,8 @@ class Message(Base):
     location: Mapped[str | None] = mapped_column(Text, nullable=True)
     # JSON {"user_id", "name", "username"} for a shared contact
     contact: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Secret chats: the encrypted payload (base64 of iv + AES-GCM ciphertext); the server can't read it
+    encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Service messages ("X set messages to auto-delete in 1 day"): a short code like "ttl:86400"
     service: Mapped[str | None] = mapped_column(String(64), nullable=True)
 

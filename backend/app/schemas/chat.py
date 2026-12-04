@@ -18,7 +18,7 @@ class ChatMemberOut(BaseModel):
 
 class ChatOut(BaseModel):
     id: int
-    type: Literal["private", "group", "channel"]
+    type: Literal["private", "group", "channel", "secret"]
     title: str  # group title, or the other person's display name for private chats
     avatar_url: str | None
     created_at: datetime
@@ -49,6 +49,8 @@ class ChatOut(BaseModel):
     color: int | None = None
     ttl_seconds: int | None = None  # auto-delete timer
     draft: dict | None = None  # {"text", "updated_at"} synced between my devices
+    # Secret chats: {"state", "is_initiator", "my_key_id", "peer_key_id", "peer_public_key"}
+    secret: dict | None = None
 
 
 class PrivateChatCreate(BaseModel):

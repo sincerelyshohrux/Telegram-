@@ -1,12 +1,21 @@
 import json
 import logging
 
-from fastapi import APIRouter, File, HTTPException, Query, Response, UploadFile, status
+from fastapi import (
+    APIRouter,
+    File,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+    UploadFile,
+    status,
+)
 from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import selectinload
 
 from app.config import settings
-from app.core.deps import CurrentUser, DbSession
+from app.core.deps import CurrentUser, DbSession, current_session_id
 from app.models import (
     Chat,
     ChatBan,
@@ -53,8 +62,11 @@ async def _existing_user_ids(db: DbSession, ids: list[int]) -> set[int]:
 
 
 @router.get("", response_model=list[ChatOut])
-async def list_chats(db: DbSession, user: CurrentUser) -> list[ChatOut]:
-    return await chat_service.list_user_chats(db, user.id)
+async def list_chats(db: DbSession, user: CurrentUser, request: Request) -> list[ChatOut]:
+    from app.routers.secret import visible_to_session
+
+    chats = await chat_service.list_user_chats(db, user.id)
+    return await visible_to_session(db, chats, user.id, current_session_id(request))
 
 
 @router.post("/private", response_model=ChatOut)

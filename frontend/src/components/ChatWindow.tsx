@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type DragEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useShallow } from 'zustand/react/shallow'
-import { activeTopic, blocksApi, botsApi, chatsApi, messagesApi, scheduledApi, topicsApi } from '../api'
+import { activeTopic, blocksApi, botsApi, chatsApi, messagesApi, scheduledApi, secretApi, topicsApi } from '../api'
 import CommentsPanel from './CommentsPanel'
 import { useGroupCallStore } from '../store/groupCall'
 import TopicsBar from './TopicsBar'
@@ -9,13 +9,13 @@ import { errorMessage } from '../api/client'
 import { isViewingChat, viewing } from '../hooks/useWebSocket'
 import { useAuthStore } from '../store/auth'
 import { useUiStore } from '../store/ui'
-import { typingNames, useChatsStore } from '../store/chats'
+import { goneChats, typingNames, useChatsStore } from '../store/chats'
 import { emptyChatMessages, useMessagesStore } from '../store/messages'
 import type { BotInfo, Message, Topic } from '../types'
 import { isBirthdayToday, serviceText, formatDateSeparator, formatLastSeen, formatTime, isSameDay, messagePreview } from '../utils/format'
 import Avatar from './Avatar'
 import GroupInfoModal from './GroupInfoModal'
-import { BackIcon, ChevronDownIcon, CloseIcon, ClockIcon, MoreVerticalIcon, PhoneIcon, PinIcon, SearchIcon, VideoIcon } from './Icons'
+import { BackIcon, ChevronDownIcon, CloseIcon, ClockIcon, KeyIcon, LockIcon, MoreVerticalIcon, PhoneIcon, PinIcon, SearchIcon, VideoIcon } from './Icons'
 import { useCallStore } from '../store/call'
 import ChatActionsMenu from './ChatActionsMenu'
 import ScheduledModal from './ScheduledModal'
@@ -27,6 +27,7 @@ import { NAME_COLORS } from '../utils/theme'
 import StickerSetModal from './StickerSetModal'
 import ForwardModal from './ForwardModal'
 import Spinner from './Spinner'
+import { EncryptionKeyModal, SecretBar, SecretIntro } from './SecretChat'
 import { tr } from '../i18n'
 
 const NEAR_BOTTOM_PX = 150
@@ -57,6 +58,7 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
   const [forwarding, setForwarding] = useState<number[] | null>(null)
   const [modal, setModal] = useState<{ kind: 'user'; id: number } | { kind: 'group' } | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [keyOpen, setKeyOpen] = useState(false)
   const [reporting, setReporting] = useState<Message | null>(null)
   const botPeerId = chat?.type === 'private' && chat.peer?.is_bot ? chat.peer.id : null
   const isBotChat = botPeerId !== null
@@ -169,14 +171,14 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
 
   // Make sure the chat exists (e.g. opened via URL)
   useEffect(() => {
-    if (chatsLoaded && !chat) {
+    if (chatsLoaded && !chat && !goneChats.has(chatId)) {
       useChatsStore.getState().ensureChat(chatId).then((c) => !c && setNotFound(true))
     }
   }, [chatsLoaded, chat, chatId])
 
   // Load history; runs again after a reconnect invalidated the cache
   useEffect(() => {
-    if (!state.loaded && !state.loading && !notFound) {
+    if (!state.loaded && !state.loading && !notFound && !goneChats.has(chatId)) {
       loadInitial(chatId).catch((e) => setLoadError(errorMessage(e, 'Could not load messages')))
     }
   }, [chatId, state.loaded, state.loading, notFound, loadInitial])
@@ -378,6 +380,17 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
   }, [])
 
   const forward = useCallback((m: Message) => setForwarding(albumIds(m)), [albumIds])
+  const deleteSecret = async () => {
+    if (!window.confirm(tr('Delete this secret chat for both of you?'))) return
+    try {
+      await secretApi.remove(chatId)
+      navigate('/')
+      useChatsStore.getState().remove(chatId)
+      useMessagesStore.getState().dropChat(chatId)
+    } catch (e) {
+      window.alert(errorMessage(e))
+    }
+  }
 
   const pin = useCallback(async (m: Message, doPin: boolean) => {
     try {
@@ -446,6 +459,7 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
 
   const isGroup = chat.type === 'group'
   const isChannel = chat.type === 'channel'
+  const isSecret = chat.type === 'secret'
   const isForum = chat.type === 'group' && chat.forum
   const currentTopic = isForum && typeof topic === 'number' ? topics.find((t) => t.id === topic) : undefined
   const topicClosed = !!currentTopic?.closed && chat.my_role !== 'admin'
@@ -513,8 +527,8 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
             <button className="icon-btn h-9 w-9" onClick={() => setSelected(null)} aria-label={tr("Cancel selection")}><CloseIcon width={20} height={20} /></button>
             <span className="flex-1 px-1 font-semibold">{selected.size} {tr("selected")}</span>
             <button className="rounded-full px-3 py-1.5 text-sm font-semibold text-brand-500 hover:bg-brand-500/10" onClick={() => void copySelected()}>{tr("Copy")}</button>
-            <button className="rounded-full px-3 py-1.5 text-sm font-semibold text-brand-500 hover:bg-brand-500/10"
-              onClick={() => { setForwarding([...selected].sort((a, b) => a - b)); setSelected(null) }}>{tr("Forward")}</button>
+            {!isSecret && <button className="rounded-full px-3 py-1.5 text-sm font-semibold text-brand-500 hover:bg-brand-500/10"
+              onClick={() => { setForwarding([...selected].sort((a, b) => a - b)); setSelected(null) }}>{tr("Forward")}</button>}
             <button className="rounded-full px-3 py-1.5 text-sm font-semibold text-red-500 hover:bg-red-500/10" onClick={() => void deleteSelected()}>{tr("Delete")}</button>
           </div>
         </div>
@@ -537,7 +551,7 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
               onClick={() => (isGroup || isChannel ? setModal({ kind: 'group' }) : chat.peer && setModal({ kind: 'user', id: chat.peer.id }))}>
               <Avatar id={chat.id} name={chat.title} url={chat.avatar_url} size={40} group={isGroup} saved={chat.is_saved} />
               <div className="min-w-0">
-                <p className="truncate font-semibold leading-tight">{chat.title}{isBirthdayToday(chat.peer?.birthday) && ' 🎂'}</p>
+                <p className={`flex items-center gap-1 truncate font-semibold leading-tight ${isSecret ? 'text-emerald-600 dark:text-emerald-400' : ''}`}>{isSecret && <LockIcon width={14} height={14} className="shrink-0" data-testid="secret-lock" />}{chat.title}{isBirthdayToday(chat.peer?.birthday) && ' 🎂'}</p>
                 <p className={`truncate text-[13px] ${statusAccent ? 'text-brand-500' : 'text-slate-500 dark:text-slate-400'}`}>{status}</p>
               </div>
             </button>
@@ -557,10 +571,15 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
               </button>
             </>
           )}
-          <button className="icon-btn h-10 w-10" onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
+          {!isSecret && <button className="icon-btn h-10 w-10" onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
             aria-label={searchOpen ? tr("Close search") : tr("Search in chat")}>
             {searchOpen ? <CloseIcon width={20} height={20} /> : <SearchIcon width={20} height={20} />}
-          </button>
+          </button>}
+          {isSecret && chat.secret?.state === 'active' && (
+            <button className="icon-btn h-10 w-10" onClick={() => setKeyOpen(true)} aria-label={tr("Encryption key")} title={tr("Encryption key")}>
+              <KeyIcon width={20} height={20} />
+            </button>
+          )}
           {canGroupCall && !searchOpen && (
             <button className="icon-btn h-10 w-10" aria-label={gcRoom?.active ? tr("Join group call") : tr("Start group call")}
               title={gcRoom?.active ? tr("Join voice chat") : tr("Start voice chat")} onClick={() => void joinGroupCall(chat.id, false)}>
@@ -575,7 +594,20 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
               {menuOpen && (
                 <div className="absolute right-0 top-12 z-30 w-56 overflow-hidden rounded-xl bg-white py-1 shadow-xl ring-1 ring-black/5 dark:bg-night-700"
                   onClick={(e) => e.stopPropagation()}>
-                  <ChatActionsMenu chat={chat} onClose={() => setMenuOpen(false)} onScheduled={canPost ? () => setScheduledOpen(true) : undefined} />
+                  {isSecret ? (
+                    <>
+                      {chat.secret?.state === 'active' && (
+                        <button className="menu-item" onClick={() => { setMenuOpen(false); setKeyOpen(true) }}>
+                          <KeyIcon width={18} height={18} /> {tr("Encryption key")}
+                        </button>
+                      )}
+                      <button className="menu-item text-red-500" data-testid="secret-delete" onClick={() => { setMenuOpen(false); void deleteSecret() }}>
+                        <LockIcon width={18} height={18} /> {tr("Delete secret chat")}
+                      </button>
+                    </>
+                  ) : (
+                    <ChatActionsMenu chat={chat} onClose={() => setMenuOpen(false)} onScheduled={canPost ? () => setScheduledOpen(true) : undefined} />
+                  )}
                 </div>
               )}
             </div>
@@ -664,7 +696,8 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
               </div>
             </div>
           )}
-          {state.loaded && items.length === 0 && !isBotChat && (
+          {isSecret && state.loaded && items.length === 0 && <SecretIntro chat={chat} />}
+          {state.loaded && items.length === 0 && !isBotChat && !isSecret && (
             <div className="flex justify-center py-16">
               <span className="rounded-2xl bg-black/25 px-5 py-3 text-center text-sm text-white">
                 {tr("No messages here yet.")}<br />{tr("Say hi! 👋")}
@@ -707,12 +740,12 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
                     onStartSelect={startSelect}
                     mine={!isChannel && m.sender_id === myId}
                     canManage={isChannel ? chat.my_role === 'admin' : undefined}
-                    canEdit={isChannel ? (m.sender_id === myId ? myRights.has('post_messages') : myRights.has('edit_messages')) : undefined}
+                    canEdit={isSecret ? false : isChannel ? (m.sender_id === myId ? myRights.has('post_messages') : myRights.has('edit_messages')) : undefined}
                     canDelete={m.sender_id === myId || myRights.has('delete_messages')}
                     signature={isChannel && chat.signatures ? m.sender?.display_name : undefined}
                     channelColor={chat.color != null ? NAME_COLORS[chat.color]?.hex : undefined}
                     allowedReactions={chat.allowed_reactions}
-                    onReport={chat.type !== 'private' ? setReporting : undefined}
+                    onReport={chat.type !== 'private' && !isSecret ? setReporting : undefined}
                     canReply={canPost}
                     channelTitle={isChannel ? chat.title : undefined}
                     isGroup={isGroup}
@@ -730,7 +763,7 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
                     canPin={canPin}
                     isPinned={chat.pinned_message?.id === m.id}
                     onReact={react}
-                    onForward={forward}
+                    onForward={isSecret ? undefined : forward}
                     onPin={pin}
                     onOpenUser={openUser}
                     onOpenComments={isChannel && chat.comments ? setCommentsFor : undefined}
@@ -758,7 +791,7 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
       )}
 
       {commentsFor && <CommentsPanel chat={chat} post={commentsFor} onClose={() => setCommentsFor(null)} />}
-      {scheduledCount > 0 && canPost && !chat.blocked && (
+      {scheduledCount > 0 && canPost && !chat.blocked && !isSecret && (
         <div className="relative z-10 flex justify-center pb-1">
           <button onClick={() => setScheduledOpen(true)}
             className="flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-sm font-medium text-brand-500 shadow-sm dark:bg-night-800/90">
@@ -791,6 +824,8 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
             {tr("This account was deleted")}
           </span>
         </div>
+      ) : isSecret && chat.secret?.state !== 'active' ? (
+        <SecretBar chat={chat} />
       ) : !canPost ? (
         <div className="relative z-10 flex justify-center p-3">
           <button onClick={() => setModal({ kind: 'group' })}
@@ -830,6 +865,7 @@ export default function ChatWindow({ chatId }: { chatId: number }) {
       {stickerId !== null && <StickerSetModal stickerId={stickerId} onClose={() => setStickerId(null)} />}
       {modal?.kind === 'user' && <ProfileModal userId={modal.id} onClose={() => setModal(null)} />}
       {modal?.kind === 'group' && <GroupInfoModal chat={chat} onClose={() => setModal(null)} onSearch={() => setSearchOpen(true)} />}
+      {keyOpen && <EncryptionKeyModal chat={chat} onClose={() => setKeyOpen(false)} />}
       {reporting && <ReportModal chatId={chat.id} messageIds={albumIds(reporting)} what={tr("message")} onClose={() => setReporting(null)} />}
     </div>
   )

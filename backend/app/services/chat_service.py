@@ -162,6 +162,32 @@ async def build_chats_out(db: AsyncSession, chats: list[Chat], me_id: int) -> li
         except ValueError:
             return None
 
+    # Secret chats: which device keys are bound, and their public keys
+    from app.models import SecretKey
+
+    key_ids = {k for c in chats if c.type == ChatType.SECRET for k in (c.secret_initiator_key_id, c.secret_peer_key_id) if k}
+    keys: dict[int, SecretKey] = {}
+    if key_ids:
+        kres = await db.execute(select(SecretKey).where(SecretKey.id.in_(key_ids)))
+        keys = {k.id: k for k in kres.scalars().all()}
+
+    def secret_info(chat: Chat) -> dict | None:
+        if chat.type != ChatType.SECRET:
+            return None
+        ik = keys.get(chat.secret_initiator_key_id) if chat.secret_initiator_key_id else None
+        pk = keys.get(chat.secret_peer_key_id) if chat.secret_peer_key_id else None
+        is_initiator = chat.created_by_id == me_id
+        mine, theirs = (ik, pk) if is_initiator else (pk, ik)
+        state = chat.secret_state or "pending"
+        if state == "active" and (ik is None or pk is None):
+            state = "closed"  # a device logged out: the keys are gone
+        return {
+            "state": state, "is_initiator": is_initiator,
+            "my_key_id": mine.id if mine else None,
+            "peer_key_id": theirs.id if theirs else None,
+            "peer_public_key": theirs.public_key if theirs else None,
+        }
+
     result: list[ChatOut] = []
     for chat in chats:
         members = members_by_chat.get(chat.id, [])
@@ -176,7 +202,7 @@ async def build_chats_out(db: AsyncSession, chats: list[Chat], me_id: int) -> li
         if is_saved:
             title = "Saved Messages"
             avatar = None
-        elif chat.type == ChatType.PRIVATE:
+        elif chat.type in (ChatType.PRIVATE, ChatType.SECRET):
             peer_member = others[0] if others else None
             if peer_member is not None:
                 peer = user_out(peer_member.user)
@@ -226,6 +252,7 @@ async def build_chats_out(db: AsyncSession, chats: list[Chat], me_id: int) -> li
                 discussion_title=disc_titles.get(chat.discussion_chat_id) if chat.discussion_chat_id else None,
                 color=chat.color,
                 ttl_seconds=chat.ttl_seconds,
+                secret=secret_info(chat),
                 draft={"text": me.draft_text, "updated_at": me.draft_updated_at} if me and me.draft_text else None,
             )
         )
